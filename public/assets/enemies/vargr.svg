@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Starved Arching Ironwood Wolf facing LEFT -->
+  <path d="M84 218 L128 192 L176 172 C214 166, 256 174, 276 202 L322 224 L276 226 L262 342 H240 L226 258 L166 256 L132 342 H108 L128 242 Z" fill="url(#eMass)"/>
+  <!-- Spiked hackles & pale fangs -->
+  <polygon points="132,188 144,164 156,182 172,158 184,174" fill="#050608"/>
+  <polygon points="88,224 98,236 106,222" fill="#CFD4D6"/>
+  <circle cx="118" cy="204" r="3" fill="#A34942" filter="url(#eGlow)"/>
+
+</svg>

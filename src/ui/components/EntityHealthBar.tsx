@@ -1,0 +1,198 @@
+import type { StatusId } from '../../core/types';
+import { HUD_UI_ASSETS, StatusIcon } from './GameIcons';
+
+interface EntityHealthBarProps {
+  hp: number;
+  maxHp: number;
+  block: number;
+  statuses: Record<StatusId, number>;
+  width?: number;
+  testId?: string;
+}
+
+const STATUS_META: Record<StatusId, { label: string; color: string; hint: string }> = {
+  POISON: {
+    label: 'Veneno',
+    color: '#8B9470',
+    hint: 'Causa dano de HP todo turno até o fim do combate.',
+  },
+  BURN: {
+    label: 'Queimadura',
+    color: '#9E7D4A',
+    hint: 'Causa dano uma vez no turno e dissipa.',
+  },
+  STRENGTH: {
+    label: 'Força',
+    color: '#A34942',
+    hint: 'Aumenta o dano por golpe durante todo o combate.',
+  },
+  WEAK: {
+    label: 'Fraqueza',
+    color: '#7A5366',
+    hint: 'Reduz o dano por golpe durante todo o combate.',
+  },
+};
+
+/**
+ * Shared combat health + block bar using the sculpted chalked-stone Shield+Bar asset:
+ * - Block count sits inside the built-in hollow stone shield socket on the left.
+ * - Desaturated crimson HP fill and centered numeric value sit cleanly inside the bar trough.
+ */
+export function EntityHealthBar({
+  hp,
+  maxHp,
+  block,
+  statuses,
+  width = 188,
+  testId,
+}: EntityHealthBarProps) {
+  const hpPercent = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
+  const hasBlock = block > 0;
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 4,
+        width: `${width}px`,
+      }}
+      data-testid={testId}
+    >
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: 44,
+          display: 'flex',
+          alignItems: 'center',
+          filter: hasBlock
+            ? 'drop-shadow(0 0 8px rgba(118, 145, 148, 0.45)) drop-shadow(0 3px 6px rgba(0,0,0,0.9))'
+            : 'drop-shadow(0 3px 6px rgba(0,0,0,0.9))',
+        }}
+      >
+        <img
+          src={HUD_UI_ASSETS.hpBarFrame}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'fill',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        />
+
+        {/* Built-in left hollow shield counter when Block > 0 */}
+        {hasBlock && (
+          <span
+            title={`Defesa ativa: ${block}`}
+            style={{
+              position: 'absolute',
+              left: '1%',
+              width: '23%',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              textAlign: 'center',
+              zIndex: 4,
+              fontFamily: 'var(--font-display)',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              color: '#a3c0c4',
+              textShadow: '0 1px 4px #000',
+            }}
+          >
+            {block}
+          </span>
+        )}
+
+        {/* Dynamic crimson HP trough inside stone channel */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '25.5%',
+            right: '6.5%',
+            top: '36%',
+            bottom: '36%',
+            background: 'rgba(6, 8, 10, 0.72)',
+            overflow: 'hidden',
+            borderRadius: 1,
+            zIndex: 2,
+          }}
+        >
+          <div
+            style={{
+              width: `${hpPercent}%`,
+              height: '100%',
+              background: hasBlock
+                ? 'linear-gradient(180deg, rgba(138, 66, 61, 0.92) 0%, rgba(84, 34, 31, 0.94) 100%)'
+                : 'linear-gradient(180deg, rgba(163, 73, 66, 0.92) 0%, rgba(102, 39, 34, 0.94) 100%)',
+              transition: 'width 200ms ease',
+            }}
+          />
+        </div>
+
+        <span
+          style={{
+            position: 'absolute',
+            left: '25.5%',
+            right: '6.5%',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            textAlign: 'center',
+            zIndex: 3,
+            fontSize: '0.74rem',
+            fontWeight: 700,
+            color: '#edf0f1',
+            textShadow: '0 1px 3px #000, 0 0 4px #000',
+            letterSpacing: '0.02em',
+            pointerEvents: 'none',
+          }}
+        >
+          {hp}/{maxHp}
+        </span>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          gap: 5,
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          minHeight: 22,
+        }}
+      >
+        {(Object.entries(statuses) as [StatusId, number][])
+          .filter(([, val]) => val > 0)
+          .map(([statusId, val]) => {
+            const meta = STATUS_META[statusId];
+            return (
+              <span
+                key={statusId}
+                title={meta.hint}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '2px 7px 2px 5px',
+                  borderRadius: 4,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: meta.color,
+                  background: 'rgba(10, 12, 15, 0.9)',
+                  border: `1px solid ${meta.color}`,
+                }}
+              >
+                <StatusIcon statusId={statusId} size={15} />
+                {meta.label} {val}
+              </span>
+            );
+          })}
+      </div>
+    </div>
+  );
+}

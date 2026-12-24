@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">
+  <defs>
+    <linearGradient id="ev3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2226"/><stop offset="68%" stop-color="#8B9295"/><stop offset="76%" stop-color="#050608"/>
+    </linearGradient>
+    <filter id="ev3B"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <rect width="260" height="260" fill="url(#ev3)"/>
+  <!-- Far huge serpent coil blurred in thick horizon mist -->
+  <path d="M-10 184 Q70 50 165 184" stroke="#464C50" stroke-width="24" fill="none" filter="url(#ev3B)"/>
+  <!-- Towering black monolith head rising from flat mirror sea -->
+  <path d="M116 196 C126 112, 162 66, 204 82 L226 104 L182 118 L194 196 Z" fill="#050608"/>
+  <rect x="0" y="188" width="260" height="72" fill="#050608"/>
+  <circle cx="176" cy="96" r="3" fill="#9E7D4A"/>
+</svg>

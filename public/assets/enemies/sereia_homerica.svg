@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Archaic Bird of Prey with Pale Archaic Mask Head facing LEFT -->
+  <path d="M118 154 C162 122, 240 82, 304 68 C278 118, 250 158, 216 174 L268 206 C220 208, 186 208, 160 228 L138 266 L132 212 L106 182 Z" fill="url(#eMass)"/>
+  <!-- Pale archaic motionless profile head -->
+  <path d="M106 154 C96 130, 122 108, 144 126 C144 146, 130 162, 108 162 Z" fill="#898F92" opacity="0.82"/>
+  <path d="M126 116 C158 110, 194 126, 212 146 C180 134, 152 134, 136 138 Z" fill="#050608"/>
+  <circle cx="114" cy="136" r="2.4" fill="#769194"/>
+
+</svg>

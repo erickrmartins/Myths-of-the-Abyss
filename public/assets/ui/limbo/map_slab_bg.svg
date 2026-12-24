@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1280" fill="none">
+  <defs>
+    <radialGradient id="ms" cx="50%" cy="48%" r="62%">
+      <stop offset="0%" stop-color="#272C30"/>
+      <stop offset="68%" stop-color="#111417"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5E656A"/>
+      <stop offset="50%" stop-color="#2C3135"/>
+      <stop offset="100%" stop-color="#4A5156"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="932" height="1252" rx="4" fill="#0B0D10" stroke="url(#rim)" stroke-width="5"/>
+  <rect x="26" y="26" width="908" height="1228" rx="3" fill="url(#ms)" stroke="#4E5458" stroke-width="2" stroke-opacity="0.65"/>
+  <rect x="34" y="34" width="892" height="1212" rx="2" stroke="#CFD4D6" stroke-width="1" stroke-opacity="0.16"/>
+  <path d="M56 56 V112 M56 56 H112 M904 56 V112 M904 56 H848 M56 1224 V1168 M56 1224 H112 M904 1224 V1168 M904 1224 H848" stroke="#CFD4D6" stroke-width="1.6" stroke-opacity="0.34"/>
+  <!-- Top & bottom faceted four-point stone diamond crests -->
+  <polygon points="480,4 498,20 480,36 462,20" fill="#2A2F33" stroke="#898F92" stroke-width="1.5"/>
+  <polygon points="480,10 490,20 480,30 470,20" fill="#5A6166"/>
+  <polygon points="480,1244 498,1260 480,1276 462,1260" fill="#2A2F33" stroke="#898F92" stroke-width="1.5"/>
+  <polygon points="480,1250 490,1260 480,1270 470,1260" fill="#5A6166"/>
+</svg>

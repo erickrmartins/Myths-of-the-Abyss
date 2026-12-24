@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react';
+import {
+  canSelectMapNode,
+  hasAvailableMapBypass,
+} from '../../core/map/mapEngine';
+import type { MapNode } from '../../core/types';
+import { MapNodeView } from '../components/MapNodeView';
+import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
+import { useGame } from '../context/GameContext';
+import styles from './MapScreen.module.css';
+
+const revealedMythKeys = new Set<string>();
+
+interface MapParchmentContentProps {
+  readOnly?: boolean;
+}
+
+const LANE_Y: Record<number, number> = {
+  0: 24,
+  1: 50,
+  2: 76,
+};
+
+function getNodeCoord(
+  node: MapNode,
+  mythHexes: readonly { id?: string; hexNumber: number; lane?: number }[]
+): { x: number; y: number } {
+  const matched = mythHexes.find((h) =>
+    h.id ? `${node.mythId}-${h.id}` === node.id : h.hexNumber === node.hexNumber
+  );
+  const lane = node.lane ?? matched?.lane ?? 1;
+  const x = 8 + (node.hexNumber - 1) * 9.3;
+  return { x, y: LANE_Y[lane] ?? 50 };
+}
+
+/**
+ * Shared parchment route map reused by MapScreen and MAP_PEEK modal.
+ */
+export function MapParchmentContent({ readOnly = false }: MapParchmentContentProps) {
+  const { state, catalogs, dispatch } = useGame();
+  const [bypassMode, setBypassMode] = useState(false);
+
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const bypassAvailable = !readOnly && hasAvailableMapBypass(state.character);
+  const effectiveBypass = bypassMode && bypassAvailable;
+
+  const coordByNodeId = new Map<string, { x: number; y: number }>();
+  state.currentMapNodes.forEach((node) => {
+    coordByNodeId.set(node.id, getNodeCoord(node, currentMyth?.hexes ?? []));
+  });
+
+  return (
+    <div className={styles.parchmentColumn}>
+      <div className={styles.parchmentScroll}>
+        <div className={styles.scrollHeader}>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem' }}>
+              {currentMyth?.name}
+            </div>
+            <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{currentMyth?.culture}</div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                color: state.battlesInCurrentMyth >= 5 ? 'var(--ancient-life)' : '#d4ab73',
+              }}
+              title={
+                state.battlesInCurrentMyth < 5
+                  ? 'Chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas!'
+                  : 'Requisito de 5 batalhas cumprido: o Chefe lutará sozinho.'
+              }
+              data-testid={readOnly ? undefined : 'myth-battles-counter'}
+            >
+              Batalhas: {state.battlesInCurrentMyth}/5 mín.
+            </span>
+
+            {bypassAvailable && (
+              <button
+                type="button"
+                className={effectiveBypass ? 'btn-primary' : 'btn-secondary'}
+                style={{ padding: '3px 9px', fontSize: '0.74rem' }}
+                onClick={() => setBypassMode((prev) => !prev)}
+                data-testid="toggle-bypass-btn"
+              >
+                {effectiveBypass ? 'Atalho Ativo (Escolha Hex)' : 'Usar Relíquia de Atalho'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.scrollCanvas}>
+          {/* Faint edge parchment sketches + SVG dashed trail from nextNodeIds[] */}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+            }}
+            aria-hidden="true"
+          >
+            {state.currentMapNodes.map((node) => {
+              const from = coordByNodeId.get(node.id);
+              if (!from) return null;
+              return node.nextNodeIds.map((nextId) => {
+                const to = coordByNodeId.get(nextId);
+                if (!to) return null;
+                return (
+                  <line
+                    key={`${node.id}->${nextId}`}
+                    x1={from.x}
+                    y1={from.y}
+                    x2={to.x}
+                    y2={to.y}
+                    stroke="#898f92"
+                    strokeWidth="0.65"
+                    strokeDasharray="1.8 1.4"
+                    opacity={node.completed ? 0.85 : 0.45}
+                  />
+                );
+              });
+            })}
+          </svg>
+
+          {state.currentMapNodes.map((node) => {
+            const pos = coordByNodeId.get(node.id) ?? { x: 50, y: 50 };
+            const allowBypass = canSelectMapNode(
+              state.currentMapNodes,
+              node.id,
+              state.character,
+              true
+            );
+
+            return (
+              <div
+                key={node.id}
+                style={{
+                  position: 'absolute',
+                  left: `${pos.x}%`,
+                  top: `${pos.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 2,
+                }}
+              >
+                <MapNodeView
+                  node={node}
+                  bypassActive={effectiveBypass}
+                  canBypassToNode={allowBypass}
+                  readOnly={readOnly}
+                  onSelect={(useBypass) => {
+                    setBypassMode(false);
+                    dispatch({
+                      type: 'SELECT_MAP_NODE',
+                      nodeId: node.id,
+                      useBypass,
+                    });
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Full-screen parchment journey view ascending toward Hex 10 Boss over Myth backdrop.
+ */
+export function MapScreen() {
+  const { state, catalogs } = useGame();
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const revealKey = currentMyth
+    ? `${state.seed}:${state.currentMythIndex}:${currentMyth.id}`
+    : '';
+  const isFreshMyth =
+    state.currentMapNodes.length > 0 &&
+    state.currentMapNodes.every((n) => !n.completed);
+
+  const [showRoulette, setShowRoulette] = useState(
+    () => Boolean(currentMyth && isFreshMyth && !revealedMythKeys.has(revealKey))
+  );
+
+  useEffect(() => {
+    if (currentMyth && isFreshMyth && !revealedMythKeys.has(revealKey)) {
+      setShowRoulette(true);
+    }
+  }, [currentMyth, isFreshMyth, revealKey]);
+
+  const categoryPool = currentMyth
+    ? Object.values(catalogs.myths).filter((m) => m.category === currentMyth.category)
+    : [];
+
+  const handleCloseRoulette = () => {
+    if (revealKey) revealedMythKeys.add(revealKey);
+    setShowRoulette(false);
+  };
+
+  return (
+    <main
+      className={styles.mapBackdropRoot}
+      style={{
+        backgroundImage: currentMyth
+          ? `linear-gradient(rgba(5, 6, 8, 0.42), rgba(5, 6, 8, 0.72)), url(${currentMyth.backdropPath})`
+          : undefined,
+      }}
+    >
+      <MapParchmentContent />
+      {showRoulette && currentMyth && (
+        <MythRouletteOverlay
+          categoryPool={categoryPool}
+          selectedMyth={currentMyth}
+          mythIndex={state.currentMythIndex}
+          onComplete={handleCloseRoulette}
+        />
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Towering Fenrir Wolf Silhouette (~80% height) with snapped Gleipnir mist threads -->
+  <path d="M74 188 L128 148 L194 116 C250 112, 294 142, 314 198 L352 246 L310 242 L292 348 H258 L244 260 L176 266 L142 348 H108 L130 236 L82 222 Z" fill="url(#eMass)"/>
+  <polygon points="84,194 98,214 110,192" fill="#CFD4D6"/>
+  <path d="M160 132 L138 220 M246 138 L280 234" stroke="#769194" stroke-width="2" stroke-dasharray="6 4" opacity="0.65"/>
+  <circle cx="122" cy="172" r="4" fill="#A34942" filter="url(#eGlow)"/>
+
+</svg>

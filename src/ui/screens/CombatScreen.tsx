@@ -1,0 +1,576 @@
+import { useEffect, useRef, useState } from 'react';
+import { playCombatSfx } from '../audio/soundEngine';
+import { CardView } from '../components/CardView';
+import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
+import { EnemyStageView } from '../components/EnemyStageView';
+import { EntityHealthBar } from '../components/EntityHealthBar';
+import { HUD_UI_ASSETS } from '../components/GameIcons';
+import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
+import { useGame } from '../context/GameContext';
+import styles from './CombatScreen.module.css';
+
+/**
+ * 100vh Slay-the-Spire combat layout (>= 90% visual parity):
+ * - Visible 3-plane myth backdrop behind free-standing A Sombra & Enemies.
+ * - Borderless floating Enemy Intents + 4 corner targeting brackets.
+ * - Segmented crimson targeting arrow on hovering single-target Attack cards.
+ * - Energy Orb + physical Draw Stack bottom-left; Fan Hand bottom-center; Hex End Turn + Discard Stack bottom-right.
+ */
+export function CombatScreen() {
+  const { state, catalogs, dispatch, openOverlay } = useGame();
+  const combat = state.activeCombat;
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+
+  const firstLiving = combat?.enemies.find((e) => e.hp > 0)?.instanceId;
+  const [selectedEnemyId, setSelectedEnemyId] = useState<string | undefined>(
+    firstLiving
+  );
+  const [targetArc, setTargetArc] = useState<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  } | null>(null);
+  const [showLog, setShowLog] = useState(false);
+  const [playerLunge, setPlayerLunge] = useState(false);
+  const [playerHurt, setPlayerHurt] = useState(false);
+  const [stageShake, setStageShake] = useState(false);
+  const [hurtEnemyIds, setHurtEnemyIds] = useState<Record<string, boolean>>({});
+  const [lungingEnemyIds, setLungingEnemyIds] = useState<Record<string, boolean>>({});
+  const [playerPopup, setPlayerPopup] = useState<{ id: number; text: string; color: string } | null>(null);
+  const [enemyPopups, setEnemyPopups] = useState<Record<string, { id: number; text: string; color: string }>>({});
+
+  const popupCounterRef = useRef(0);
+  const ambushShownKeyRef = useRef<string | null>(null);
+  const prevSnapshotRef = useRef<{
+    hp: number;
+    block: number;
+    enemies: Record<string, { hp: number; statusesSum: number }>;
+    turn: number;
+    outcome: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!combat) {
+      prevSnapshotRef.current = null;
+      ambushShownKeyRef.current = null;
+      return;
+    }
+    const stillAlive = combat.enemies.some(
+      (e) => e.instanceId === selectedEnemyId && e.hp > 0
+    );
+    if (!stillAlive) {
+      setSelectedEnemyId(combat.enemies.find((e) => e.hp > 0)?.instanceId);
+    }
+  }, [combat, selectedEnemyId]);
+
+  useEffect(() => {
+    if (!combat) return;
+
+    const nextEnemiesMap: Record<string, { hp: number; statusesSum: number }> = {};
+    for (const e of combat.enemies) {
+      const sum = e.statuses.BURN + e.statuses.POISON + e.statuses.WEAK + e.statuses.STRENGTH;
+      nextEnemiesMap[e.instanceId] = { hp: e.hp, statusesSum: sum };
+    }
+
+    const ambushKey = `${state.currentNodeId}-${combat.enemies.map((e) => e.instanceId).join(',')}`;
+    if (
+      combat.turn === 1 &&
+      combat.openingAmbush &&
+      combat.openingAmbush.totalHpLost > 0 &&
+      ambushShownKeyRef.current !== ambushKey
+    ) {
+      ambushShownKeyRef.current = ambushKey;
+      const pid = ++popupCounterRef.current;
+      setPlayerHurt(true);
+      setStageShake(true);
+      setPlayerPopup({
+        id: pid,
+        text: `-${combat.openingAmbush.totalHpLost} HP (Emboscada!)`,
+        color: '#f2958b',
+      });
+      const attackersSet: Record<string, boolean> = {};
+      combat.enemies.forEach((e) => {
+        if (combat.openingAmbush?.attackers.includes(e.name)) {
+          attackersSet[e.instanceId] = true;
+        }
+      });
+      setLungingEnemyIds(attackersSet);
+      playCombatSfx('HIT_PLAYER');
+      const timer = setTimeout(() => {
+        setPlayerHurt(false);
+        setStageShake(false);
+        setLungingEnemyIds({});
+      }, 320);
+      prevSnapshotRef.current = {
+        hp: state.character.hp,
+        block: combat.playerBlock,
+        enemies: nextEnemiesMap,
+        turn: combat.turn,
+        outcome: combat.outcome,
+      };
+      return () => clearTimeout(timer);
+    }
+
+    const prev = prevSnapshotRef.current;
+    if (prev) {
+      const hpDiff = state.character.hp - prev.hp;
+      const blockDiff = combat.playerBlock - prev.block;
+      let playedSound = false;
+
+      if (hpDiff < 0) {
+        const pid = ++popupCounterRef.current;
+        setPlayerHurt(true);
+        setStageShake(true);
+        setPlayerPopup({ id: pid, text: `${hpDiff} HP`, color: '#f2958b' });
+        playCombatSfx('HIT_PLAYER');
+        playedSound = true;
+      } else if (hpDiff > 0) {
+        const pid = ++popupCounterRef.current;
+        setPlayerPopup({ id: pid, text: `+${hpDiff} HP`, color: '#9ea882' });
+        playCombatSfx('HEAL');
+        playedSound = true;
+      } else if (blockDiff > 0) {
+        const pid = ++popupCounterRef.current;
+        setPlayerPopup({ id: pid, text: `+${blockDiff} Escudo`, color: '#9ab4b8' });
+        playCombatSfx('BLOCK');
+        playedSound = true;
+      }
+
+      const newlyHurt: Record<string, boolean> = {};
+      const newPopups: Record<string, { id: number; text: string; color: string }> = {};
+      let anyEnemyDamaged = false;
+      let anyStatusApplied = false;
+
+      for (const e of combat.enemies) {
+        const prevE = prev.enemies[e.instanceId];
+        if (!prevE) continue;
+        const dmgTaken = prevE.hp - e.hp;
+        const statusGain = nextEnemiesMap[e.instanceId].statusesSum - prevE.statusesSum;
+        if (dmgTaken > 0) {
+          newlyHurt[e.instanceId] = true;
+          newPopups[e.instanceId] = {
+            id: ++popupCounterRef.current,
+            text: `-${dmgTaken}`,
+            color: '#f2958b',
+          };
+          anyEnemyDamaged = true;
+        } else if (statusGain > 0) {
+          newPopups[e.instanceId] = {
+            id: ++popupCounterRef.current,
+            text: `+${statusGain} Efeito`,
+            color: '#d4ab73',
+          };
+          anyStatusApplied = true;
+        }
+      }
+
+      if (anyEnemyDamaged) {
+        setHurtEnemyIds(newlyHurt);
+        setEnemyPopups((curr) => ({ ...curr, ...newPopups }));
+        if (!playedSound) {
+          playCombatSfx('ATTACK');
+          playedSound = true;
+        }
+      } else if (anyStatusApplied) {
+        setEnemyPopups((curr) => ({ ...curr, ...newPopups }));
+        if (!playedSound) {
+          playCombatSfx('STATUS');
+        }
+      }
+
+      if (combat.turn > prev.turn && !playedSound) {
+        playCombatSfx('TURN_END');
+      }
+
+      if (combat.outcome !== prev.outcome) {
+        if (combat.outcome === 'VICTORY') playCombatSfx('VICTORY');
+        if (combat.outcome === 'DEFEAT') playCombatSfx('DEFEAT');
+      }
+
+      const resetTimer = setTimeout(() => {
+        setPlayerHurt(false);
+        setStageShake(false);
+        setHurtEnemyIds({});
+      }, 260);
+
+      const clearPopupsTimer = setTimeout(() => {
+        setPlayerPopup(null);
+        setEnemyPopups({});
+      }, 880);
+
+      prevSnapshotRef.current = {
+        hp: state.character.hp,
+        block: combat.playerBlock,
+        enemies: nextEnemiesMap,
+        turn: combat.turn,
+        outcome: combat.outcome,
+      };
+      return () => {
+        clearTimeout(resetTimer);
+        clearTimeout(clearPopupsTimer);
+      };
+    }
+
+    prevSnapshotRef.current = {
+      hp: state.character.hp,
+      block: combat.playerBlock,
+      enemies: nextEnemiesMap,
+      turn: combat.turn,
+      outcome: combat.outcome,
+    };
+  }, [combat, state.character.hp, state.currentNodeId]);
+
+  if (!combat) {
+    return null;
+  }
+
+  const livingEnemiesCount = combat.enemies.filter((e) => e.hp > 0).length;
+  const highestLivingAgility = combat.enemies.reduce(
+    (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
+    0
+  );
+  const anyPlayableCard = combat.hand.some(
+    (card) => card.definition.cost <= combat.energy
+  );
+  const midIndex = (combat.hand.length - 1) / 2;
+  const fanOverlap = combat.hand.length > 6 ? -24 : combat.hand.length > 4 ? -12 : 4;
+
+  return (
+    <main
+      className={`${styles.combatRoot} ${stageShake ? styles.stageShake : ''}`}
+      style={{
+        backgroundImage: currentMyth
+          ? `linear-gradient(rgba(5, 6, 8, 0.04), rgba(5, 6, 8, 0.12) 68%, rgba(5, 6, 8, 0.48) 100%), url(${currentMyth.backdropPath})`
+          : undefined,
+      }}
+    >
+      {/* Top Turn Meta, Agilidade Initiative, and Discrete Combat Log Trigger */}
+      <div className={styles.topMetaBar}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="badge" data-testid="combat-turn">
+            Turno {combat.turn}
+          </span>
+          <span
+            className="badge"
+            style={{
+              color:
+                combat.activeTurnOrder === 'PLAYER_FIRST'
+                  ? 'var(--ancient-life)'
+                  : '#f2958b',
+              borderColor:
+                combat.activeTurnOrder === 'PLAYER_FIRST'
+                  ? 'rgba(164, 168, 120, 0.45)'
+                  : 'rgba(184, 79, 67, 0.55)',
+            }}
+            data-testid="turn-order-badge"
+          >
+            Iniciativa T{combat.turn} (AGI {state.character.stats.agility} vs {highestLivingAgility}):{' '}
+            {combat.activeTurnOrder === 'PLAYER_FIRST'
+              ? 'A Sombra age primeiro'
+              : 'Inimigo age primeiro'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className="btn-secondary"
+          style={{ padding: '3px 10px', fontSize: '0.76rem' }}
+          onClick={() => setShowLog((prev) => !prev)}
+          data-testid="toggle-combat-log-btn"
+        >
+          Registro ({combat.log.length})
+        </button>
+      </div>
+
+      {combat.turn === 1 && combat.openingAmbush && combat.openingAmbush.totalHpLost > 0 && (
+        <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
+          Emboscada inicial: {combat.openingAmbush.attackers.join(', ')} (AGI{' '}
+          {combat.openingAmbush.highestEnemyAgility} &gt; Sombra AGI{' '}
+          {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (-
+          {combat.openingAmbush.totalHpLost} HP).
+        </div>
+      )}
+
+      {showLog && (
+        <div className={styles.logPopover}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+            <strong style={{ fontSize: '0.85rem', color: 'var(--accent-amber)' }}>
+              Registro de Combate
+            </strong>
+            <button
+              type="button"
+              style={{ padding: '1px 6px', fontSize: '0.75rem' }}
+              onClick={() => setShowLog(false)}
+            >
+              ×
+            </button>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 16, fontSize: '0.78rem', color: 'var(--text-bone)' }}>
+            {combat.log.slice(-10).map((line, i) => (
+              <li key={i} style={{ marginBottom: 3 }}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Segmented Crimson Targeting Chevron Arc sprouting from hovered card to active enemy */}
+      {targetArc && (
+        <div className={styles.targetingOverlay} aria-hidden="true">
+          {(() => {
+            const p0x = targetArc.x1;
+            const p0y = targetArc.y1;
+            const p1x = (targetArc.x1 + targetArc.x2) / 2;
+            const p1y = Math.min(targetArc.y1, targetArc.y2) - 110;
+            const p2x = targetArc.x2;
+            const p2y = targetArc.y2;
+
+            const evalPoint = (t: number) => {
+              const mt = 1 - t;
+              const x = mt * mt * p0x + 2 * mt * t * p1x + t * t * p2x;
+              const y = mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y;
+              const dx = 2 * mt * (p1x - p0x) + 2 * t * (p2x - p1x);
+              const dy = 2 * mt * (p1y - p0y) + 2 * t * (p2y - p1y);
+              const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+              return { x, y, deg };
+            };
+
+            const segments = [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84].map((t) =>
+              evalPoint(t)
+            );
+            const tip = evalPoint(0.97);
+
+            return (
+              <>
+                {segments.map((pt, i) => (
+                  <img
+                    key={i}
+                    src={HUD_UI_ASSETS.targetArrowSegment}
+                    alt=""
+                    style={{
+                      position: 'absolute',
+                      left: pt.x - 12,
+                      top: pt.y - 12,
+                      width: 24,
+                      height: 24,
+                      objectFit: 'contain',
+                      transform: `rotate(${pt.deg}deg)`,
+                      filter: 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85))',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                ))}
+                <img
+                  src={HUD_UI_ASSETS.targetArrowHead}
+                  alt=""
+                  style={{
+                    position: 'absolute',
+                    left: tip.x - 19,
+                    top: tip.y - 19,
+                    width: 38,
+                    height: 38,
+                    objectFit: 'contain',
+                    transform: `rotate(${tip.deg}deg)`,
+                    filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9))',
+                    pointerEvents: 'none',
+                  }}
+                />
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* 3-Plane Battlefield: A Sombra (left) vs Enemies (right) */}
+      <section className={styles.stageArea}>
+        <div className={styles.playerColumn}>
+          <div
+            className={`${styles.playerSpriteWrap} ${
+              playerLunge ? styles.playerLunge : ''
+            } ${playerHurt ? styles.playerHurt : ''}`}
+            style={{ filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.85))' }}
+          >
+            {playerPopup && (
+              <span
+                key={playerPopup.id}
+                className={styles.floatingPopup}
+                style={{ color: playerPopup.color }}
+              >
+                {playerPopup.text}
+              </span>
+            )}
+            <ShadowLayeredSprite
+              baseSpritePath={catalogs.races[state.character.raceId].baseSpritePath}
+              wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
+              equippedDivineIds={state.character.divineElementIds}
+              divineCatalog={catalogs.divineElements}
+              size={200}
+              className="shadow-idle"
+            />
+          </div>
+
+          <div
+            style={{
+              fontFamily: 'var(--font-body)',
+              fontSize: '0.86rem',
+              fontWeight: 700,
+              color: '#b2b8ba',
+              textShadow: '0 2px 4px rgba(0, 0, 0, 0.95)',
+            }}
+          >
+            A Sombra{' '}
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
+              (AGI {state.character.stats.agility})
+            </span>
+          </div>
+
+          <EntityHealthBar
+            hp={state.character.hp}
+            maxHp={state.character.maxHp}
+            block={combat.playerBlock}
+            statuses={combat.playerStatuses}
+            width={196}
+            testId="player-stage-hp"
+          />
+        </div>
+
+        <div className={styles.enemiesRow}>
+          {combat.enemies.map((enemy) => (
+            <EnemyStageView
+              key={enemy.instanceId}
+              enemy={enemy}
+              selected={enemy.instanceId === selectedEnemyId}
+              showTargetHint={livingEnemiesCount > 1}
+              hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
+              lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
+              popup={enemyPopups[enemy.instanceId]}
+              onSelect={() => setSelectedEnemyId(enemy.instanceId)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Bottom Tactical Zone: Energy Orb + Draw Stack | Fanned Hand | Hex End Turn + Discard Stack */}
+      <section className={styles.bottomDock}>
+        <div className={styles.cornerControls}>
+          <div
+            className={styles.energyOrb}
+            data-testid="combat-energy"
+            title={`Energia disponível neste turno (${combat.energy}/${combat.maxEnergy})`}
+          >
+            <img
+              src={HUD_UI_ASSETS.energyOrb}
+              alt=""
+              aria-hidden="true"
+              className={styles.energyOrbImg}
+            />
+            <span className={styles.energyValue}>
+              {combat.energy}/{combat.maxEnergy}
+            </span>
+          </div>
+
+          <PileStackBtn
+            kind="DRAW"
+            count={combat.drawPile.length}
+            onClick={() => openOverlay('DRAW')}
+            testId="draw-pile-btn"
+            title={`Pilha de Compra (${combat.drawPile.length} cartas)`}
+          />
+        </div>
+
+        <div className={styles.handZone}>
+          <div className={styles.handFan}>
+            {combat.hand.map((cardInstance, idx) => {
+              const canPlay = cardInstance.definition.cost <= combat.energy;
+              const targetsEnemy = cardInstance.definition.effects.some(
+                (ef) => ef.target === 'ENEMY'
+              );
+              const offset = idx - midIndex;
+              const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
+              const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
+
+              return (
+                <CardView
+                  key={cardInstance.instanceId}
+                  card={cardInstance.definition}
+                  stats={state.character.stats}
+                  statuses={combat.playerStatuses}
+                  disabled={!canPlay}
+                  playable={canPlay}
+                  style={{
+                    marginLeft: idx === 0 ? 0 : `${fanOverlap}px`,
+                    transform: `translateY(${arcDrop}px) rotate(${angle}deg)`,
+                    zIndex: idx + 1,
+                  }}
+                  onMouseEnter={(e) => {
+                    if (canPlay && targetsEnemy && selectedEnemyId) {
+                      const cardRect = e.currentTarget.getBoundingClientRect();
+                      const enemyEl = document.querySelector(
+                        `[data-testid="enemy-${selectedEnemyId}"]`
+                      );
+                      const enemyRect = enemyEl?.getBoundingClientRect();
+                      setTargetArc({
+                        x1: cardRect.left + cardRect.width / 2,
+                        y1: cardRect.top + 8,
+                        x2: enemyRect
+                          ? enemyRect.left + enemyRect.width * 0.35
+                          : window.innerWidth * 0.78,
+                        y2: enemyRect
+                          ? enemyRect.top + enemyRect.height * 0.45
+                          : window.innerHeight * 0.42,
+                      });
+                    }
+                  }}
+                  onMouseLeave={() => setTargetArc(null)}
+                  onClick={() => {
+                    setTargetArc(null);
+                    if (cardInstance.definition.type === 'ATTACK') {
+                      setPlayerLunge(true);
+                      setTimeout(() => setPlayerLunge(false), 200);
+                    }
+                    dispatch({
+                      type: 'PLAY_CARD',
+                      cardInstanceId: cardInstance.instanceId,
+                      targetEnemyInstanceId: selectedEnemyId,
+                    });
+                  }}
+                />
+              );
+            })}
+          </div>
+          <span
+            style={{
+              fontSize: '0.7rem',
+              color: 'var(--muted-moss)',
+              letterSpacing: '0.04em',
+            }}
+          >
+            Mão: {combat.hand.length}/10
+            {combat.exhaustPile.length > 0
+              ? ` • Exauridas: ${combat.exhaustPile.length}`
+              : ''}
+          </span>
+        </div>
+
+        <div className={styles.cornerControls}>
+          <HexActionBtn
+            label="Encerrar Turno"
+            highlighted={!anyPlayableCard}
+            onClick={() => dispatch({ type: 'END_PLAYER_TURN' })}
+            testId="end-turn-btn"
+          />
+
+          <PileStackBtn
+            kind="DISCARD"
+            count={combat.discardPile.length}
+            onClick={() => openOverlay('DISCARD')}
+            testId="discard-pile-btn"
+            title={`Pilha de Descarte (${combat.discardPile.length} cartas)`}
+          />
+        </div>
+      </section>
+    </main>
+  );
+}

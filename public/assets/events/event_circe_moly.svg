@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">
+  <defs>
+    <linearGradient id="ev2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1114"/><stop offset="65%" stop-color="#6A7175"/><stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <linearGradient id="ev2Ray" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#EAECEE" stop-opacity="0.45"/><stop offset="100%" stop-color="#EAECEE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="ev2B"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+  <rect width="260" height="260" fill="url(#ev2)"/>
+  <polygon points="96,0 164,0 198,220 62,220" fill="url(#ev2Ray)" filter="url(#ev2B)"/>
+  <!-- Plinth, veiled chalice & one luminous white Moly blossom in dark silhouette -->
+  <path d="M0 212 H260 V260 H0 Z M104 166 H156 L162 214 H98 Z" fill="#050608"/>
+  <path d="M116 144 H140 L132 166 H124 Z" fill="#080A0C"/>
+  <!-- Delicate Moly blossom -->
+  <path d="M150 166 Q154 148 164 140" stroke="#8B9470" stroke-width="2" fill="none"/>
+  <circle cx="164" cy="138" r="5" fill="#CFD4D6"/>
+  <path d="M128 140 C120 120, 140 108, 128 92" stroke="#7A5366" stroke-width="3" fill="none" opacity="0.55" filter="url(#ev2B)"/>
+</svg>

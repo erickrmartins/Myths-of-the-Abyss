@@ -1,0 +1,835 @@
+import type { RngState } from '../rng/seededRng';
+import { shuffle } from '../rng/seededRng';
+import type {
+  CardEffect,
+  CharacterState,
+  CombatCardInstance,
+  CombatEnemyState,
+  CombatState,
+  EnemyDefinition,
+  RelicEffectDefinition,
+  TurnOrder,
+} from '../types';
+import {
+  applyDamageToEnemyWithBlock,
+  applyRelicHooks,
+} from './hooks';
+import {
+  resolveCardAttackDamage,
+  resolveCardBaseValue,
+  resolveEnemyAttackDamage,
+} from './resolveCardValue';
+import {
+  applyStatus,
+  createEmptyStatuses,
+  tickTurnStatuses,
+} from './statusEffects';
+
+export const BASE_MAX_ENERGY = 3;
+export const BASE_DRAW_COUNT = 5;
+export const MAX_HAND_SIZE = 10;
+
+export interface CombatContext {
+  character: CharacterState;
+  combat: CombatState;
+  rng: RngState;
+}
+
+function triggerKillRelics(
+  killCount: number,
+  character: CharacterState,
+  combat: CombatState,
+  relicEffects: Record<string, RelicEffectDefinition>,
+  rng?: RngState
+): { character: CharacterState; combat: CombatState; rng?: RngState } {
+  let nextChar = character;
+  let nextCombat = combat;
+  let nextRng = rng;
+
+  for (let k = 0; k < killCount; k++) {
+    const res = applyRelicHooks('ON_ENEMY_KILLED', {
+      character: nextChar,
+      combat: nextCombat,
+      relicEffects,
+      rng: nextRng,
+    });
+    nextChar = res.character;
+    nextCombat = res.combat;
+    nextRng = res.rng;
+  }
+
+  return { character: nextChar, combat: nextCombat, rng: nextRng };
+}
+
+/**
+ * Computes turn initiative strictly from Agilidade:
+ * player.agility >= highest living enemy agility => PLAYER_FIRST, else ENEMY_FIRST.
+ */
+export function determineTurnOrder(
+  playerAgility: number,
+  enemies: readonly CombatEnemyState[]
+): TurnOrder {
+  const livingEnemies = enemies.filter((enemy) => enemy.hp > 0);
+  if (livingEnemies.length === 0) {
+    return 'PLAYER_FIRST';
+  }
+  const highestEnemyAgility = Math.max(...livingEnemies.map((e) => e.agility));
+  return playerAgility >= highestEnemyAgility ? 'PLAYER_FIRST' : 'ENEMY_FIRST';
+}
+
+/**
+ * Draws up to `count` cards deterministically, reshuffling discardPile into drawPile when empty.
+ * Excess cards beyond MAX_HAND_SIZE (10) move directly to discardPile.
+ */
+export function drawCards(
+  combat: CombatState,
+  count: number,
+  rng: RngState
+): { combat: CombatState; rng: RngState } {
+  let drawPile = [...combat.drawPile];
+  let hand = [...combat.hand];
+  let discardPile = [...combat.discardPile];
+  let currentRng = rng;
+  const extraLogs: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    if (drawPile.length === 0) {
+      if (discardPile.length === 0) {
+        break;
+      }
+      const reshuffled = shuffle(discardPile, currentRng);
+      drawPile = reshuffled.items;
+      discardPile = [];
+      currentRng = reshuffled.nextRng;
+      extraLogs.push('Descarte reembaralhado na pilha de compra.');
+    }
+
+    const nextCard = drawPile.shift();
+    if (!nextCard) {
+      break;
+    }
+
+    if (hand.length >= MAX_HAND_SIZE) {
+      discardPile.push(nextCard);
+      extraLogs.push(`Mão cheia (10): ${nextCard.definition.name} foi descartada.`);
+    } else {
+      hand.push(nextCard);
+    }
+  }
+
+  return {
+    combat: {
+      ...combat,
+      drawPile,
+      hand,
+      discardPile,
+      log: extraLogs.length > 0 ? [...combat.log, ...extraLogs] : combat.log,
+    },
+    rng: currentRng,
+  };
+}
+
+function applyDamageToPlayer(
+  character: CharacterState,
+  playerBlock: number,
+  damage: number
+): { character: CharacterState; playerBlock: number; hpLost: number } {
+  if (damage <= 0) {
+    return { character, playerBlock, hpLost: 0 };
+  }
+  const blocked = Math.min(playerBlock, damage);
+  const remainingDamage = damage - blocked;
+  const nextHp = Math.max(0, character.hp - remainingDamage);
+  return {
+    character: { ...character, hp: nextHp },
+    playerBlock: playerBlock - blocked,
+    hpLost: character.hp - nextHp,
+  };
+}
+
+function updateCombatOutcome(
+  character: CharacterState,
+  combat: CombatState
+): CombatState {
+  if (character.hp <= 0) {
+    return { ...combat, outcome: 'DEFEAT' };
+  }
+  if (combat.enemies.every((enemy) => enemy.hp <= 0)) {
+    return { ...combat, outcome: 'VICTORY' };
+  }
+  return combat;
+}
+
+function runEnemyPhase(
+  character: CharacterState,
+  combat: CombatState,
+  relicEffects: Record<string, RelicEffectDefinition>
+): { character: CharacterState; combat: CombatState; attackers: string[] } {
+  let nextChar = character;
+  let nextCombat = combat;
+  const nextEnemies = [...combat.enemies];
+  const attackers: string[] = [];
+
+  for (let i = 0; i < nextEnemies.length; i++) {
+    let enemy = nextEnemies[i];
+    if (enemy.hp <= 0) {
+      continue;
+    }
+
+    // Block resets at start of the enemy's own turn
+    enemy = { ...enemy, block: 0 };
+
+    // Status tick (Poison persists, Burn triggers once then expires)
+    const tick = tickTurnStatuses(enemy.hp, enemy.statuses, enemy.name);
+    enemy = { ...enemy, hp: tick.hp, statuses: tick.statuses };
+    if (tick.logs.length > 0) {
+      nextCombat = { ...nextCombat, log: [...nextCombat.log, ...tick.logs] };
+    }
+
+    if (enemy.hp <= 0) {
+      nextEnemies[i] = enemy;
+      nextCombat = {
+        ...nextCombat,
+        enemies: [...nextEnemies],
+        log: [...nextCombat.log, `${enemy.name} sucumbiu aos efeitos de status.`],
+      };
+      const killRes = triggerKillRelics(1, nextChar, nextCombat, relicEffects);
+      nextChar = killRes.character;
+      nextCombat = killRes.combat;
+      continue;
+    }
+
+    const intent = enemy.intents[enemy.currentIntentIndex % enemy.intents.length];
+    if (intent) {
+      attackers.push(enemy.name);
+      if (intent.type === 'ATTACK') {
+        const hits = intent.hits ?? 1;
+        const perHit = resolveEnemyAttackDamage(intent, enemy.statuses);
+        let totalDealtToHp = 0;
+        for (let h = 0; h < hits; h++) {
+          const res = applyDamageToPlayer(nextChar, nextCombat.playerBlock, perHit);
+          nextChar = res.character;
+          nextCombat = { ...nextCombat, playerBlock: res.playerBlock };
+          totalDealtToHp += res.hpLost;
+        }
+        nextCombat = {
+          ...nextCombat,
+          log: [
+            ...nextCombat.log,
+            `${enemy.name} atacou (${perHit}×${hits}) causando ${totalDealtToHp} de dano em HP.`,
+          ],
+        };
+        if (totalDealtToHp > 0) {
+          const dmgHook = applyRelicHooks('ON_DAMAGE_TAKEN', {
+            character: nextChar,
+            combat: nextCombat,
+            relicEffects,
+          });
+          nextChar = dmgHook.character;
+          nextCombat = dmgHook.combat;
+        }
+        if (intent.statusId && intent.blockValue && intent.blockValue > 0) {
+          enemy = { ...enemy, block: enemy.block + intent.blockValue };
+        }
+      } else if (intent.type === 'DEFEND') {
+        enemy = { ...enemy, block: enemy.block + intent.value };
+        nextCombat = {
+          ...nextCombat,
+          log: [...nextCombat.log, `${enemy.name} ganhou ${intent.value} de Defesa.`],
+        };
+      } else if (intent.type === 'BUFF') {
+        const statusId = intent.statusId ?? 'STRENGTH';
+        enemy = {
+          ...enemy,
+          statuses: applyStatus(enemy.statuses, statusId, intent.value),
+          block: enemy.block + (intent.blockValue ?? 0),
+        };
+        nextCombat = {
+          ...nextCombat,
+          log: [
+            ...nextCombat.log,
+            `${enemy.name} recebeu +${intent.value} ${statusId}.`,
+          ],
+        };
+      } else if (intent.type === 'DEBUFF') {
+        const statusId = intent.statusId ?? 'WEAK';
+        nextCombat = {
+          ...nextCombat,
+          playerStatuses: applyStatus(
+            nextCombat.playerStatuses,
+            statusId,
+            intent.value
+          ),
+          log: [
+            ...nextCombat.log,
+            `${enemy.name} aplicou ${intent.value} ${statusId} em A Sombra.`,
+          ],
+        };
+      }
+      enemy = {
+        ...enemy,
+        currentIntentIndex: (enemy.currentIntentIndex + 1) % enemy.intents.length,
+      };
+    }
+
+    nextEnemies[i] = enemy;
+    if (nextChar.hp <= 0) {
+      break;
+    }
+  }
+
+  nextCombat = updateCombatOutcome(nextChar, {
+    ...nextCombat,
+    enemies: nextEnemies,
+  });
+
+  return { character: nextChar, combat: nextCombat, attackers };
+}
+
+function beginPlayerTurn(
+  character: CharacterState,
+  combat: CombatState,
+  rng: RngState,
+  relicEffects: Record<string, RelicEffectDefinition>,
+  options: {
+    isFirstTurnStartOfCombat: boolean;
+    preserveOpeningEnergy: boolean;
+    drawNeeded: boolean;
+  }
+): CombatContext {
+  let nextChar = character;
+  const startingBlock = options.isFirstTurnStartOfCombat
+    ? combat.playerBlock
+    : combat.retainedBlock ?? 0;
+
+  let nextCombat: CombatState = {
+    ...combat,
+    energy: options.preserveOpeningEnergy ? combat.energy : combat.maxEnergy,
+    playerBlock: startingBlock,
+    retainedBlock: 0,
+  };
+
+  // Tick player statuses (Poison / Burn) at start of player turn
+  const tick = tickTurnStatuses(nextChar.hp, nextCombat.playerStatuses, 'A Sombra');
+  nextChar = { ...nextChar, hp: tick.hp };
+  nextCombat = {
+    ...nextCombat,
+    playerStatuses: tick.statuses,
+    log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
+  };
+
+  nextCombat = updateCombatOutcome(nextChar, nextCombat);
+  if (nextCombat.outcome !== 'ONGOING') {
+    return { character: nextChar, combat: nextCombat, rng };
+  }
+
+  const turnHook = applyRelicHooks('ON_TURN_START', {
+    character: nextChar,
+    combat: nextCombat,
+    relicEffects,
+    rng,
+  });
+  nextChar = turnHook.character;
+  nextCombat = turnHook.combat;
+  let nextRng = turnHook.rng ?? rng;
+
+  if (turnHook.killsTriggered > 0) {
+    const killRes = triggerKillRelics(
+      turnHook.killsTriggered,
+      nextChar,
+      nextCombat,
+      relicEffects,
+      nextRng
+    );
+    nextChar = killRes.character;
+    nextCombat = killRes.combat;
+    nextRng = killRes.rng ?? nextRng;
+  }
+
+  nextCombat = updateCombatOutcome(nextChar, nextCombat);
+  if (nextCombat.outcome !== 'ONGOING') {
+    return { character: nextChar, combat: nextCombat, rng: nextRng };
+  }
+
+  if (options.drawNeeded) {
+    const drawn = drawCards(nextCombat, BASE_DRAW_COUNT, nextRng);
+    nextCombat = drawn.combat;
+    nextRng = drawn.rng;
+  }
+
+  return { character: nextChar, combat: nextCombat, rng: nextRng };
+}
+
+/**
+ * Starts a combat encounter, shuffles the deck deterministically, fires ON_COMBAT_START relics,
+ * resolves Turn 1 Agilidade initiative, and prepares the player's first playable state.
+ */
+export function initCombat(
+  character: CharacterState,
+  enemyDefs: readonly EnemyDefinition[],
+  rng: RngState,
+  relicEffects: Record<string, RelicEffectDefinition>,
+  flags: { isBossCombat: boolean; isEliteCombat: boolean }
+): CombatContext {
+  const enemies: CombatEnemyState[] = enemyDefs.map((def, index) => ({
+    instanceId: `enemy-${index}-${def.id}`,
+    definitionId: def.id,
+    name: def.name,
+    category: def.category,
+    hp: def.maxHp,
+    maxHp: def.maxHp,
+    agility: def.agility,
+    block: 0,
+    spritePath: def.spritePath,
+    statuses: createEmptyStatuses(),
+    intents: def.intents,
+    currentIntentIndex: 0,
+  }));
+
+  const deckInstances: CombatCardInstance[] = character.deck.map((def, idx) => ({
+    instanceId: `card-${idx}-${def.id}`,
+    definition: def,
+  }));
+
+  const shuffled = shuffle(deckInstances, rng);
+  const highestEnemyAgility =
+    enemies.length > 0 ? Math.max(...enemies.map((e) => e.agility)) : 0;
+  const turnOrder = determineTurnOrder(character.stats.agility, enemies);
+
+  let nextCombat: CombatState = {
+    turn: 1,
+    activeTurnOrder: turnOrder,
+    energy: BASE_MAX_ENERGY,
+    maxEnergy: BASE_MAX_ENERGY,
+    playerBlock: 0,
+    retainedBlock: 0,
+    playerStatuses: createEmptyStatuses(),
+    drawPile: shuffled.items,
+    hand: [],
+    discardPile: [],
+    exhaustPile: [],
+    enemies,
+    isBossCombat: flags.isBossCombat,
+    isEliteCombat: flags.isEliteCombat,
+    outcome: 'ONGOING',
+    log: [
+      `Combate iniciado! Ordem no Turno 1: ${
+        turnOrder === 'PLAYER_FIRST'
+          ? 'A Sombra age primeiro (Agilidade)'
+          : 'Inimigo age primeiro (Agilidade)'
+      }.`,
+    ],
+  };
+
+  let nextChar = character;
+  let nextRng = shuffled.nextRng;
+
+  const drawn = drawCards(nextCombat, BASE_DRAW_COUNT, nextRng);
+  nextCombat = drawn.combat;
+  nextRng = drawn.rng;
+
+  const startHook = applyRelicHooks('ON_COMBAT_START', {
+    character: nextChar,
+    combat: nextCombat,
+    relicEffects,
+    rng: nextRng,
+  });
+  nextChar = startHook.character;
+  nextCombat = startHook.combat;
+  nextRng = startHook.rng ?? nextRng;
+
+  if (startHook.killsTriggered > 0) {
+    const killRes = triggerKillRelics(
+      startHook.killsTriggered,
+      nextChar,
+      nextCombat,
+      relicEffects,
+      nextRng
+    );
+    nextChar = killRes.character;
+    nextCombat = killRes.combat;
+    nextRng = killRes.rng ?? nextRng;
+  }
+
+  nextCombat = updateCombatOutcome(nextChar, nextCombat);
+
+  if (nextCombat.outcome !== 'ONGOING') {
+    return { character: nextChar, combat: nextCombat, rng: nextRng };
+  }
+
+  if (turnOrder === 'ENEMY_FIRST') {
+    const hpBeforeAmbush = nextChar.hp;
+    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
+    nextChar = enemyRes.character;
+    nextCombat = {
+      ...enemyRes.combat,
+      openingAmbush: {
+        attackers: enemyRes.attackers,
+        totalHpLost: Math.max(0, hpBeforeAmbush - nextChar.hp),
+        playerAgility: nextChar.stats.agility,
+        highestEnemyAgility,
+      },
+    };
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+    return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+      isFirstTurnStartOfCombat: true,
+      preserveOpeningEnergy: true,
+      drawNeeded: false,
+    });
+  }
+
+  return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+    isFirstTurnStartOfCombat: true,
+    preserveOpeningEnergy: true,
+    drawNeeded: false,
+  });
+}
+
+function applySingleCardEffect(
+  effect: CardEffect,
+  targetEnemyInstanceId: string | undefined,
+  character: CharacterState,
+  combat: CombatState,
+  rng: RngState,
+  relicEffects: Record<string, RelicEffectDefinition>
+): CombatContext {
+  let nextChar = character;
+  let nextCombat = combat;
+  let nextRng = rng;
+  const stats = nextChar.stats;
+
+  switch (effect.type) {
+    case 'DAMAGE': {
+      const hits = effect.hits ?? 1;
+      const dmg = resolveCardAttackDamage(effect, stats, nextCombat.playerStatuses);
+      const targetAll = effect.target === 'ALL_ENEMIES';
+      let targetIdx = nextCombat.enemies.findIndex(
+        (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
+      );
+      if (targetIdx === -1 && !targetAll) {
+        targetIdx = nextCombat.enemies.findIndex((e) => e.hp > 0);
+      }
+
+      const nextEnemies = [...nextCombat.enemies];
+      let killCount = 0;
+
+      for (let i = 0; i < nextEnemies.length; i++) {
+        if (!targetAll && i !== targetIdx) {
+          continue;
+        }
+        let enemy = nextEnemies[i];
+        if (enemy.hp <= 0) {
+          continue;
+        }
+        for (let h = 0; h < hits; h++) {
+          const hitRes = applyDamageToEnemyWithBlock(enemy, dmg);
+          enemy = hitRes.enemy;
+          if (hitRes.killed) {
+            killCount += 1;
+          }
+        }
+        nextEnemies[i] = enemy;
+      }
+
+      nextCombat = {
+        ...nextCombat,
+        enemies: nextEnemies,
+        log: [
+          ...nextCombat.log,
+          `Causou ${dmg}${hits > 1 ? `×${hits}` : ''} de dano${
+            targetAll ? ' em todos os inimigos' : ''
+          }.`,
+        ],
+      };
+
+      if (killCount > 0) {
+        const killRes = triggerKillRelics(
+          killCount,
+          nextChar,
+          nextCombat,
+          relicEffects,
+          nextRng
+        );
+        nextChar = killRes.character;
+        nextCombat = killRes.combat;
+        nextRng = killRes.rng ?? nextRng;
+      }
+      break;
+    }
+
+    case 'BLOCK': {
+      const amount = resolveCardBaseValue(effect, stats);
+      nextCombat = {
+        ...nextCombat,
+        playerBlock: nextCombat.playerBlock + amount,
+        log: [...nextCombat.log, `Ganhou ${amount} de Defesa.`],
+      };
+      break;
+    }
+
+    case 'HEAL': {
+      const amount = resolveCardBaseValue(effect, stats);
+      const nextHp = Math.min(nextChar.maxHp, nextChar.hp + amount);
+      const healed = nextHp - nextChar.hp;
+      nextChar = { ...nextChar, hp: nextHp };
+      nextCombat = {
+        ...nextCombat,
+        log: [...nextCombat.log, `Recuperou ${healed} de HP.`],
+      };
+      const healHook = applyRelicHooks('ON_HEAL', {
+        character: nextChar,
+        combat: nextCombat,
+        relicEffects,
+        rng: nextRng,
+      });
+      nextChar = healHook.character;
+      nextCombat = healHook.combat;
+      nextRng = healHook.rng ?? nextRng;
+      break;
+    }
+
+    case 'APPLY_STATUS': {
+      if (!effect.statusId) {
+        break;
+      }
+      const statusId = effect.statusId;
+      const amount = resolveCardBaseValue(effect, stats);
+
+      if (effect.target === 'SELF') {
+        nextCombat = {
+          ...nextCombat,
+          playerStatuses: applyStatus(
+            nextCombat.playerStatuses,
+            statusId,
+            amount
+          ),
+          log: [...nextCombat.log, `Recebeu ${amount} ${statusId}.`],
+        };
+      } else {
+        const targetAll = effect.target === 'ALL_ENEMIES';
+        let targetIdx = nextCombat.enemies.findIndex(
+          (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
+        );
+        if (targetIdx === -1 && !targetAll) {
+          targetIdx = nextCombat.enemies.findIndex((e) => e.hp > 0);
+        }
+        const nextEnemies = nextCombat.enemies.map((enemy, idx) => {
+          if (enemy.hp <= 0) {
+            return enemy;
+          }
+          if (!targetAll && idx !== targetIdx) {
+            return enemy;
+          }
+          return {
+            ...enemy,
+            statuses: applyStatus(enemy.statuses, statusId, amount),
+          };
+        });
+        nextCombat = {
+          ...nextCombat,
+          enemies: nextEnemies,
+          log: [...nextCombat.log, `Aplicou ${amount} ${statusId}.`],
+        };
+      }
+      break;
+    }
+
+    case 'DRAW': {
+      const amount = resolveCardBaseValue(effect, stats);
+      const drawn = drawCards(nextCombat, amount, nextRng);
+      nextCombat = drawn.combat;
+      nextRng = drawn.rng;
+      break;
+    }
+
+    case 'GAIN_ENERGY': {
+      const amount = resolveCardBaseValue(effect, stats);
+      nextCombat = {
+        ...nextCombat,
+        energy: nextCombat.energy + amount,
+        log: [...nextCombat.log, `Ganhou +${amount} de Energia.`],
+      };
+      break;
+    }
+  }
+
+  return { character: nextChar, combat: nextCombat, rng: nextRng };
+}
+
+/**
+ * Plays a card from hand if energy is sufficient and combat is ONGOING.
+ */
+export function playCard(
+  ctx: CombatContext,
+  cardInstanceId: string,
+  targetEnemyInstanceId: string | undefined,
+  relicEffects: Record<string, RelicEffectDefinition>
+): CombatContext {
+  if (ctx.combat.outcome !== 'ONGOING') {
+    return ctx;
+  }
+
+  const cardIdx = ctx.combat.hand.findIndex(
+    (card) => card.instanceId === cardInstanceId
+  );
+  if (cardIdx === -1) {
+    return ctx;
+  }
+
+  const card = ctx.combat.hand[cardIdx];
+  if (card.definition.cost > ctx.combat.energy) {
+    return ctx;
+  }
+
+  const nextHand = ctx.combat.hand.filter((_, i) => i !== cardIdx);
+  const sendsToExhaust = Boolean(card.definition.exhaust);
+  let nextCombat: CombatState = {
+    ...ctx.combat,
+    energy: ctx.combat.energy - card.definition.cost,
+    hand: nextHand,
+    discardPile: sendsToExhaust
+      ? ctx.combat.discardPile
+      : [...ctx.combat.discardPile, card],
+    exhaustPile: sendsToExhaust
+      ? [...(ctx.combat.exhaustPile ?? []), card]
+      : ctx.combat.exhaustPile ?? [],
+    log: [
+      ...ctx.combat.log,
+      `Jogou ${card.definition.name}${sendsToExhaust ? ' (Exaurida)' : ''}.`,
+    ],
+  };
+
+  let nextChar = ctx.character;
+  let nextRng = ctx.rng;
+
+  for (const effect of card.definition.effects) {
+    const res = applySingleCardEffect(
+      effect,
+      targetEnemyInstanceId,
+      nextChar,
+      nextCombat,
+      nextRng,
+      relicEffects
+    );
+    nextChar = res.character;
+    nextCombat = res.combat;
+    nextRng = res.rng;
+  }
+
+  if (card.definition.type === 'ATTACK') {
+    const atkHook = applyRelicHooks('ON_ATTACK_PLAYED', {
+      character: nextChar,
+      combat: nextCombat,
+      relicEffects,
+      rng: nextRng,
+    });
+    nextChar = atkHook.character;
+    nextCombat = atkHook.combat;
+    nextRng = atkHook.rng ?? nextRng;
+    if (atkHook.killsTriggered > 0) {
+      const killRes = triggerKillRelics(
+        atkHook.killsTriggered,
+        nextChar,
+        nextCombat,
+        relicEffects,
+        nextRng
+      );
+      nextChar = killRes.character;
+      nextCombat = killRes.combat;
+      nextRng = killRes.rng ?? nextRng;
+    }
+  } else if (card.definition.type === 'SKILL') {
+    const skillHook = applyRelicHooks('ON_SKILL_PLAYED', {
+      character: nextChar,
+      combat: nextCombat,
+      relicEffects,
+      rng: nextRng,
+    });
+    nextChar = skillHook.character;
+    nextCombat = skillHook.combat;
+    nextRng = skillHook.rng ?? nextRng;
+  }
+
+  nextCombat = updateCombatOutcome(nextChar, nextCombat);
+
+  return { character: nextChar, combat: nextCombat, rng: nextRng };
+}
+
+/**
+ * Ends the player's action phase, discards remaining hand, executes enemy turn if turn order was PLAYER_FIRST,
+ * advances turn counter, recomputes Agilidade initiative, and begins the next turn.
+ */
+export function endPlayerTurn(
+  ctx: CombatContext,
+  relicEffects: Record<string, RelicEffectDefinition>
+): CombatContext {
+  if (ctx.combat.outcome !== 'ONGOING') {
+    return ctx;
+  }
+
+  let nextChar = ctx.character;
+  let nextCombat: CombatState = {
+    ...ctx.combat,
+    discardPile: [...ctx.combat.discardPile, ...ctx.combat.hand],
+    hand: [],
+  };
+  let nextRng = ctx.rng;
+
+  // If current turn was PLAYER_FIRST, enemies act after player ends turn.
+  if (nextCombat.activeTurnOrder === 'PLAYER_FIRST') {
+    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
+    nextChar = enemyRes.character;
+    nextCombat = enemyRes.combat;
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+  }
+
+  // Trigger ON_TURN_END relics (e.g., Bastião Etéreo retaining unspent Block before turn reset)
+  const endHook = applyRelicHooks('ON_TURN_END', {
+    character: nextChar,
+    combat: nextCombat,
+    relicEffects,
+    rng: nextRng,
+  });
+  nextChar = endHook.character;
+  nextCombat = endHook.combat;
+  nextRng = endHook.rng ?? nextRng;
+
+  const nextTurnNumber = nextCombat.turn + 1;
+  const nextTurnOrder = determineTurnOrder(
+    nextChar.stats.agility,
+    nextCombat.enemies
+  );
+
+  // Revert Turn-1 temporary ON_COMBAT_START energy boost back to baseline ceiling from Turn 2 onward
+  nextCombat = {
+    ...nextCombat,
+    turn: nextTurnNumber,
+    maxEnergy: BASE_MAX_ENERGY,
+    activeTurnOrder: nextTurnOrder,
+    log: [
+      ...nextCombat.log,
+      `--- Turno ${nextTurnNumber} (${
+        nextTurnOrder === 'PLAYER_FIRST' ? 'A Sombra primeiro' : 'Inimigo primeiro'
+      }) ---`,
+    ],
+  };
+
+  if (nextTurnOrder === 'ENEMY_FIRST') {
+    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
+    nextChar = enemyRes.character;
+    nextCombat = enemyRes.combat;
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+  }
+
+  return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+    isFirstTurnStartOfCombat: false,
+    preserveOpeningEnergy: false,
+    drawNeeded: true,
+  });
+}

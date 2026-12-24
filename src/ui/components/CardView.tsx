@@ -1,0 +1,183 @@
+import type React from 'react';
+import {
+  resolveCardAttackDamage,
+  resolveCardBaseValue,
+} from '../../core/combat/resolveCardValue';
+import type { CardDefinition, Stats, StatusId } from '../../core/types';
+import { CardArtwork } from './CardArtwork';
+import styles from './CardView.module.css';
+import { HUD_UI_ASSETS } from './GameIcons';
+
+interface CardViewProps {
+  card: CardDefinition;
+  stats?: Stats;
+  statuses?: Record<StatusId, number>;
+  disabled?: boolean;
+  playable?: boolean;
+  footerLabel?: string;
+  style?: React.CSSProperties;
+  onClick?: () => void;
+  onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  onMouseLeave?: () => void;
+}
+
+const KIND_LABELS: Record<CardDefinition['type'], string> = {
+  ATTACK: 'Ataque',
+  SKILL: 'Habilidade',
+  POWER: 'Poder',
+};
+
+const STATUS_DISPLAY: Record<StatusId, { label: string; color: string }> = {
+  POISON: { label: 'Veneno', color: '#99a37d' },
+  BURN: { label: 'Queimadura', color: '#b8945e' },
+  STRENGTH: { label: 'Força', color: '#c46c64' },
+  WEAK: { label: 'Fraqueza', color: '#a17387' },
+};
+
+function renderDynamicLine(
+  card: CardDefinition,
+  stats: Stats,
+  statuses?: Record<StatusId, number>
+) {
+  return card.effects.map((ef, idx) => {
+    const targetAll = ef.target === 'ALL_ENEMIES';
+    const targetSelf = ef.target === 'SELF';
+
+    if (ef.type === 'DAMAGE') {
+      const dmg = resolveCardAttackDamage(
+        ef,
+        stats,
+        statuses ?? { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 }
+      );
+      return (
+        <span key={idx}>
+          Causa{' '}
+          <strong style={{ color: '#e4e7e8', fontSize: '0.75rem' }}>
+            {dmg}
+            {ef.hits && ef.hits > 1 ? `×${ef.hits}` : ''}
+          </strong>{' '}
+          de Dano{targetAll ? ' em todos' : ''}.
+        </span>
+      );
+    }
+
+    if (ef.type === 'BLOCK') {
+      const val = resolveCardBaseValue(ef, stats);
+      return (
+        <span key={idx}>
+          Ganha <strong style={{ color: '#9ab4b8', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          de Defesa.
+        </span>
+      );
+    }
+
+    if (ef.type === 'HEAL') {
+      const val = resolveCardBaseValue(ef, stats);
+      return (
+        <span key={idx}>
+          Cura <strong style={{ color: '#9ea882', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          HP.
+        </span>
+      );
+    }
+
+    if (ef.type === 'APPLY_STATUS' && ef.statusId) {
+      const val = resolveCardBaseValue(ef, stats);
+      const meta = STATUS_DISPLAY[ef.statusId];
+      return (
+        <span key={idx}>
+          {targetSelf ? 'Recebe ' : 'Aplica '}
+          <strong style={{ color: meta.color, fontSize: '0.74rem' }}>
+            {val} {meta.label}
+          </strong>
+          {targetAll ? ' em todos' : ''}.
+        </span>
+      );
+    }
+
+    if (ef.type === 'DRAW') {
+      const val = resolveCardBaseValue(ef, stats);
+      return (
+        <span key={idx}>
+          Compra <strong style={{ color: '#ffffff' }}>{val}</strong>{' '}
+          {val === 1 ? 'carta' : 'cartas'}.
+        </span>
+      );
+    }
+
+    if (ef.type === 'GAIN_ENERGY') {
+      const val = resolveCardBaseValue(ef, stats);
+      return (
+        <span key={idx}>
+          Ganha <strong style={{ color: '#d0d5d6' }}>+{val} Energia</strong>.
+        </span>
+      );
+    }
+
+    return null;
+  });
+}
+
+/**
+ * 2-zone Shadow-Stone Gothic Card matching the uploaded LIMBO card reference:
+ * - Upper 64% full-bleed monochrome chiaroscuro art through carved frame cutout
+ * - Top-left thorny stone Cost Ring + faceted four-point diamond bridge crests
+ * - Pitch-black lower chamber with clean serif card title & direct effect copy
+ */
+export function CardView({
+  card,
+  stats,
+  statuses,
+  disabled = false,
+  playable = false,
+  footerLabel,
+  style,
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+}: CardViewProps) {
+  const kindClass =
+    card.type === 'ATTACK'
+      ? styles.cardAttack
+      : card.type === 'SKILL'
+      ? styles.cardSkill
+      : styles.cardPower;
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      style={style}
+      title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
+      className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}
+      data-testid={`card-${card.id}`}
+    >
+      <div className={styles.portraitWindow}>
+        <CardArtwork card={card} />
+      </div>
+
+      <img
+        src={HUD_UI_ASSETS.cardFrameBase}
+        alt=""
+        aria-hidden="true"
+        className={styles.frameOverlay}
+      />
+
+      <span className={styles.cost}>{card.cost}</span>
+
+      <div className={styles.descChamber}>
+        <span className={styles.name}>{card.name}</span>
+        <div className={styles.descBody}>
+          {stats ? renderDynamicLine(card, stats, statuses) : card.description}
+          {card.exhaust && stats && (
+            <span style={{ color: '#898F92', fontStyle: 'italic' }}> Exaure.</span>
+          )}
+        </div>
+        {footerLabel && <div className={styles.footerAction}>{footerLabel}</div>}
+      </div>
+    </button>
+  );
+}

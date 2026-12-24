@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hollowed Creta Sentinel silhouette facing LEFT: monolithic block shield + low lance -->
+  <path d="M168 110 C164 82, 206 78, 218 102 L226 124 L236 250 L216 346 H192 L184 264 L164 346 H142 L154 240 Z" fill="url(#eMass)"/>
+  <!-- Monolithic battered Crete tower shield forming massive clean LEFT silhouette -->
+  <path d="M112 138 C108 130, 152 128, 160 138 L164 252 C156 266, 114 266, 108 252 Z" fill="#050608"/>
+  <path d="M112 138 L110 250" stroke="#5F666A" stroke-width="2" opacity="0.45"/>
+  <!-- Short lance thrusting leftward -->
+  <line x1="68" y1="186" x2="246" y2="218" stroke="#080A0C" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="56,184 82,178 80,192" fill="#4E5458"/>
+  <!-- Single dark helmet visor slit -->
+  <rect x="164" y="102" width="10" height="3" rx="1.5" fill="#A34942" filter="url(#eGlow)"/>
+
+</svg>

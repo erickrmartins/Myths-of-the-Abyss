@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hunched starved prisoner silhouette facing LEFT -->
+  <path d="M166 130 C142 134, 134 156, 140 176 C134 198, 138 238, 146 276 L136 346 H158 L178 274 L194 346 H218 L208 262 C222 232, 224 186, 208 152 C216 142, 212 112, 186 110 C168 109, 154 118, 152 132 Z" fill="url(#eMass)"/>
+  <!-- Trailing shroud wisp edge -->
+  <path d="M206 154 C232 168, 242 204, 232 246 C220 232, 212 202, 206 184 Z" fill="#0B0D10" filter="url(#eSoft)"/>
+  <!-- Snapped jagged stick & stone shard angled LEFT -->
+  <path d="M88 152 L176 232 L170 238 L82 158 Z" fill="#050608"/>
+  <path d="M76 144 L98 148 L90 168 L68 156 Z" fill="#1D2125"/>
+  <!-- Faint 45deg mist rim -->
+  <path d="M152 132 C154 118, 168 109, 186 110" stroke="url(#eRim)" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Pinpoint sunken menace eye -->
+  <circle cx="152" cy="134" r="2.8" fill="#A34942" filter="url(#eGlow)"/>
+  <circle cx="152" cy="134" r="1.5" fill="#CFD4D6"/>
+
+</svg>

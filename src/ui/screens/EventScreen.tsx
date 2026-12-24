@@ -1,0 +1,235 @@
+import { useState } from 'react';
+import { CardView } from '../components/CardView';
+import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
+import { EventArtwork } from '../components/EventArtwork';
+import { useGame } from '../context/GameContext';
+
+/**
+ * Slay-the-Spire 2-Column Narrative Event Screen (>= 90% parity):
+ * - Overhanging top-left RibbonTitle (`O Fio de Ariadne`, etc.).
+ * - Left column: Framed 260x260 dark-fantasy event artwork.
+ * - Right column: Narrative copy above stacked beveled choice bars; 5-col modal for card removal.
+ */
+export function EventScreen() {
+  const { state, catalogs, dispatch } = useGame();
+  const evState = state.eventState;
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const [removingChoiceId, setRemovingChoiceId] = useState<string | null>(null);
+
+  if (!evState) {
+    return null;
+  }
+
+  const { event, selectedChoiceId, outcomeText } = evState;
+
+  return (
+    <main
+      style={{
+        flex: 1,
+        minHeight: 0,
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        backgroundImage: currentMyth
+          ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
+          : undefined,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      <section
+        style={{
+          width: '100%',
+          maxWidth: 940,
+          background: '#080a0c',
+          border: '1px solid rgba(207, 212, 214, 0.24)',
+          borderRadius: 4,
+          padding: '12px 28px 28px',
+          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.9)',
+          position: 'relative',
+        }}
+      >
+        {/* Top-left overhanging Event Ribbon matching StS The Cleric */}
+        <div style={{ marginTop: -28, marginLeft: -36 }}>
+          <RibbonTitle title={event.title} align="left" size="md" />
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: 28,
+            alignItems: 'center',
+            marginTop: 10,
+          }}
+        >
+          {/* Left Column: Framed Artwork */}
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 290,
+              aspectRatio: '1 / 1',
+              margin: '0 auto',
+              borderRadius: 3,
+              border: '1px solid rgba(207, 212, 214, 0.25)',
+              overflow: 'hidden',
+              boxShadow: '0 10px 26px rgba(0, 0, 0, 0.85)',
+            }}
+          >
+            <EventArtwork eventId={event.id} />
+          </div>
+
+          {/* Right Column: Narrative + Stacked Action Choice Bars */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: 22,
+              minHeight: 260,
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                fontSize: '1rem',
+                lineHeight: 1.65,
+                color: '#cfd4d6',
+              }}
+            >
+              {selectedChoiceId ? outcomeText : event.narrative}
+            </p>
+
+            {!selectedChoiceId ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {event.choices.map((choice) => {
+                  const missingGold =
+                    choice.requiresGold !== undefined &&
+                    state.character.gold < choice.requiresGold;
+                  const missingCard =
+                    choice.requiresDeckCard && state.character.deck.length === 0;
+                  const disabled = Boolean(missingGold || missingCard);
+
+                  return (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        if (choice.outcome.removeCard) {
+                          setRemovingChoiceId(choice.id);
+                        } else {
+                          dispatch({
+                            type: 'CHOOSE_EVENT_OPTION',
+                            choiceId: choice.id,
+                          });
+                        }
+                      }}
+                      data-testid={`event-choice-${choice.id}`}
+                      style={{
+                        textAlign: 'left',
+                        padding: '10px 18px',
+                        background:
+                          'linear-gradient(90deg, rgba(24, 28, 32, 0.94) 0%, rgba(10, 12, 15, 0.96) 100%)',
+                        border: '1px solid rgba(207, 212, 214, 0.38)',
+                        clipPath: 'polygon(0 0, 97% 0, 100% 50%, 97% 100%, 0 100%)',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, color: '#e4e7e8' }}>
+                        {choice.label}
+                      </span>
+                      <div style={{ fontSize: '0.8rem', color: '#9ea4a7', marginTop: 2 }}>
+                        {choice.description}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: 'ACKNOWLEDGE_EVENT_OUTCOME' })}
+                  data-testid="acknowledge-event-btn"
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '11px 18px',
+                    background:
+                      'linear-gradient(90deg, rgba(38, 43, 48, 0.95) 0%, rgba(14, 17, 20, 0.96) 100%)',
+                    border: '1px solid rgba(207, 212, 214, 0.52)',
+                    color: '#edf0f1',
+                    fontWeight: 700,
+                    clipPath: 'polygon(0 0, 97% 0, 100% 50%, 97% 100%, 0 100%)',
+                  }}
+                >
+                  Prosseguir
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5-Column Modal for Deck Card Removal Option */}
+      {removingChoiceId && !selectedChoiceId && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 44,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(8, 10, 12, 0.88)',
+            zIndex: 55,
+            overflowY: 'auto',
+            padding: '24px 20px 80px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 18,
+          }}
+        >
+          <RibbonTitle title="Escolha 1 Carta para Remover" />
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
+              gap: 16,
+              maxWidth: 900,
+              width: '100%',
+              justifyContent: 'center',
+            }}
+          >
+            {state.character.deck.map((card, idx) => (
+              <CardView
+                key={`${card.id}-ev-${idx}`}
+                card={card}
+                stats={state.character.stats}
+                playable
+                onClick={() => {
+                  dispatch({
+                    type: 'CHOOSE_EVENT_OPTION',
+                    choiceId: removingChoiceId,
+                    discardDeckIndex: idx,
+                  });
+                  setRemovingChoiceId(null);
+                }}
+              />
+            ))}
+          </div>
+
+          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+            <CornerBannerBtn
+              label="Cancelar"
+              direction="left"
+              onClick={() => setRemovingChoiceId(null)}
+            />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

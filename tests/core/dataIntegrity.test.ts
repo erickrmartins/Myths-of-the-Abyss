@@ -1,0 +1,101 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  CARDS,
+  DIVINE_ELEMENTS,
+  ENEMIES,
+  EVENTS,
+  GAME_CATALOGS,
+  MYTHS,
+  RACES,
+  RELIC_EFFECTS,
+  RELIC_VISUALS,
+} from '../../src/data';
+import { EVENT_ART_ASSETS } from '../../src/ui/components/EventArtwork';
+import { HUD_UI_ASSETS } from '../../src/ui/components/GameIcons';
+
+describe('GAME_CATALOGS integrity', () => {
+  it('enforces starter invariants and 30 additional cards across myths', () => {
+    const shadow = RACES.shadow;
+    expect(shadow.initialStats).toEqual({
+      strength: 1,
+      agility: 1,
+      intellect: 1,
+      constitution: 1,
+    });
+    expect(shadow.initialGold).toBe(0);
+    expect(shadow.starterDeckIds.length).toBe(8);
+
+    const nonStarterCards = Object.values(CARDS).filter((c) => c.mythPoolId);
+    expect(nonStarterCards.length).toBe(60);
+    expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
+    expect(Object.keys(DIVINE_ELEMENTS).length).toBe(16);
+  });
+
+  it('validates all 6 myths have 10 floors, >=5 battle nodes before Prep, Prep at 9, Boss at 10, and at most 1 Event', () => {
+    const mythList = Object.values(MYTHS);
+    expect(mythList.length).toBe(6);
+
+    for (const myth of mythList) {
+      const floors = new Set(myth.hexes.map((h) => h.hexNumber));
+      expect(floors.size).toBe(10);
+      expect(myth.cardPoolIds.length).toBe(10);
+
+      const battlesBeforePrep = myth.hexes.filter(
+        (h) => h.hexNumber <= 8 && (h.type === 'COMBAT' || h.type === 'ELITE')
+      );
+      expect(battlesBeforePrep.length).toBeGreaterThanOrEqual(5);
+      expect(myth.hexes.find((h) => h.hexNumber === 9)?.type).toBe('PREPARATION');
+      expect(myth.hexes.find((h) => h.hexNumber === 10)?.type).toBe('BOSS');
+      const eventNodes = myth.hexes.filter((h) => h.type === 'EVENT');
+      expect(eventNodes.length).toBeLessThanOrEqual(1);
+
+      for (const eid of [...myth.basicEnemyIds, ...myth.eliteEnemyIds, myth.bossEnemyId]) {
+        expect(ENEMIES[eid]).toBeDefined();
+      }
+      for (const cid of myth.cardPoolIds) {
+        expect(CARDS[cid]).toBeDefined();
+      }
+      for (const evId of myth.eventIds) {
+        expect(EVENTS[evId]).toBeDefined();
+      }
+      for (const rvId of myth.relicVisualIds) {
+        expect(RELIC_VISUALS[rvId]).toBeDefined();
+      }
+      for (const deId of myth.divineElementIds) {
+        expect(DIVINE_ELEMENTS[deId]).toBeDefined();
+      }
+    }
+
+    expect(MYTHS.myth_daedalus.divineElementIds.length).toBe(4);
+    expect(MYTHS.myth_odyssey.divineElementIds.length).toBe(4);
+    expect(MYTHS.myth_ragnarok.divineElementIds.length).toBe(0);
+    expect(MYTHS.myth_orochi.divineElementIds.length).toBe(4);
+    expect(MYTHS.myth_volsung.divineElementIds.length).toBe(4);
+    expect(MYTHS.myth_typhon.divineElementIds.length).toBe(0);
+  });
+
+  it('ensures every SVG asset referenced in catalogs exists under public/', () => {
+    const assetPaths = new Set<string>();
+    assetPaths.add(GAME_CATALOGS.races.shadow.baseSpritePath);
+    (GAME_CATALOGS.races.shadow.shadowWispFrames ?? []).forEach((frame) =>
+      assetPaths.add(frame)
+    );
+    Object.values(ENEMIES).forEach((e) => assetPaths.add(e.spritePath));
+    Object.values(DIVINE_ELEMENTS).forEach((d) => {
+      assetPaths.add(d.iconPath);
+      assetPaths.add(d.itemSpriteLayerPath);
+    });
+    Object.values(RELIC_VISUALS).forEach((r) => assetPaths.add(r.iconPath));
+    Object.values(MYTHS).forEach((m) => assetPaths.add(m.backdropPath));
+    Object.values(HUD_UI_ASSETS).forEach((uiPath) => assetPaths.add(uiPath));
+    Object.values(EVENT_ART_ASSETS).forEach((evPath) => assetPaths.add(evPath));
+
+    for (const rel of assetPaths) {
+      const normalized = rel.replace(/^\.\//, '');
+      const fullPath = path.resolve('public', normalized);
+      expect(fs.existsSync(fullPath), `Missing asset: ${fullPath}`).toBe(true);
+    }
+  });
+});

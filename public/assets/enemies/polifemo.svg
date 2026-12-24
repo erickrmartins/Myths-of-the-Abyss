@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Towering Cyclops Polyphemus (~80% height) facing LEFT -->
+  <path d="M132 96 C156 64, 232 68, 252 110 L268 250 L244 348 H208 L194 256 L168 348 H134 L142 238 Z" fill="url(#eMass)"/>
+  <line x1="78" y1="84" x2="174" y2="278" stroke="#080A0C" stroke-width="14" stroke-linecap="round"/>
+  <!-- Piercing single central crimson/ivory eye -->
+  <circle cx="164" cy="108" r="8.5" fill="#A34942" filter="url(#eGlow)"/>
+  <circle cx="162" cy="108" r="3.5" fill="#CFD4D6"/>
+
+</svg>

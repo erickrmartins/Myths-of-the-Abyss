@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Archaic Daedalian Industrial Silhouette (LIMBO machinery dread) facing LEFT -->
+  <path d="M144 114 L228 110 L248 160 L236 248 L220 346 H194 L188 262 L166 346 H140 L148 242 Z" fill="url(#eMass)"/>
+  <!-- Heavy hanging asymmetry piston forearm left -->
+  <path d="M144 134 L108 214 L126 254 L148 242 L138 206 L160 156 Z" fill="#050608"/>
+  <!-- Crude asymmetrical head block & dorsal silent gear crest -->
+  <path d="M158 76 L208 82 L212 114 L154 112 Z" fill="#07090B"/>
+  <circle cx="228" cy="126" r="16" fill="#0D1013" stroke="#4E5458" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>
+  <!-- Slit pinpoints (NO bright Iron Man core) -->
+  <rect x="158" y="92" width="8" height="3" rx="1" fill="#A34942"/>
+  <rect x="172" y="158" width="14" height="3.5" rx="1.5" fill="#9E7D4A" opacity="0.85"/>
+
+</svg>

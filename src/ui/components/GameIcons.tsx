@@ -1,0 +1,122 @@
+import type React from 'react';
+import type { StatusId } from '../../core/types';
+
+/**
+ * Minimalist Playdead LIMBO monochrome carved/mist HUD & Combat UI icons.
+ * Preserves component signatures (`size`, optional `color` ignored gracefully for painted PNGs).
+ */
+interface IconProps {
+  size?: number;
+  color?: string;
+}
+
+export const HUD_UI_ASSETS = {
+  heart: './assets/ui/limbo/heart.png',
+  gold: './assets/ui/limbo/gold.png',
+  divineStar: './assets/ui/limbo/divine_star.png',
+  floorSteps: './assets/ui/limbo/floor_steps.png',
+  mapScroll: './assets/ui/limbo/map_scroll.png',
+  deckCards: './assets/ui/limbo/deck_cards.png',
+  settingsGear: './assets/ui/limbo/settings_gear.png',
+  intentAttack: './assets/ui/limbo/intent_attack.png',
+  intentDefend: './assets/ui/limbo/intent_defend.png',
+  intentBuff: './assets/ui/limbo/intent_buff.png',
+  intentDebuff: './assets/ui/limbo/intent_debuff.png',
+  statusPoison: './assets/ui/limbo/status_poison.png',
+  statusBurn: './assets/ui/limbo/status_burn.png',
+  statusStrength: './assets/ui/limbo/status_strength.png',
+  statusWeak: './assets/ui/limbo/status_weak.png',
+  targetBracket: './assets/ui/limbo/target_bracket.png',
+  targetArrowSegment: './assets/ui/limbo/target_arrow_segment.png',
+  targetArrowHead: './assets/ui/limbo/target_arrow_head.png',
+  energyOrb: './assets/ui/limbo/energy_orb.png',
+  endTurnBtn: './assets/ui/limbo/end_turn_btn.png',
+  drawPile: './assets/ui/limbo/draw_pile.png',
+  discardPile: './assets/ui/limbo/discard_pile.png',
+  hpBarFrame: './assets/ui/limbo/hp_bar_frame.png',
+  cornerRibbonLeft: './assets/ui/limbo/corner_ribbon_left.png',
+  ribbonTitle: './assets/ui/limbo/ribbon_title.png',
+  cardFrameBase: './assets/ui/limbo/card_frame_base.png',
+  mapParchmentBg: './assets/ui/limbo/map_slab_bg.svg',
+  mapLegendScroll: './assets/ui/limbo/legend_slab.png',
+  glyphCombat: './assets/ui/limbo/glyph_combat.png',
+  glyphElite: './assets/ui/limbo/glyph_elite.png',
+  glyphEvent: './assets/ui/limbo/glyph_event.png',
+  glyphShop: './assets/ui/limbo/glyph_shop.png',
+  glyphPreparation: './assets/ui/limbo/glyph_preparation.png',
+  glyphBoss: './assets/ui/limbo/glyph_boss.png',
+  mapCompletedRing: './assets/ui/limbo/completed_ring.png',
+  prepBrazier: './assets/ui/limbo/brazier.png',
+  prepMedallionRest: './assets/ui/limbo/medallion_rest.png',
+  prepMedallionGacha: './assets/ui/limbo/medallion_gacha.png',
+  shopMerchantRug: './assets/ui/limbo/shop_slab.svg',
+  shopPurgePlacard: './assets/ui/limbo/purge_placard.png',
+} as const;
+
+const STATUS_ICON_SRC: Record<StatusId, string> = {
+  POISON: HUD_UI_ASSETS.statusPoison,
+  BURN: HUD_UI_ASSETS.statusBurn,
+  STRENGTH: HUD_UI_ASSETS.statusStrength,
+  WEAK: HUD_UI_ASSETS.statusWeak,
+};
+
+function PaintedIcon({ src, size }: { src: string; size: number }) {
+  const style: React.CSSProperties = {
+    width: `${size}px`,
+    height: `${size}px`,
+    objectFit: 'contain',
+    display: 'inline-block',
+    flexShrink: 0,
+    pointerEvents: 'none',
+    filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.72))',
+  };
+  return <img src={src} alt="" aria-hidden="true" style={style} />;
+}
+
+export function HeartIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.heart} size={size} />;
+}
+
+export function GoldIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.gold} size={size} />;
+}
+
+export function ShieldIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.intentDefend} size={size} />;
+}
+
+export function SwordIcon({ size = 20 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.intentAttack} size={size} />;
+}
+
+export function BuffIntentIcon({ size = 20 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.intentBuff} size={size} />;
+}
+
+export function DebuffIntentIcon({ size = 20 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.intentDebuff} size={size} />;
+}
+
+export function FloorStepsIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.floorSteps} size={size} />;
+}
+
+export function MapScrollIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.mapScroll} size={size} />;
+}
+
+export function DeckCardsIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.deckCards} size={size} />;
+}
+
+export function SettingsGearIcon({ size = 18 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.settingsGear} size={size} />;
+}
+
+export function DivineStarIcon({ size = 17 }: IconProps) {
+  return <PaintedIcon src={HUD_UI_ASSETS.divineStar} size={size} />;
+}
+
+export function StatusIcon({ statusId, size = 16 }: { statusId: StatusId; size?: number }) {
+  return <PaintedIcon src={STATUS_ICON_SRC[statusId]} size={size} />;
+}

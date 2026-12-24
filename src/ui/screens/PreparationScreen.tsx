@@ -1,0 +1,340 @@
+import { useState } from 'react';
+import { CardView } from '../components/CardView';
+import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
+import { HUD_UI_ASSETS } from '../components/GameIcons';
+import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
+import { useGame } from '../context/GameContext';
+
+/**
+ * Slay-the-Spire Rest Site Preparation Screen (>= 90% parity):
+ * - Full-bleed myth scene with A Sombra left gazing toward an ember brazier right.
+ * - Misty center-top cloud containing two large binary pictorial medallions (Heal 25% vs Gacha).
+ * - Concise dynamic single-line description below hovered/active option; 5-col modal for Gacha discard.
+ */
+export function PreparationScreen() {
+  const { state, catalogs, dispatch } = useGame();
+  const prep = state.preparationState;
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const [choosingGachaCard, setChoosingGachaCard] = useState(false);
+  const [hoveredOption, setHoveredOption] = useState<'HEAL' | 'GACHA'>('HEAL');
+
+  if (!prep) {
+    return null;
+  }
+
+  const healAmount = Math.ceil(state.character.maxHp * 0.25);
+  const deckEmpty = state.character.deck.length === 0;
+
+  if (prep.gachaFeedback?.resolved) {
+    const won = prep.gachaFeedback.wonCard;
+    return (
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20,
+          backgroundImage: currentMyth
+            ? `linear-gradient(rgba(10, 12, 14, 0.72), rgba(10, 12, 14, 0.9)), url(${currentMyth.backdropPath})`
+            : undefined,
+          backgroundSize: 'cover',
+        }}
+      >
+        <section
+          className="panel"
+          style={{
+            maxWidth: 520,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+          data-testid="gacha-feedback-banner"
+        >
+          <RibbonTitle title="Resultado da Oferenda" size="md" />
+          <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.96rem' }}>
+            {won
+              ? `Você ofertou "${prep.gachaFeedback.discardedCardName}" e recebeu:`
+              : `Você ofertou "${prep.gachaFeedback.discardedCardName}", mas o vazio nada devolveu.`}
+          </p>
+          {won && <CardView card={won} stats={state.character.stats} disabled />}
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' })}
+            data-testid="dismiss-gacha-feedback-btn"
+          >
+            Confirmar e Seguir ao Chefe
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main
+      style={{
+        flex: 1,
+        minHeight: 0,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '24px 36px 24px',
+        overflow: 'hidden',
+        backgroundImage: currentMyth
+          ? `linear-gradient(rgba(5, 6, 8, 0.42), rgba(5, 6, 8, 0.72)), url(${currentMyth.backdropPath})`
+          : undefined,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      {/* Center-top translucent Sanctuary thought veil matching Slay the Spire Rest Site */}
+      <section
+        style={{
+          marginTop: 12,
+          padding: '26px 46px',
+          borderRadius: '50% 45% 48% 42%',
+          background:
+            'radial-gradient(ellipse at center, rgba(207, 212, 214, 0.14) 0%, rgba(137, 143, 146, 0.06) 55%, rgba(5, 6, 8, 0) 76%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 14,
+          zIndex: 5,
+          textAlign: 'center',
+        }}
+      >
+        <h2
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '1.3rem',
+            color: '#f2ead7',
+            textShadow: '0 2px 8px #000',
+          }}
+        >
+          Hex 9 • Santuário de Preparação
+        </h2>
+
+        <div style={{ display: 'flex', gap: 36, alignItems: 'flex-start', justifyContent: 'center' }}>
+          {/* Binary Option 1: Heal 25% */}
+          <button
+            type="button"
+            onMouseEnter={() => setHoveredOption('HEAL')}
+            onFocus={() => setHoveredOption('HEAL')}
+            onClick={() => dispatch({ type: 'CHOOSE_PREPARATION_HEAL' })}
+            data-testid="prep-heal-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+              background: 'transparent',
+              border: 'none',
+              boxShadow: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: 152,
+                height: 152,
+                borderRadius: 8,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: hoveredOption === 'HEAL' ? 'scale(1.06)' : undefined,
+                filter:
+                  hoveredOption === 'HEAL'
+                    ? 'drop-shadow(0 0 12px rgba(207, 212, 214, 0.48)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
+                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
+                transition: 'transform 140ms ease, filter 140ms ease',
+              }}
+            >
+              <img
+                src={HUD_UI_ASSETS.prepMedallionRest}
+                alt=""
+                aria-hidden="true"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </div>
+            <span
+              style={{
+                fontWeight: 700,
+                color: '#cfd4d6',
+                fontSize: '0.96rem',
+                textShadow: '0 2px 4px #000',
+              }}
+            >
+              Descansar (+{healAmount} HP)
+            </span>
+          </button>
+
+          {/* Binary Option 2: Gacha Altar */}
+          <button
+            type="button"
+            disabled={deckEmpty}
+            onMouseEnter={() => setHoveredOption('GACHA')}
+            onFocus={() => setHoveredOption('GACHA')}
+            onClick={() => setChoosingGachaCard(true)}
+            data-testid="prep-gacha-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+              background: 'transparent',
+              border: 'none',
+              boxShadow: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: 152,
+                height: 152,
+                borderRadius: 8,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: deckEmpty ? 0.5 : 1,
+                transform: hoveredOption === 'GACHA' && !deckEmpty ? 'scale(1.06)' : undefined,
+                filter:
+                  hoveredOption === 'GACHA' && !deckEmpty
+                    ? 'drop-shadow(0 0 12px rgba(207, 212, 214, 0.48)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
+                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
+                transition: 'transform 140ms ease, filter 140ms ease',
+              }}
+            >
+              <img
+                src={HUD_UI_ASSETS.prepMedallionGacha}
+                alt=""
+                aria-hidden="true"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </div>
+            <span
+              style={{
+                fontWeight: 700,
+                color: deckEmpty ? 'var(--muted-moss)' : '#cfd4d6',
+                fontSize: '0.96rem',
+                textShadow: '0 2px 4px #000',
+              }}
+            >
+              {deckEmpty ? 'Sem Cartas' : 'Altar Gacha'}
+            </span>
+          </button>
+        </div>
+
+        <p
+          style={{
+            margin: 0,
+            fontSize: '0.94rem',
+            fontWeight: 600,
+            color: '#f4efe3',
+            textShadow: '0 2px 4px #000',
+            maxWidth: 460,
+          }}
+        >
+          {hoveredOption === 'HEAL'
+            ? `Recupera 25% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
+            : 'Descarte 1 carta permanente para invocar 1 carta aleatória do mito (10% chance de nada).'}
+        </p>
+      </section>
+
+      {/* Bottom Atmospheric Ground Scene: A Sombra (left) & Brazier Altar (right) */}
+      <section
+        style={{
+          width: '100%',
+          maxWidth: 1080,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          padding: '0 32px',
+          pointerEvents: 'none',
+        }}
+      >
+        <div style={{ filter: 'drop-shadow(0 12px 24px #000)' }}>
+          <ShadowLayeredSprite
+            baseSpritePath={catalogs.races[state.character.raceId].baseSpritePath}
+            wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
+            equippedDivineIds={state.character.divineElementIds}
+            divineCatalog={catalogs.divineElements}
+            size={225}
+            className="shadow-idle"
+          />
+        </div>
+
+        <img
+          src={HUD_UI_ASSETS.prepBrazier}
+          alt="Braseiro do Santuário"
+          style={{
+            width: 225,
+            height: 225,
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 14px 28px rgba(0, 0, 0, 0.92))',
+          }}
+        />
+      </section>
+
+      {/* 5-Column Modal for Choosing Card to Discard into Gacha */}
+      {choosingGachaCard && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 44,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(8, 10, 12, 0.88)',
+            zIndex: 55,
+            overflowY: 'auto',
+            padding: '24px 20px 80px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 18,
+          }}
+        >
+          <RibbonTitle title="Escolha 1 Carta para Sacrificar" />
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
+              gap: 16,
+              maxWidth: 900,
+              width: '100%',
+              justifyContent: 'center',
+            }}
+          >
+            {state.character.deck.map((card, idx) => (
+              <CardView
+                key={`${card.id}-gacha-${idx}`}
+                card={card}
+                stats={state.character.stats}
+                playable
+                onClick={() =>
+                  dispatch({
+                    type: 'CHOOSE_PREPARATION_GACHA',
+                    discardDeckIndex: idx,
+                  })
+                }
+              />
+            ))}
+          </div>
+
+          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+            <CornerBannerBtn
+              label="Cancelar"
+              direction="left"
+              onClick={() => setChoosingGachaCard(false)}
+            />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

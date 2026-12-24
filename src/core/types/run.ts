@@ -1,0 +1,106 @@
+import type { RngState } from '../rng/seededRng';
+import type { CardDefinition } from './cards';
+import type { CharacterState, CombatState, EnemyDefinition } from './combat';
+import type {
+  EventDefinition,
+  EventState,
+  PendingReward,
+  PreparationState,
+  ShopState,
+} from './events';
+import type { MapNode, MythDefinition } from './map';
+import type {
+  DivineElementDefinition,
+  RelicEffectDefinition,
+  RelicVisualTemplate,
+} from './relics';
+import type { ModifierDefinition, RaceDefinition } from './stats';
+
+/**
+ * Top-level Run state machine, catalogs bundle, and 17 discriminated RunActions.
+ */
+export type RunPhase =
+  | 'START'
+  | 'MAP'
+  | 'COMBAT'
+  | 'REWARD'
+  | 'SHOP'
+  | 'PREPARATION'
+  | 'DIVINE_CHOICE'
+  | 'EVENT'
+  | 'VICTORY'
+  | 'DEFEAT';
+
+export interface RunSummary {
+  seed: number;
+  mythsCleared: number;
+  totalMyths: number;
+  finalHp: number;
+  maxHp: number;
+  goldEarned: number;
+  battlesWon: number;
+  eliteWins: number;
+  bossWins: number;
+  divineElementsChosen: string[];
+  deckSize: number;
+  victory: boolean;
+}
+
+export interface RunState {
+  seed: number;
+  rng: RngState;
+  phase: RunPhase;
+  character: CharacterState;
+  mythOrder: string[];
+  currentMythIndex: number;
+  currentMapNodes: MapNode[];
+  currentNodeId: string | null;
+  battlesInCurrentMyth: number;
+  totalBattlesWon: number;
+  eliteWins: number;
+  bossWins: number;
+  goldEarned: number;
+  usedRelicEffectIds: string[];
+  activeCombat: CombatState | null;
+  pendingReward: PendingReward | null;
+  shopState: ShopState | null;
+  preparationState: PreparationState | null;
+  eventState: EventState | null;
+  divineChoices: DivineElementDefinition[];
+  modifierIds: string[];
+  runSummary: RunSummary | null;
+}
+
+export interface GameCatalogs {
+  races: Record<string, RaceDefinition>;
+  cards: Record<string, CardDefinition>;
+  enemies: Record<string, EnemyDefinition>;
+  myths: Record<string, MythDefinition>;
+  divineElements: Record<string, DivineElementDefinition>;
+  relicEffects: Record<string, RelicEffectDefinition>;
+  relicVisuals: Record<string, RelicVisualTemplate>;
+  events: Record<string, EventDefinition>;
+  modifiers: Record<string, ModifierDefinition>;
+}
+
+export type RunAction =
+  | { type: 'START_RUN'; raceId?: string; seed?: number }
+  | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
+  | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
+  | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
+  | { type: 'END_PLAYER_TURN' }
+  | { type: 'CLAIM_REWARD_GOLD' }
+  | { type: 'CLAIM_REWARD_CARD'; cardId: string }
+  | { type: 'CLAIM_REWARD_RELIC' }
+  | { type: 'FINISH_REWARD' }
+  | { type: 'BUY_SHOP_CARD'; offerId: string }
+  | { type: 'BUY_SHOP_RELIC'; offerId: string }
+  | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
+  | { type: 'LEAVE_SHOP' }
+  | { type: 'CHOOSE_PREPARATION_HEAL' }
+  | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }
+  | { type: 'DISMISS_PREPARATION_FEEDBACK' }
+  | { type: 'CHOOSE_EVENT_OPTION'; choiceId: string; discardDeckIndex?: number }
+  | { type: 'ACKNOWLEDGE_EVENT_OUTCOME' }
+  | { type: 'CHOOSE_DIVINE_ELEMENT'; elementId: string }
+  | { type: 'EXIT_END_RUN' };

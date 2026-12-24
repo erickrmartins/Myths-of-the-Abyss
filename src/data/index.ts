@@ -1,0 +1,31 @@
+import type { GameCatalogs } from '../core/types';
+import { CARDS } from './cards';
+import { DIVINE_ELEMENTS } from './divineElements';
+import { ENEMIES } from './enemies';
+import { EVENTS, MODIFIERS } from './events';
+import { MYTHS } from './myths';
+import { RACES } from './races';
+import { RELIC_EFFECTS, RELIC_VISUALS } from './relics';
+
+export * from './races';
+export * from './cards';
+export * from './divineElements';
+export * from './relics';
+export * from './enemies';
+export * from './events';
+export * from './myths';
+
+/**
+ * Bundled read-only GameCatalogs injected into pure src/core/ reducers and UI contexts.
+ */
+export const GAME_CATALOGS: GameCatalogs = {
+  races: RACES,
+  cards: CARDS,
+  enemies: ENEMIES,
+  myths: MYTHS,
+  divineElements: DIVINE_ELEMENTS,
+  relicEffects: RELIC_EFFECTS,
+  relicVisuals: RELIC_VISUALS,
+  events: EVENTS,
+  modifiers: MODIFIERS,
+};

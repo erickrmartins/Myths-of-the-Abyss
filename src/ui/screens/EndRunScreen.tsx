@@ -1,0 +1,185 @@
+import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
+import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
+import { useGame } from '../context/GameContext';
+
+/**
+ * Full-viewport Slay-the-Spire Game Over / Victory Summary (`>= 90%` parity):
+ * - Zero outer panel box over misty backdrop.
+ * - Top RibbonTitle (`Vitória sobre o Crepúsculo` or `Fim da Jornada`).
+ * - Two-column right-aligned metric ledger flanked by A Sombra (left) and the Myth Boss (right).
+ * - Myth progression bar + beveled HexActionBtn (`Voltar ao Início`) centered below.
+ */
+export function EndRunScreen() {
+  const { state, catalogs, dispatch } = useGame();
+  const summary = state.runSummary;
+  const isVictory = state.phase === 'VICTORY';
+
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const bossDef = currentMyth ? catalogs.enemies[currentMyth.bossEnemyId] : undefined;
+  const progressPct = summary
+    ? Math.round((summary.mythsCleared / Math.max(1, summary.totalMyths)) * 100)
+    : 0;
+
+  const rows: ReadonlyArray<[string, string | number]> = summary
+    ? [
+        ['Mitos Concluídos', `${summary.mythsCleared}/${summary.totalMyths}`],
+        ['Batalhas Vencidas', summary.battlesWon],
+        ['Elites Abatidos', summary.eliteWins],
+        ['Chefes Derrotados', summary.bossWins],
+        ['Ouro Acumulado', summary.goldEarned],
+        ['Tamanho do Baralho', summary.deckSize],
+      ]
+    : [];
+
+  return (
+    <main
+      style={{
+        minHeight: '100vh',
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 24,
+        padding: '28px 24px',
+        background:
+          'radial-gradient(circle at 50% 42%, #24292d 0%, #050608 74%)',
+      }}
+      data-testid="end-run-screen"
+    >
+      <RibbonTitle
+        title={isVictory ? 'Vitória sobre o Crepúsculo!' : 'Fim da Jornada'}
+      />
+
+      <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 540 }}>
+        {isVictory
+          ? 'Você superou os três mitos e venceu Loki no convés de Naglfar.'
+          : 'Mesmo quando a matéria escura se dissipa, a chave antiga continua aguardando um novo ciclo.'}
+      </p>
+
+      {/* Center Flanking Stage: A Sombra (left) | Tabular Score Breakdown | Boss (right) */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 960,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          gap: 24,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          style={{
+            transform: isVictory ? undefined : 'rotate(-78deg) translateY(20px)',
+            opacity: isVictory ? 1 : 0.72,
+            filter: 'drop-shadow(0 10px 18px #000)',
+          }}
+        >
+          <ShadowLayeredSprite
+            baseSpritePath={catalogs.races[state.character.raceId].baseSpritePath}
+            wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
+            animateWisps={isVictory}
+            equippedDivineIds={state.character.divineElementIds}
+            divineCatalog={catalogs.divineElements}
+            size={198}
+          />
+        </div>
+
+        {/* Clean 2-column Ledger Table matching StS */}
+        {summary && (
+          <div style={{ minWidth: 280, maxWidth: 340, flex: '1 1 280px' }}>
+            {rows.map(([label, val]) => (
+              <div
+                key={label}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '4px 0',
+                  fontSize: '0.98rem',
+                  fontWeight: 600,
+                }}
+              >
+                <span style={{ color: '#b2b8ba' }}>{label}</span>
+                <span style={{ color: '#e4e7e8' }}>{val}</span>
+              </div>
+            ))}
+            <div
+              style={{
+                borderTop: '1px solid rgba(207, 212, 214, 0.35)',
+                marginTop: 8,
+                paddingTop: 8,
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '1.05rem',
+                fontWeight: 700,
+              }}
+            >
+              <span>Seed</span>
+              <span style={{ color: '#9e7d4a' }}>{summary.seed}</span>
+            </div>
+          </div>
+        )}
+
+        {bossDef && (
+          <div
+            style={{
+              opacity: isVictory ? 0.35 : 0.92,
+              filter: 'drop-shadow(0 10px 20px #000)',
+            }}
+          >
+            <img
+              src={bossDef.spritePath}
+              alt={bossDef.name}
+              style={{ width: 185, height: 185, objectFit: 'contain' }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Progress Bar + Hexagonal Return Button */}
+      {summary && (
+        <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+          <div style={{ width: '100%' }}>
+            <div
+              style={{
+                height: 10,
+                background: '#121519',
+                borderRadius: 999,
+                overflow: 'hidden',
+                border: '1px solid rgba(207, 212, 214, 0.24)',
+              }}
+            >
+              <div
+                style={{
+                  width: `${progressPct}%`,
+                  height: '100%',
+                  background: isVictory ? '#8b9470' : '#9e7d4a',
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '0.82rem',
+                color: 'var(--text-bone)',
+                marginTop: 6,
+              }}
+            >
+              <span>Progresso [{summary.mythsCleared}/{summary.totalMyths} Mitos]</span>
+              <span>HP Final: {summary.finalHp}/{summary.maxHp}</span>
+            </div>
+          </div>
+
+          <HexActionBtn
+            label="Voltar ao Início"
+            highlighted
+            onClick={() => dispatch({ type: 'EXIT_END_RUN' })}
+            testId="exit-end-run-btn"
+          />
+        </div>
+      )}
+    </main>
+  );
+}

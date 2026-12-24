@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dissolving Underworld Shade facing LEFT -->
+  <path d="M180 76 C158 78, 152 104, 158 134 C146 184, 148 254, 134 328 C160 300, 178 326, 200 308 C222 332, 232 296, 250 320 C236 244, 224 166, 210 110 C206 88, 194 76, 180 76 Z" fill="url(#eMass)" filter="url(#eSoft)"/>
+  <path d="M158 152 L96 178 L114 192 L162 174 Z" fill="#050608"/>
+  <circle cx="166" cy="108" r="2.8" fill="#769194" filter="url(#eGlow)"/>
+  <path d="M148 312 Q188 342 238 308" stroke="#769194" stroke-width="2" opacity="0.28" filter="url(#eSoft)"/>
+
+</svg>

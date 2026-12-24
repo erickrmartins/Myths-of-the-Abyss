@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="oSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1114"/>
+      <stop offset="35%" stop-color="#3A4146"/>
+      <stop offset="68%" stop-color="#8B9397"/>
+      <stop offset="78%" stop-color="#5E686D"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <radialGradient id="oMoonBloom" cx="68%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#EEF2F3" stop-opacity="0.92"/>
+      <stop offset="24%" stop-color="#B9C2C4" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#606A6E" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="oVignette" cx="50%" cy="50%" r="72%">
+      <stop offset="50%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#020304" stop-opacity="0.9"/>
+    </radialGradient>
+    <filter id="oBlurFar"><feGaussianBlur stdDeviation="5.5"/></filter>
+    <filter id="oBlurMid"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="oBlurNear"><feGaussianBlur stdDeviation="8.5"/></filter>
+    <filter id="oBlurMoon"><feGaussianBlur stdDeviation="20"/></filter>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#oSky)"/>
+  <circle cx="870" cy="235" r="290" fill="url(#oMoonBloom)"/>
+  <circle cx="870" cy="235" r="76" fill="#E6EAEB" opacity="0.65" filter="url(#oBlurMoon)"/>
+
+  <!-- Far Blurred Jagged Basalt Sea Stacks & Leaning Wreck Mast -->
+  <g filter="url(#oBlurFar)" fill="#3F474B" opacity="0.72">
+    <path d="M110 530 L170 295 L235 340 L290 215 L370 530 Z"/>
+    <path d="M920 530 L1020 265 L1100 325 L1175 190 L1245 530 Z"/>
+    <line x1="650" y1="540" x2="735" y2="195" stroke="#475055" stroke-width="11"/>
+    <line x1="642" y1="275" x2="795" y2="245" stroke="#475055" stroke-width="6"/>
+  </g>
+
+  <!-- Cold Sea Fog Reflection -->
+  <rect x="0" y="510" width="1280" height="70" fill="#769194" opacity="0.14" filter="url(#oBlurMid)"/>
+  <ellipse cx="870" cy="542" rx="180" ry="12" fill="#CFD4D6" opacity="0.22" filter="url(#oBlurMid)"/>
+
+  <!-- Mid Jagged Reefs -->
+  <g filter="url(#oBlurMid)" fill="#181D21">
+    <path d="M0 548 L120 420 L215 470 L285 552 Z"/>
+    <path d="M1010 552 L1110 430 L1195 455 L1280 548 Z"/>
+  </g>
+
+  <!-- Playable Flat Dark Wet Basalt Shore & Mirror Water -->
+  <path d="M0 562 Q220 556 440 564 T920 559 T1280 563 L1280 720 H0 Z" fill="#050608"/>
+
+  <!-- Extreme Foreground Camera Rocks -->
+  <g filter="url(#oBlurNear)" fill="#030405">
+    <path d="M-20 740 L-20 180 L95 360 L145 740 Z"/>
+    <path d="M1300 740 L1300 150 L1180 340 L1135 740 Z"/>
+  </g>
+
+  <rect width="1280" height="720" fill="url(#oVignette)"/>
+</svg>

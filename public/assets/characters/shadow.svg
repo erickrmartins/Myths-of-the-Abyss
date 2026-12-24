@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" fill="none">
+  <defs>
+    <radialGradient id="shadowBody" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#252D32"/>
+      <stop offset="65%" stop-color="#15191C"/>
+      <stop offset="100%" stop-color="#0C0E10"/>
+    </radialGradient>
+    <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="60%" stop-color="#A69C83"/>
+      <stop offset="100%" stop-color="#A69C83" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="keyGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0B16E"/>
+      <stop offset="55%" stop-color="#C18A4B"/>
+      <stop offset="100%" stop-color="#874D36"/>
+    </linearGradient>
+  </defs>
+  <!-- Ground shadow -->
+  <ellipse cx="192" cy="348" rx="64" ry="12" fill="#0B0D0F" opacity="0.72"/>
+  <!-- Trailing smoky tendrils on left (back) -->
+  <path d="M168 62 C130 48, 92 64, 72 44 C95 72, 128 74, 152 88 Z" fill="#15191C" opacity="0.88"/>
+  <path d="M158 148 C132 184, 108 214, 104 252 C126 232, 142 212, 162 194 Z" fill="#15191C" opacity="0.85"/>
+  <!-- Back leg (left-stepping) -->
+  <path d="M174 228 L162 290 L156 340 L174 342 L178 292 L188 232 Z" fill="#15191C" stroke="#41494A" stroke-width="1.5"/>
+  <!-- Front leg (slightly thicker, forward stance facing right) -->
+  <path d="M196 226 L212 288 L220 342 L238 342 L226 286 L214 226 Z" fill="url(#shadowBody)" stroke="#41494A" stroke-width="1.5"/>
+  <!-- Asymmetric compact torso -->
+  <path d="M168 122 C164 152, 166 196, 174 232 L214 230 C218 190, 214 148, 204 122 Z" fill="url(#shadowBody)" stroke="#41494A" stroke-width="1.5"/>
+  <!-- Trailing cloak-like wispy arm left -->
+  <path d="M172 132 C152 162, 142 198, 138 228 C144 232, 154 224, 158 210 L176 154 Z" fill="#15191C" stroke="#41494A" stroke-width="1.3"/>
+  <!-- Extended foreground arm facing right with slender claws -->
+  <path d="M198 134 C216 158, 224 186, 226 218 L234 228 L230 232 L222 222 L216 232 L212 220 C210 192, 202 166, 188 144 Z" fill="url(#shadowBody)" stroke="#41494A" stroke-width="1.5"/>
+  <!-- Slightly large imperfect cranium facing right -->
+  <path d="M162 88 C154 62, 176 42, 204 46 C228 50, 236 74, 228 96 C222 114, 202 122, 180 118 C166 115, 164 102, 162 88 Z" fill="url(#shadowBody)" stroke="#41494A" stroke-width="1.8"/>
+  <!-- Wispy crest back of head -->
+  <path d="M166 64 C146 42, 118 46, 98 34 C122 52, 142 54, 158 76 Z" fill="#1C2226"/>
+  <!-- Luminous minimal eyes (profile-three-quarter facing right) -->
+  <circle cx="204" cy="86" r="8" fill="url(#eyeGlow)"/>
+  <circle cx="204" cy="86" r="4" fill="#FFFDF7"/>
+  <circle cx="222" cy="85" r="7" fill="url(#eyeGlow)"/>
+  <circle cx="222" cy="85" r="3.5" fill="#FFFDF7"/>
+  <!-- Collar cord & signature Golden/Bronze Key at neck (anchor) -->
+  <path d="M174 114 Q194 128 210 115" stroke="#C18A4B" stroke-width="2.4" fill="none"/>
+  <g transform="translate(198, 122)">
+    <circle cx="5" cy="6" r="5.5" stroke="url(#keyGold)" stroke-width="2.6" fill="#15191C"/>
+    <rect x="3.5" y="11" width="3" height="22" rx="1" fill="url(#keyGold)"/>
+    <rect x="6.5" y="24" width="6" height="2.6" fill="url(#keyGold)"/>
+    <rect x="6.5" y="29" width="4.5" height="2.4" fill="url(#keyGold)"/>
+    <circle cx="9" cy="5" r="1.4" fill="#FFF6D6"/>
+  </g>
+</svg>

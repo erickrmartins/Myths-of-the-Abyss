@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { isSoundMuted, setSoundMuted } from '../audio/soundEngine';
+import { useGame } from '../context/GameContext';
+import {
+  DeckCardsIcon,
+  DivineStarIcon,
+  FloorStepsIcon,
+  GoldIcon,
+  HeartIcon,
+  MapScrollIcon,
+  SettingsGearIcon,
+} from './GameIcons';
+import styles from './HudBar.module.css';
+
+/**
+ * 1-row Slay-the-Spire Top Bar + floating Relic & Seed sub-strip beneath.
+ * Keeps borderless metrics, clean icon-only top-right buttons, and crisp 44px height.
+ */
+export function HudBar() {
+  const { state, catalogs, pausedToStart, openOverlay } = useGame();
+  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
+
+  const handleToggleSound = () => {
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
+  };
+
+  if (
+    pausedToStart ||
+    state.phase === 'START' ||
+    state.phase === 'VICTORY' ||
+    state.phase === 'DEFEAT'
+  ) {
+    return null;
+  }
+
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const { stats, relics, divineElementIds } = state.character;
+  const maxDivineSlots = Math.max(0, state.mythOrder.length - 1);
+  const currentHex =
+    state.currentMapNodes.find((n) => n.id === state.currentNodeId)?.hexNumber ??
+    state.currentMapNodes.find((n) => n.unlocked)?.hexNumber ??
+    1;
+
+  return (
+    <div className={styles.hudWrapper}>
+      <header className={styles.topBar}>
+        <div className={styles.leftGroup}>
+          <span>
+            <span className={styles.charName}>A Sombra</span>{' '}
+            <span className={styles.mythTag}>
+              {currentMyth ? currentMyth.name : ''}
+            </span>
+          </span>
+
+          <span
+            className={`${styles.metricItem} ${styles.hpText}`}
+            data-testid="hud-hp"
+            title="Vida Atual / Máxima (Constituição × 10)"
+          >
+            <HeartIcon size={19} />
+            {state.character.hp}/{state.character.maxHp}
+          </span>
+
+          <span
+            className={`${styles.metricItem} ${styles.goldText}`}
+            data-testid="hud-gold"
+            title="Ouro acumulado"
+          >
+            <GoldIcon size={20} />
+            {state.character.gold}
+          </span>
+
+          <span
+            className={`${styles.metricItem} ${styles.divineText}`}
+            data-testid="hud-divines"
+            title="Dádivas Divinas incorporadas"
+          >
+            <DivineStarIcon size={19} />
+            Dádivas {divineElementIds.length}/{maxDivineSlots}
+          </span>
+
+          <span
+            className={styles.statsInline}
+            title="Força / Agilidade / Intelecto / Constituição"
+          >
+            F{stats.strength} · A{stats.agility} · I{stats.intellect} · C{stats.constitution}
+          </span>
+        </div>
+
+        <div className={styles.centerGroup}>
+          <span
+            className={styles.floorIndicator}
+            title={`Mito ${state.currentMythIndex + 1} de ${state.mythOrder.length} • Hex ${currentHex} de 10`}
+          >
+            <FloorStepsIcon size={20} />
+            {state.currentMythIndex + 1}-{currentHex}
+          </span>
+        </div>
+
+        <div className={styles.rightGroup}>
+          <button
+            type="button"
+            className={styles.topIconBtn}
+            disabled={state.phase === 'MAP'}
+            onClick={() => openOverlay('MAP_PEEK')}
+            data-testid="open-map-peek-btn"
+            title={state.phase === 'MAP' ? 'Mapa atual' : 'Ver Mapa do Mito'}
+            aria-label="Ver Mapa"
+          >
+            <MapScrollIcon size={25} />
+          </button>
+
+          <button
+            type="button"
+            className={styles.topIconBtn}
+            onClick={() => openOverlay('DECK')}
+            data-testid="open-deck-btn"
+            title={`Grimório (${state.character.deck.length} cartas)`}
+            aria-label={`Baralho (${state.character.deck.length})`}
+          >
+            <DeckCardsIcon size={25} />
+            <span className={styles.topDeckBadge}>{state.character.deck.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.topIconBtn}
+            onClick={handleToggleSound}
+            data-testid="toggle-sound-btn"
+            title={muted ? 'Ativar áudio de combate' : 'Silenciar áudio'}
+            aria-label={muted ? 'Ativar áudio' : 'Silenciar áudio'}
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#cfd4d6" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill={muted ? 'none' : 'rgba(207, 212, 214, 0.2)'} />
+              {muted ? (
+                <>
+                  <line x1="22" y1="9" x2="16" y2="15" />
+                  <line x1="16" y1="9" x2="22" y2="15" />
+                </>
+              ) : (
+                <>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </>
+              )}
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className={styles.topIconBtn}
+            onClick={() => openOverlay('PAUSE')}
+            data-testid="open-pause-btn"
+            title="Menu da Jornada"
+            aria-label="Menu da Jornada"
+          >
+            <SettingsGearIcon size={24} />
+          </button>
+        </div>
+      </header>
+
+      <div className={styles.subStrip}>
+        {relics.length > 0 && (
+          <div className={styles.relicRow} data-testid="hud-relics-tray">
+            {relics.map((relic) => (
+              <span
+                key={relic.id}
+                className={styles.relicItem}
+                title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
+              >
+                <img src={relic.iconPath} alt={relic.name} />
+                {relic.remainingUses !== undefined && (
+                  <span className={styles.relicCounter}>{relic.remainingUses}</span>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className={styles.seedMeta}>
+          <div>[v0.1]</div>
+          <div>SEED-{state.seed}</div>
+        </div>
+      </div>
+    </div>
+  );
+}

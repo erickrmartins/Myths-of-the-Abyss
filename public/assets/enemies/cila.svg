@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <filter id="eSoft"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="eGlow"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <linearGradient id="eMass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1E22"/>
+      <stop offset="35%" stop-color="#090B0D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="eRim" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6F767A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#181C20" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Scylla 6-Headed Sea Horror (512x512) emerging from black basalt base facing LEFT -->
+  <path d="M124 468 L174 378 L368 386 L402 468 Z" fill="#050608"/>
+  <path d="M220 400 C216 320, 290 278, 314 358 L294 408 Z" fill="#07090B"/>
+  <!-- Six staggered serpentine necks & jagged jaws lunging LEFT -->
+  <path d="M240 360 C176 310, 146 210, 82 146" stroke="#050608" stroke-width="20" stroke-linecap="round"/>
+  <path d="M252 350 C196 270, 178 156, 134 86" stroke="#050608" stroke-width="18" stroke-linecap="round"/>
+  <path d="M268 355 C216 290, 232 182, 186 122" stroke="#080A0D" stroke-width="16" stroke-linecap="round"/>
+  <path d="M250 368 C170 330, 128 280, 62 248" stroke="#050608" stroke-width="18" stroke-linecap="round"/>
+  <path d="M276 368 C222 328, 174 236, 114 198" stroke="#0B0D10" stroke-width="15" stroke-linecap="round"/>
+  <path d="M264 380 C184 352, 148 332, 76 318" stroke="#050608" stroke-width="16" stroke-linecap="round"/>
+  <!-- Pinpoint menace eyes at each silhouette head -->
+  <g fill="#A34942" filter="url(#eGlow)">
+    <circle cx="78" cy="144" r="3.5"/><circle cx="130" cy="84" r="3.5"/>
+    <circle cx="182" cy="120" r="3.5"/><circle cx="58" cy="246" r="3.5"/>
+    <circle cx="110" cy="196" r="3.5"/><circle cx="72" cy="316" r="3.5"/>
+  </g>
+
+</svg>

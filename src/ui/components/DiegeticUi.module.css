@@ -1,0 +1,189 @@
+.ribbonWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  margin-bottom: 10px;
+}
+
+.ribbonBanner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 310px;
+  min-height: 58px;
+  color: #e4e7e8;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.92));
+}
+
+.ribbonBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ribbonLabel {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.cornerRibbonBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 196px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #f4ebd8;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8));
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.cornerRibbonLeft {
+  padding: 10px 46px 10px 22px;
+}
+
+.cornerRibbonRight {
+  padding: 10px 22px 10px 46px;
+}
+
+.cornerRibbonBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cornerRibbonLabel {
+  position: relative;
+  z-index: 1;
+}
+
+.cornerRibbonBtn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.03);
+  border-color: transparent;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9)) brightness(1.12);
+}
+
+.hexActionBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 184px;
+  min-height: 64px;
+  padding: 10px 44px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #f0e8d7;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85));
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.hexActionBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hexActionLabel {
+  position: relative;
+  z-index: 1;
+}
+
+.hexActionBtn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.04);
+  border-color: transparent;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.95)) brightness(1.14);
+}
+
+.hexActionBtnHighlighted {
+  filter: drop-shadow(0 0 14px rgba(207, 212, 214, 0.45)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9)) brightness(1.12);
+}
+
+.pileStackBtn {
+  position: relative;
+  width: 82px;
+  height: 92px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9));
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.pileStackImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.pileStackBtn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.06);
+  border-color: transparent;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.96)) brightness(1.1);
+}
+
+.pileCountBadge {
+  position: absolute;
+  bottom: 13px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #e4e7e8;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 4px #000;
+}
+
+.pileBadgeLeft {
+  right: 11px;
+}
+
+.pileBadgeRight {
+  left: 11px;
+}
