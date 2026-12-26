@@ -4,6 +4,7 @@ import {
   hasAvailableMapBypass,
 } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { MapNodeView } from '../components/MapNodeView';
 import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
 import { useGame } from '../context/GameContext';
@@ -152,6 +153,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                   canBypassToNode={allowBypass}
                   readOnly={readOnly}
                   onSelect={(useBypass) => {
+                    playUiSfx('CLICK');
                     setBypassMode(false);
                     dispatch({
                       type: 'SELECT_MAP_NODE',

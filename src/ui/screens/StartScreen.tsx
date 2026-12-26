@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ChallengePactId } from '../../core/types';
 import { CHALLENGE_PACTS } from '../../data';
+import { playUiSfx } from '../audio/soundEngine';
 import { useGame } from '../context/GameContext';
 import { clearRevealedMyths } from './MapScreen';
 
@@ -55,6 +56,7 @@ export function StartScreen() {
   };
 
   const handleStartNew = () => {
+    playUiSfx('CLICK');
     clearRevealedMyths();
     const parsedSeed = parseInt(seedInput, 10);
     const seed = Number.isFinite(parsedSeed) && parsedSeed > 0 ? parsedSeed : Date.now();
@@ -68,6 +70,7 @@ export function StartScreen() {
   };
 
   const handleContinue = () => {
+    playUiSfx('CLICK');
     if (hasInMemoryRun) {
       resumeFromMenu();
       return;
