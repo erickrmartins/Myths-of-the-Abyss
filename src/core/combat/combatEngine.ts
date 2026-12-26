@@ -459,10 +459,26 @@ export function initCombat(
 
   if (turnOrder === 'ENEMY_FIRST') {
     const hpBeforeAmbush = nextChar.hp;
-    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
+    // Smooth Turn-0 ambush spikes: only the fastest enemy ambushes before Turn 1
+    const fastestIdx = nextCombat.enemies.reduce(
+      (best, e, idx, arr) => (e.agility > arr[best].agility ? idx : best),
+      0
+    );
+    const ambushEnemies = nextCombat.enemies.map((e, idx) =>
+      idx === fastestIdx ? e : { ...e, hp: 0 }
+    );
+    const enemyRes = runEnemyPhase(
+      nextChar,
+      { ...nextCombat, enemies: ambushEnemies },
+      relicEffects
+    );
+    const restoredEnemies = enemyRes.combat.enemies.map((e, idx) =>
+      idx === fastestIdx ? e : nextCombat.enemies[idx]
+    );
     nextChar = enemyRes.character;
     nextCombat = {
       ...enemyRes.combat,
+      enemies: restoredEnemies,
       openingAmbush: {
         attackers: enemyRes.attackers,
         totalHpLost: Math.max(0, hpBeforeAmbush - nextChar.hp),

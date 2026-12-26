@@ -11,6 +11,10 @@ import styles from './MapScreen.module.css';
 
 const revealedMythKeys = new Set<string>();
 
+export function clearRevealedMyths(): void {
+  revealedMythKeys.clear();
+}
+
 interface MapParchmentContentProps {
   readOnly?: boolean;
 }
@@ -21,14 +25,8 @@ const LANE_Y: Record<number, number> = {
   2: 76,
 };
 
-function getNodeCoord(
-  node: MapNode,
-  mythHexes: readonly { id?: string; hexNumber: number; lane?: number }[]
-): { x: number; y: number } {
-  const matched = mythHexes.find((h) =>
-    h.id ? `${node.mythId}-${h.id}` === node.id : h.hexNumber === node.hexNumber
-  );
-  const lane = node.lane ?? matched?.lane ?? 1;
+function getNodeCoord(node: MapNode): { x: number; y: number } {
+  const lane = node.lane ?? 1;
   const x = 8 + (node.hexNumber - 1) * 9.3;
   return { x, y: LANE_Y[lane] ?? 50 };
 }
@@ -46,7 +44,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
 
   const coordByNodeId = new Map<string, { x: number; y: number }>();
   state.currentMapNodes.forEach((node) => {
-    coordByNodeId.set(node.id, getNodeCoord(node, currentMyth?.hexes ?? []));
+    coordByNodeId.set(node.id, getNodeCoord(node));
   });
 
   return (

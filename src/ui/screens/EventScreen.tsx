@@ -111,6 +111,10 @@ export function EventScreen() {
                   const missingCard =
                     choice.requiresDeckCard && state.character.deck.length === 0;
                   const disabled = Boolean(missingGold || missingCard);
+                  const isLethal =
+                    choice.outcome.hpDelta !== undefined &&
+                    choice.outcome.hpDelta < 0 &&
+                    state.character.hp + choice.outcome.hpDelta <= 0;
 
                   return (
                     <button
@@ -142,6 +146,11 @@ export function EventScreen() {
                       </span>
                       <div style={{ fontSize: '0.8rem', color: '#9ea4a7', marginTop: 2 }}>
                         {choice.description}
+                        {isLethal && (
+                          <span style={{ display: 'block', color: '#e06c60', fontWeight: 700, marginTop: 2 }}>
+                            ⚠ Risco fatal: seu HP chegará a 0!
+                          </span>
+                        )}
                       </div>
                     </button>
                   );
@@ -165,7 +174,9 @@ export function EventScreen() {
                     clipPath: 'polygon(0 0, 97% 0, 100% 50%, 97% 100%, 0 100%)',
                   }}
                 >
-                  Prosseguir
+                  {evState.pendingCombatEnemyIds && evState.pendingCombatEnemyIds.length > 0
+                    ? 'Iniciar Combate'
+                    : 'Prosseguir'}
                 </button>
               </div>
             )}

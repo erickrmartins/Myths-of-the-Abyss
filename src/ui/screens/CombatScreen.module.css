@@ -22,7 +22,8 @@
 }
 
 .stageArea {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
   max-width: 1260px;
   margin: 0 auto -14px;
@@ -220,6 +221,10 @@
 }
 
 @media (max-width: 860px) {
+  .combatRoot {
+    overflow-y: auto;
+  }
+
   .stageArea {
     padding: 6px 16px;
     flex-direction: column;

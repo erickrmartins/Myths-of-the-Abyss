@@ -234,7 +234,12 @@ export function CombatScreen() {
     (card) => card.definition.cost <= combat.energy
   );
   const midIndex = (combat.hand.length - 1) / 2;
-  const fanOverlap = combat.hand.length > 6 ? -24 : combat.hand.length > 4 ? -12 : 4;
+  const fanOverlap =
+    combat.hand.length >= 6
+      ? -Math.min(54, 18 + (combat.hand.length - 5) * 8)
+      : combat.hand.length > 4
+      ? -12
+      : 4;
 
   return (
     <main

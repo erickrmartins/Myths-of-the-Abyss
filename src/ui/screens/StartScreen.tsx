@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useGame } from '../context/GameContext';
+import { clearRevealedMyths } from './MapScreen';
 
 /**
  * Full-bleed Slay-the-Spire Main Menu (`>= 90%` parity):
@@ -14,11 +15,13 @@ export function StartScreen() {
   const { dispatch, savedRun, resumeFromMenu } = useGame();
   const [seedInput, setSeedInput] = useState('');
   const [showSeed, setShowSeed] = useState(false);
+  const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
 
   const handleStartNew = () => {
+    clearRevealedMyths();
     const parsedSeed = parseInt(seedInput, 10);
     const seed = Number.isFinite(parsedSeed) && parsedSeed > 0 ? parsedSeed : Date.now();
-    dispatch({ type: 'START_RUN', raceId: 'shadow', seed });
+    dispatch({ type: 'START_RUN', raceId: 'shadow', seed, openingBonus });
   };
 
   const handleContinue = () => {
@@ -116,6 +119,38 @@ export function StartScreen() {
               Continuar Jornada (Mito {savedRun.currentMythIndex + 1})
             </button>
           )}
+
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '4px 0 6px 6px' }}>
+            {(
+              [
+                ['NONE', 'Padrão'],
+                ['GOLD', '+15 Ouro'],
+                ['AGILITY', '+1 Agilidade'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setOpeningBonus(key)}
+                style={{
+                  padding: '3px 10px',
+                  fontSize: '0.76rem',
+                  borderRadius: 4,
+                  border:
+                    openingBonus === key
+                      ? '1px solid #c18a4b'
+                      : '1px solid rgba(207, 212, 214, 0.28)',
+                  background:
+                    openingBonus === key
+                      ? 'rgba(193, 138, 75, 0.22)'
+                      : 'rgba(12, 15, 18, 0.72)',
+                  color: openingBonus === key ? '#efe7d6' : '#9ea4a7',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"

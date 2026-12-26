@@ -118,11 +118,12 @@ export function resolveEventChoice(
         1,
         nextChar.maxHp + conDiff * 10 + (modifier.maxHpDelta ?? 0)
       );
+      const nextHp = Math.min(nextMaxHp, Math.max(0, nextChar.hp + conDiff * 10));
       nextChar = {
         ...nextChar,
         stats: nextStats,
         maxHp: nextMaxHp,
-        hp: Math.min(nextMaxHp, nextChar.hp),
+        hp: nextHp,
       };
     }
   }

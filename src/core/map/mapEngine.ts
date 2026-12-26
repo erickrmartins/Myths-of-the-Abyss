@@ -3,7 +3,10 @@ import { type RngState, nextInt, pickOne, shuffle } from '../rng/seededRng';
 
 const LANES = [0, 1, 2] as const;
 
-function buildProceduralMythMapNodes(myth: MythDefinition, rng: RngState): MapNode[] {
+function buildProceduralMythMapNodes(
+  myth: MythDefinition,
+  rng: RngState
+): { nodes: MapNode[]; nextRng: RngState } {
   const edges = new Map<number, Map<number, Set<number>>>();
   const activeNodes = new Set<string>();
   const key = (f: number, l: number) => `${f}-${l}`;
@@ -202,7 +205,14 @@ function buildProceduralMythMapNodes(myth: MythDefinition, rng: RngState): MapNo
     enemyIds: bossTemplate?.enemyIds ? [...bossTemplate.enemyIds] : undefined,
   });
 
-  return nodes;
+  return { nodes, nextRng: currentRng };
+}
+
+export function buildMythMapWithRng(
+  myth: MythDefinition,
+  rng: RngState
+): { nodes: MapNode[]; nextRng: RngState } {
+  return buildProceduralMythMapNodes(myth, rng);
 }
 
 /**
@@ -211,7 +221,7 @@ function buildProceduralMythMapNodes(myth: MythDefinition, rng: RngState): MapNo
  */
 export function buildMythMapNodes(myth: MythDefinition, rng?: RngState): MapNode[] {
   if (rng) {
-    return buildProceduralMythMapNodes(myth, rng);
+    return buildProceduralMythMapNodes(myth, rng).nodes;
   }
   const orderedHexes = [...myth.hexes].sort((a, b) => a.hexNumber - b.hexNumber);
 

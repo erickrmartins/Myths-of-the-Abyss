@@ -15,6 +15,7 @@ export function EndRunScreen() {
   const isVictory = state.phase === 'VICTORY';
 
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const currentNode = state.currentMapNodes.find((n) => n.id === state.currentNodeId);
   const bossDef = currentMyth ? catalogs.enemies[currentMyth.bossEnemyId] : undefined;
   const progressPct = summary
     ? Math.round((summary.mythsCleared / Math.max(1, summary.totalMyths)) * 100)
@@ -51,10 +52,14 @@ export function EndRunScreen() {
         title={isVictory ? 'Vitória sobre o Crepúsculo!' : 'Fim da Jornada'}
       />
 
-      <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 540 }}>
+      <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 580 }}>
         {isVictory
-          ? 'Você superou os três mitos e venceu Loki no convés de Naglfar.'
-          : 'Mesmo quando a matéria escura se dissipa, a chave antiga continua aguardando um novo ciclo.'}
+          ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}.`
+          : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}. ${
+              currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
+                ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas.'
+                : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
+            }`}
       </p>
 
       {/* Center Flanking Stage: A Sombra (left) | Tabular Score Breakdown | Boss (right) */}

@@ -16,23 +16,27 @@ const PERSISTABLE_PHASES: ReadonlySet<RunPhase> = new Set<RunPhase>([
  * or terminal states. Clears storage automatically on START, VICTORY, and DEFEAT.
  */
 export function syncRunPersistence(state: RunState): void {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  if (typeof window === 'undefined') {
     return;
   }
   try {
+    const storage = window.localStorage;
+    if (!storage) {
+      return;
+    }
     if (
       state.phase === 'START' ||
       state.phase === 'VICTORY' ||
       state.phase === 'DEFEAT'
     ) {
-      window.localStorage.removeItem(SAVE_STORAGE_KEY);
+      storage.removeItem(SAVE_STORAGE_KEY);
       return;
     }
     if (PERSISTABLE_PHASES.has(state.phase)) {
-      window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+      storage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
     }
   } catch {
-    // Ignore storage quota or private browsing write errors gracefully
+    // Ignore storage quota or sandboxed iframe SecurityError gracefully
   }
 }
 
@@ -40,11 +44,15 @@ export function syncRunPersistence(state: RunState): void {
  * Loads an interrupted run snapshot from localStorage if valid and resumable.
  */
 export function loadSavedRun(): RunState | null {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  if (typeof window === 'undefined') {
     return null;
   }
   try {
-    const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+    const storage = window.localStorage;
+    if (!storage) {
+      return null;
+    }
+    const raw = storage.getItem(SAVE_STORAGE_KEY);
     if (!raw) {
       return null;
     }

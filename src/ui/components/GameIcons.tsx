@@ -37,8 +37,6 @@ export const HUD_UI_ASSETS = {
   cornerRibbonLeft: './assets/ui/limbo/corner_ribbon_left.png',
   ribbonTitle: './assets/ui/limbo/ribbon_title.png',
   cardFrameBase: './assets/ui/limbo/card_frame_base.png',
-  mapParchmentBg: './assets/ui/limbo/map_slab_bg.svg',
-  mapLegendScroll: './assets/ui/limbo/legend_slab.png',
   glyphCombat: './assets/ui/limbo/glyph_combat.png',
   glyphElite: './assets/ui/limbo/glyph_elite.png',
   glyphEvent: './assets/ui/limbo/glyph_event.png',

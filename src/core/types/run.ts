@@ -84,7 +84,12 @@ export interface GameCatalogs {
 }
 
 export type RunAction =
-  | { type: 'START_RUN'; raceId?: string; seed?: number }
+  | {
+      type: 'START_RUN';
+      raceId?: string;
+      seed?: number;
+      openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
+    }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }

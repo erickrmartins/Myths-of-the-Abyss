@@ -13,7 +13,7 @@ import {
   removeShopCard,
 } from '../events/shopEngine';
 import {
-  buildMythMapNodes,
+  buildMythMapWithRng,
   canSelectMapNode,
   completeMapNode,
   consumeMapBypassUse,
@@ -387,13 +387,30 @@ export function runReducer(
       const base = createInitialRunState(catalogs, action.raceId ?? 'shadow', seed);
       const selected = selectMythOrder(catalogs, base.rng);
       const firstMyth = catalogs.myths[selected.mythOrder[0]];
-      const nodes = firstMyth ? buildMythMapNodes(firstMyth, selected.nextRng) : [];
+      const mapResult = firstMyth
+        ? buildMythMapWithRng(firstMyth, selected.nextRng)
+        : { nodes: [], nextRng: selected.nextRng };
+      const bonus = action.openingBonus ?? 'NONE';
+      const characterWithBonus =
+        bonus === 'GOLD'
+          ? { ...base.character, gold: base.character.gold + 15 }
+          : bonus === 'AGILITY'
+          ? {
+              ...base.character,
+              stats: {
+                ...base.character.stats,
+                agility: base.character.stats.agility + 1,
+              },
+            }
+          : base.character;
+
       return {
         ...base,
-        rng: selected.nextRng,
+        character: characterWithBonus,
+        rng: mapResult.nextRng,
         mythOrder: selected.mythOrder,
         currentMythIndex: 0,
-        currentMapNodes: nodes,
+        currentMapNodes: mapResult.nodes,
         phase: 'MAP',
       };
     }
@@ -914,13 +931,16 @@ export function runReducer(
       const upgradedChar = applyDivineElementChoice(state.character, element);
       const nextMythIndex = state.currentMythIndex + 1;
       const nextMyth = catalogs.myths[state.mythOrder[nextMythIndex]];
-      const nextNodes = nextMyth ? buildMythMapNodes(nextMyth, state.rng) : [];
+      const mapResult = nextMyth
+        ? buildMythMapWithRng(nextMyth, state.rng)
+        : { nodes: [], nextRng: state.rng };
 
       return {
         ...state,
+        rng: mapResult.nextRng,
         character: upgradedChar,
         currentMythIndex: nextMythIndex,
-        currentMapNodes: nextNodes,
+        currentMapNodes: mapResult.nodes,
         currentNodeId: null,
         battlesInCurrentMyth: 0,
         divineChoices: [],
