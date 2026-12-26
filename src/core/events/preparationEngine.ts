@@ -30,7 +30,7 @@ export function applyPreparationHeal(character: CharacterState): {
  * Discards 1 chosen card from player deck permanently and rolls Gacha:
  * - 10% chance of winning nothing (`wonCard: undefined`).
  * - 90% chance of gaining 1 random card from the current myth's pool.
- * Blocked when `character.deck.length === 0`.
+ * Blocked when `character.deck.length <= 1` to avoid zero-card soft-locks (#53).
  */
 export function applyPreparationGacha(
   character: CharacterState,
@@ -44,7 +44,7 @@ export function applyPreparationGacha(
   nextRng: RngState;
 } | null {
   if (
-    character.deck.length === 0 ||
+    character.deck.length <= 1 ||
     discardDeckIndex < 0 ||
     discardDeckIndex >= character.deck.length
   ) {

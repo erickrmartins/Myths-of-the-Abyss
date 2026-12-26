@@ -149,5 +149,18 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(removal.shopState.cardRemoved).toBe(true);
     // Cannot remove a second time in the same shop
     expect(removeShopCard(removal.character, removal.shopState, 0)).toBeNull();
+
+    // #53: Cannot remove sole remaining card in Shop or Preparation Gacha
+    const oneCardChar = { ...makeRichChar(), deck: [CARDS.starter_strike] };
+    expect(removeShopCard(oneCardChar, shopState, 0)).toBeNull();
+    expect(
+      applyPreparationGacha(
+        oneCardChar,
+        0,
+        MYTHS.myth_daedalus,
+        GAME_CATALOGS,
+        createRng(1)
+      )
+    ).toBeNull();
   });
 });

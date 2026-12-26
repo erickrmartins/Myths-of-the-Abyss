@@ -818,7 +818,7 @@ export function runReducer(
         !state.preparationState ||
         state.preparationState.healUsed ||
         state.preparationState.gachaUsed ||
-        state.character.deck.length === 0
+        state.character.deck.length <= 1
       ) {
         return state;
       }
