@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPreparationGacha,
   applyPreparationHeal,
+  PREPARATION_GACHA_NOTHING_CHANCE,
 } from '../../src/core/events/preparationEngine';
 import { rollUniqueRelic } from '../../src/core/events/relicPool';
 import {
@@ -38,7 +39,9 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(res.character.hp).toBe(8);
   });
 
-  it('handles Preparation Gacha: permanent discard, 10% nothing roll, and empty-deck block', () => {
+  it('handles Preparation Altar Transmutation: permanent discard, 0% nothing roll, distinct myth card, and 1-card floor (#75, #53)', () => {
+    expect(PREPARATION_GACHA_NOTHING_CHANCE).toBe(0);
+
     const emptyDeckChar = { ...makeRichChar(), deck: [] };
     expect(
       applyPreparationGacha(
@@ -50,44 +53,29 @@ describe('preparation, shop & hybrid relic pools', () => {
       )
     ).toBeNull();
 
-    // Find a seed hitting < 0.10 for 10% nothing branch, and one >= 0.10 for winning a card
-    let nothingSeed = 0;
-    let winSeed = 0;
-    for (let s = 1; s < 500; s++) {
-      const r = applyPreparationGacha(
-        makeRichChar(),
+    // Across 100 seeds, sacrificing a card ALWAYS returns a card (0% empty nothing)
+    for (let s = 1; s <= 100; s++) {
+      const charWithMythCard = {
+        ...makeRichChar(),
+        deck: [
+          CARDS.daedalus_bronze_slash,
+          CARDS.starter_defend,
+          CARDS.starter_potion,
+        ],
+      };
+      const res = applyPreparationGacha(
+        charWithMythCard,
         0,
         MYTHS.myth_daedalus,
         GAME_CATALOGS,
         createRng(s)
       )!;
-      if (!r.feedback.wonCard && nothingSeed === 0) nothingSeed = s;
-      if (r.feedback.wonCard && winSeed === 0) winSeed = s;
-      if (nothingSeed > 0 && winSeed > 0) break;
+      expect(res.character.deck.length).toBe(3);
+      expect(res.feedback.resolved).toBe(true);
+      expect(res.feedback.wonCard).toBeDefined();
+      expect(res.feedback.wonCard!.id).not.toBe('daedalus_bronze_slash');
+      expect(MYTHS.myth_daedalus.cardPoolIds).toContain(res.feedback.wonCard!.id);
     }
-
-    expect(nothingSeed).toBeGreaterThan(0);
-    expect(winSeed).toBeGreaterThan(0);
-
-    const loseRes = applyPreparationGacha(
-      makeRichChar(),
-      0,
-      MYTHS.myth_daedalus,
-      GAME_CATALOGS,
-      createRng(nothingSeed)
-    )!;
-    expect(loseRes.character.deck.length).toBe(2);
-    expect(loseRes.feedback.wonCard).toBeUndefined();
-
-    const winRes = applyPreparationGacha(
-      makeRichChar(),
-      0,
-      MYTHS.myth_daedalus,
-      GAME_CATALOGS,
-      createRng(winSeed)
-    )!;
-    expect(winRes.character.deck.length).toBe(3);
-    expect(winRes.feedback.wonCard).toBeDefined();
   });
 
   it('prevents duplicate relic abilities in usedRelicEffectIds across run', () => {

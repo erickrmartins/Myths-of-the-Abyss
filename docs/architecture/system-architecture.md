@@ -35,7 +35,7 @@ Cartas declaram `CardEffect[]`. Tanto o combate quanto a pré-visualização em 
 - `onCardPlayed` / `onBeforeDamageDealt` / `onDamageTaken`
 
 ### C. RNG Determinístico (Seeded RNG)
-Toda aleatoriedade (sorteio dos 3 mitos, ordem de compra, drops de combate, Gacha 90%/10%, sorteio de habilidades únicas de Relíquias e Loja) utiliza um gerador pseudoaleatório puro baseado em `(seed, rngState)`, sem chamadas a `Math.random()`.
+Toda aleatoriedade (sorteio dos 3 mitos, ordem de compra, drops de combate, Altar de Transmutação 100%, sorteio de habilidades únicas de Relíquias e Loja) utiliza um gerador pseudoaleatório puro baseado em `(seed, rngState)`, sem chamadas a `Math.random()`.
 
 ## 5. Regras e Restrições
 - **Dependência Unidirecional:** `ui/` importa `core/` e `data/`. `core/` nunca importa `React`, `DOM` ou `window.localStorage`.

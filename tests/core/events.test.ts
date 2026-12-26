@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEventChoice } from '../../src/core/events/eventEngine';
+import {
+  previewEventOutcomeHpAndStats,
+  resolveEventChoice,
+} from '../../src/core/events/eventEngine';
 import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState, EventChoice } from '../../src/core/types';
 import { CARDS, EVENTS, GAME_CATALOGS, MYTHS } from '../../src/data';
@@ -160,7 +163,7 @@ describe('eventEngine', () => {
 
     const combatChoice = EVENTS.event_jormungandr.choices[2];
     const rCombat = resolveEventChoice(
-      makeChar(),
+      makeChar({ gold: 10, maxHp: 20, hp: 20 }),
       combatChoice,
       undefined,
       MYTHS.myth_ragnarok,
@@ -168,6 +171,82 @@ describe('eventEngine', () => {
       GAME_CATALOGS,
       createRng(11)
     )!;
+    expect(rCombat.character.gold).toBe(30);
+    expect(rCombat.character.maxHp).toBe(24);
     expect(rCombat.triggerCombatEnemyIds).toEqual(['vargr_jarnvidr']);
+
+    // #62: Oito Barris Choice 2 (+1 CON before -2 HP) is non-lethal even at 1 HP, and Choice 3 removes + heals
+    const lowHpChar = makeChar({
+      hp: 1,
+      maxHp: 10,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 1 },
+    });
+    const sealGate = EVENTS.event_oito_barris.choices[1];
+    const sealPreview = previewEventOutcomeHpAndStats(
+      lowHpChar,
+      sealGate.outcome,
+      GAME_CATALOGS.modifiers
+    );
+    expect(sealPreview.hp).toBe(9);
+    expect(sealPreview.maxHp).toBe(20);
+    const rSeal = resolveEventChoice(
+      lowHpChar,
+      sealGate,
+      undefined,
+      MYTHS.myth_orochi,
+      [],
+      GAME_CATALOGS,
+      createRng(12)
+    )!;
+    expect(rSeal.character.hp).toBe(9);
+    expect(rSeal.character.maxHp).toBe(20);
+
+    const lethalPreview = previewEventOutcomeHpAndStats(
+      makeChar({ hp: 4, maxHp: 20 }),
+      serpentPact.outcome,
+      GAME_CATALOGS.modifiers
+    );
+    expect(lethalPreview.hp).toBe(0);
+
+    const purifyComb = EVENTS.event_oito_barris.choices[2];
+    expect(purifyComb.requiresDeckCard).toBe(true);
+    const rPurifyComb = resolveEventChoice(
+      makeChar({ hp: 10, maxHp: 20 }),
+      purifyComb,
+      0,
+      MYTHS.myth_orochi,
+      [],
+      GAME_CATALOGS,
+      createRng(13)
+    )!;
+    expect(rPurifyComb.character.deck.length).toBe(2);
+    expect(rPurifyComb.character.hp).toBe(16);
+
+    // #62: Tendões de Zeus Choice 1 costs -6 HP and Choice 3 rewards a unique Relic before fighting Cão de Ortro
+    const claimSinews = EVENTS.event_tendoes_zeus.choices[0];
+    const rSinews = resolveEventChoice(
+      makeChar({ hp: 20, maxHp: 20 }),
+      claimSinews,
+      undefined,
+      MYTHS.myth_typhon,
+      [],
+      GAME_CATALOGS,
+      createRng(14)
+    )!;
+    expect(rSinews.character.hp).toBe(14);
+    expect(rSinews.character.stats.agility).toBe(3);
+
+    const challengeSpawn = EVENTS.event_tendoes_zeus.choices[2];
+    const rChallenge = resolveEventChoice(
+      makeChar(),
+      challengeSpawn,
+      undefined,
+      MYTHS.myth_typhon,
+      [],
+      GAME_CATALOGS,
+      createRng(15)
+    )!;
+    expect(rChallenge.character.relics.length).toBe(1);
+    expect(rChallenge.triggerCombatEnemyIds).toEqual(['cao_ortro']);
   });
 });

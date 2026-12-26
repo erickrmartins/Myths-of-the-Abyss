@@ -28,7 +28,7 @@ flowchart TD
     Event --> Map
     Map -->|Loja| Shop["Loja (Comprar Cartas / Reliquias / Remover Carta)"]
     Shop --> Map
-    Map -->|Preparacao Hex 9| Prep["Cura 25% HP OU Descartar 1 Carta + Gacha (10% Nada)"]
+    Map -->|Preparacao Hex 9| Prep["Cura 25% HP OU Altar de Transmutacao (100% Garantida)"]
     Prep --> Map
     Map -->|Chefe Mito 1 ou 2 Hex 10| BossMid["Chefe do Mito"]
     BossMid -->|Vitoria| ChooseDiv["Escolhe 1 de 4 Elementos Divinos (+2/+1 + Item Visual)"]
