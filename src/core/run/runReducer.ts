@@ -22,6 +22,7 @@ import type { RngState } from '../rng/seededRng';
 import { createRng, nextInt, pickOne, shuffle } from '../rng/seededRng';
 import type {
   CardDefinition,
+  ChallengePactId,
   CharacterState,
   EnemyDefinition,
   GameCatalogs,
@@ -94,6 +95,7 @@ export function createInitialRunState(
     eventState: null,
     divineChoices: [],
     modifierIds: [],
+    challengePactIds: [],
     runSummary: null,
   };
 }
@@ -123,6 +125,9 @@ function buildRunSummary(state: RunState, victory: boolean): RunSummary {
   const mythsCleared = victory
     ? state.mythOrder.length
     : state.bossWins;
+  const clearedMythIds = victory
+    ? [...state.mythOrder]
+    : state.mythOrder.slice(0, Math.min(state.bossWins, state.mythOrder.length));
 
   return {
     seed: state.seed,
@@ -137,6 +142,9 @@ function buildRunSummary(state: RunState, victory: boolean): RunSummary {
     divineElementsChosen: [...state.character.divineElementIds],
     deckSize: state.character.deck.length,
     victory,
+    mythOrder: [...state.mythOrder],
+    clearedMythIds,
+    challengePactIds: state.challengePactIds ? [...state.challengePactIds] : [],
   };
 }
 
@@ -257,23 +265,14 @@ function startCombatForEnemyIds(
     enemyDefs,
     state.rng,
     catalogs.relicEffects,
-    { isBossCombat, isEliteCombat }
+    {
+      isBossCombat,
+      isEliteCombat,
+      challengePactIds: state.challengePactIds,
+    }
   );
 
-  if (combatCtx.combat.outcome === 'DEFEAT') {
-    const defeatedState: RunState = {
-      ...state,
-      rng: combatCtx.rng,
-      character: combatCtx.character,
-      activeCombat: combatCtx.combat,
-      phase: 'DEFEAT',
-    };
-    return {
-      ...defeatedState,
-      runSummary: buildRunSummary(defeatedState, false),
-    };
-  }
-
+  // Stay in COMBAT even on Turn-0 DEFEAT so CombatScreen displays the ambush animation and log (#46).
   return {
     ...state,
     rng: combatCtx.rng,
@@ -404,6 +403,14 @@ export function runReducer(
             }
           : base.character;
 
+      const validPacts: ChallengePactId[] = Array.from(
+        new Set(
+          (action.challengePactIds ?? []).filter(
+            (id): id is ChallengePactId => id === 'PACT_ESCORT' || id === 'PACT_HASTE'
+          )
+        )
+      );
+
       return {
         ...base,
         character: characterWithBonus,
@@ -411,6 +418,7 @@ export function runReducer(
         mythOrder: selected.mythOrder,
         currentMythIndex: 0,
         currentMapNodes: mapResult.nodes,
+        challengePactIds: validPacts,
         phase: 'MAP',
       };
     }
@@ -540,7 +548,11 @@ export function runReducer(
     }
 
     case 'PLAY_CARD': {
-      if (state.phase !== 'COMBAT' || !state.activeCombat) {
+      if (
+        state.phase !== 'COMBAT' ||
+        !state.activeCombat ||
+        state.activeCombat.outcome !== 'ONGOING'
+      ) {
         return state;
       }
       const res = playCard(
@@ -563,7 +575,11 @@ export function runReducer(
     }
 
     case 'END_PLAYER_TURN': {
-      if (state.phase !== 'COMBAT' || !state.activeCombat) {
+      if (
+        state.phase !== 'COMBAT' ||
+        !state.activeCombat ||
+        state.activeCombat.outcome !== 'ONGOING'
+      ) {
         return state;
       }
       const res = endPlayerTurn(
@@ -581,6 +597,24 @@ export function runReducer(
         res.rng,
         catalogs
       );
+    }
+
+    case 'ACKNOWLEDGE_COMBAT_DEFEAT': {
+      if (
+        state.phase !== 'COMBAT' ||
+        !state.activeCombat ||
+        state.activeCombat.outcome !== 'DEFEAT'
+      ) {
+        return state;
+      }
+      const defeatedState: RunState = {
+        ...state,
+        phase: 'DEFEAT',
+      };
+      return {
+        ...defeatedState,
+        runSummary: buildRunSummary(defeatedState, false),
+      };
     }
 
     case 'CLAIM_REWARD_GOLD': {

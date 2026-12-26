@@ -62,7 +62,7 @@ Silhuetas marítimas sinistras e nevoentas inspiradas na *Odisseia* de Homero.
 - **Cila do Estreito (*Scylla*)**
   - *Origem:* Monstro marinho de seis cabeças no penhasco em frente a Caríbdis.
   - *Visual:* Entidade colosal em silhueta pura (`512 × 512`) com seis pescoços serpentinos sinuosos recortando a névoa branca-acinzentada atrás e olhos hostis em `#A34942` / espinhas tênues em `#769194`.
-  - *Identidade de Combate:* Rajadas de **múltiplos acertos** por turno (representando as cabeças) combinadas com aplicação de **Veneno** e **Fraqueza**.
+  - *Identidade de Combate:* Rajadas de **múltiplos acertos** por turno (representando as cabeças) combinadas com golpe pesado, **Veneno** e **Fraqueza**.
 
 ---
 
@@ -91,7 +91,7 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 - **Loki, o Timoneiro de Naglfar (*Loki*)**
   - *Origem:* Escapa da punição subterrânea e conduz *Naglfar* e Helheim até Vígríðr contra Heimdallr.
   - *Visual:* Silhueta alta, esguia e perturbadora (`512 × 512`, `80–85%`) com chifres/diadema estilizado sem detalhe exagerado, mantos esfarrapados dissolvidos na névoa e adagas gêmeas com leve corte `#7A5366` / `#A34942`.
-  - *Identidade de Combate:* Combina **múltiplos golpes**, acúmulo simultâneo de **Veneno + Queimadura**, **Fraqueza** no jogador e **Bloqueio + Força**, testando o domínio completo dos **2 Elementos Divinos acumulados e das até 3 Relíquias obtidas nos Elites**.
+  - *Identidade de Combate:* Alterna **Fraqueza**, **múltiplos golpes**, **Veneno**, **Queimadura** e **Bloqueio + Força**, testando o domínio completo dos **2 Elementos Divinos acumulados e das até 3 Relíquias obtidas nos Elites**.
 
 ---
 

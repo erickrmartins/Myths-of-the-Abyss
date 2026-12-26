@@ -17,7 +17,7 @@ const STATUS_PT: Record<string, string> = {
   WEAK: 'Fraqueza',
 };
 
-interface EnemyPopup {
+export interface FloatingPopup {
   id: number;
   text: string;
   color: string;
@@ -29,7 +29,7 @@ interface EnemyStageViewProps {
   showTargetHint: boolean;
   hurt?: boolean;
   lunging?: boolean;
-  popup?: EnemyPopup;
+  popups?: FloatingPopup[];
   onSelect: () => void;
 }
 
@@ -45,7 +45,7 @@ export function EnemyStageView({
   showTargetHint,
   hurt = false,
   lunging = false,
-  popup,
+  popups,
   onSelect,
 }: EnemyStageViewProps) {
   const dead = enemy.hp <= 0;
@@ -150,26 +150,37 @@ export function EnemyStageView({
           transition: 'transform 160ms ease, filter 160ms ease',
         }}
       >
-        {popup && (
-          <span
-            key={popup.id}
+        {popups && popups.length > 0 && (
+          <div
             style={{
               position: 'absolute',
-              top: 6,
+              top: 4,
               left: '50%',
               transform: 'translateX(-50%)',
-              color: popup.color,
-              fontFamily: 'var(--font-display)',
-              fontSize: '1.15rem',
-              fontWeight: 700,
-              textShadow: '0 2px 6px #000, 0 0 10px #000',
-              whiteSpace: 'nowrap',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 2,
               pointerEvents: 'none',
               zIndex: 30,
             }}
           >
-            {popup.text}
-          </span>
+            {popups.map((popup) => (
+              <span
+                key={popup.id}
+                style={{
+                  color: popup.color,
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '1.1rem',
+                  fontWeight: 700,
+                  textShadow: '0 2px 6px #000, 0 0 10px #000',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {popup.text}
+              </span>
+            ))}
+          </div>
         )}
         {selected && !dead && (
           <>

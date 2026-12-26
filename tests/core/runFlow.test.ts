@@ -145,7 +145,7 @@ describe('runReducer full lifecycle', () => {
     expect(state.phase).toBe('MAP');
     expect(state.currentMythIndex).toBe(2);
 
-    // Jump straight to Myth 3 Final Boss (Loki) -> immediate VICTORY, NO DIVINE_CHOICE!
+    // Jump straight to Myth 3 Final Boss -> immediate VICTORY, NO DIVINE_CHOICE!
     const myth3Boss = state.currentMapNodes.find((n) => n.type === 'BOSS')!;
     const myth3UnlockedNodes = state.currentMapNodes.map((n) => ({
       ...n,
@@ -176,5 +176,166 @@ describe('runReducer full lifecycle', () => {
     // Exiting EndRun returns cleanly to START
     state = runReducer(state, { type: 'EXIT_END_RUN' }, GAME_CATALOGS);
     expect(state.phase).toBe('START');
+  });
+
+  it('keeps Turn-0 fatal ENEMY_FIRST ambush in COMBAT for review until ACKNOWLEDGE_COMBAT_DEFEAT (#46)', () => {
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77, openingBonus: 'NONE' },
+      GAME_CATALOGS
+    );
+    const bossNode = state.currentMapNodes.find((n) => n.type === 'BOSS')!;
+    // Low HP + low AGI facing fast high-damage Boss -> Turn-0 fatal ambush
+    state = {
+      ...state,
+      character: {
+        ...state.character,
+        hp: 3,
+        stats: { strength: 1, agility: 1, intellect: 1, constitution: 1 },
+      },
+      currentMapNodes: state.currentMapNodes.map((n) => ({
+        ...n,
+        unlocked: n.id === bossNode.id,
+      })),
+    };
+
+    const ambushed = runReducer(
+      state,
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(ambushed.phase).toBe('COMBAT');
+    expect(ambushed.activeCombat?.outcome).toBe('DEFEAT');
+    expect(ambushed.activeCombat?.openingAmbush?.totalHpLost).toBeGreaterThan(0);
+
+    // Cards cannot be played while defeated
+    const afterCardAttempt = runReducer(
+      ambushed,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: ambushed.activeCombat!.hand[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    expect(afterCardAttempt.phase).toBe('COMBAT');
+
+    // Explicit acknowledgement finishes the run to DEFEAT with runSummary
+    const ended = runReducer(
+      ambushed,
+      { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' },
+      GAME_CATALOGS
+    );
+    expect(ended.phase).toBe('DEFEAT');
+    expect(ended.runSummary?.victory).toBe(false);
+  });
+
+  it('covers openingBonus, Shop actions, Preparation Gacha, and MAP_BYPASS in runReducer', () => {
+    const startGold = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 99),
+      { type: 'START_RUN', raceId: 'shadow', seed: 99, openingBonus: 'GOLD' },
+      GAME_CATALOGS
+    );
+    expect(startGold.character.gold).toBe(15);
+
+    const startAgi = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 99),
+      { type: 'START_RUN', raceId: 'shadow', seed: 99, openingBonus: 'AGILITY' },
+      GAME_CATALOGS
+    );
+    expect(startAgi.character.stats.agility).toBe(2);
+
+    // Rich state to test Shop + Gacha + MAP_BYPASS
+    const shopNode = startAgi.currentMapNodes.find((n) => n.type === 'SHOP')!;
+    const bypassRelic = {
+      id: 'rel-bypass',
+      effectId: 'relic_effect_map_bypass',
+      visualId: 'visual_loki_boots',
+      name: 'Atalho',
+      description: 'Bypass',
+      loreText: 'Teste',
+      iconPath: './assets/relics/loki_boots.svg',
+      hookType: 'MAP_BYPASS' as const,
+      remainingUses: 2,
+    };
+    let s: RunState = {
+      ...startAgi,
+      character: {
+        ...startAgi.character,
+        gold: 300,
+        relics: [bypassRelic],
+      },
+    };
+    s = runReducer(
+      s,
+      { type: 'SELECT_MAP_NODE', nodeId: shopNode.id, useBypass: true },
+      GAME_CATALOGS
+    );
+    expect(s.phase).toBe('SHOP');
+    expect(s.character.relics[0].remainingUses).toBe(1);
+
+    const cardOffer = s.shopState!.cardOffers[0];
+    s = runReducer(s, { type: 'BUY_SHOP_CARD', offerId: cardOffer.offerId }, GAME_CATALOGS);
+    expect(s.shopState!.cardOffers[0].sold).toBe(true);
+
+    const relicOffer = s.shopState!.relicOffers[0];
+    s = runReducer(s, { type: 'BUY_SHOP_RELIC', offerId: relicOffer.offerId }, GAME_CATALOGS);
+    expect(s.shopState!.relicOffers[0].sold).toBe(true);
+
+    const deckBeforeRemove = s.character.deck.length;
+    s = runReducer(s, { type: 'REMOVE_SHOP_CARD', deckIndex: 0 }, GAME_CATALOGS);
+    expect(s.character.deck.length).toBe(deckBeforeRemove - 1);
+    s = runReducer(s, { type: 'LEAVE_SHOP' }, GAME_CATALOGS);
+    expect(s.phase).toBe('MAP');
+
+    // Enter Preparation Gacha via bypass
+    const prepNode = s.currentMapNodes.find((n) => n.type === 'PREPARATION')!;
+    s = runReducer(
+      s,
+      { type: 'SELECT_MAP_NODE', nodeId: prepNode.id, useBypass: true },
+      GAME_CATALOGS
+    );
+    expect(s.phase).toBe('PREPARATION');
+    s = runReducer(s, { type: 'CHOOSE_PREPARATION_GACHA', discardDeckIndex: 0 }, GAME_CATALOGS);
+    expect(s.preparationState?.gachaFeedback?.resolved).toBe(true);
+    s = runReducer(s, { type: 'DISMISS_PREPARATION_FEEDBACK' }, GAME_CATALOGS);
+    expect(s.phase).toBe('MAP');
+  });
+
+  it('tracks clearedMythIds and applies optional post-victory challengePacts without passive buffs (#36)', () => {
+    const startWithPacts = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 105),
+      {
+        type: 'START_RUN',
+        raceId: 'shadow',
+        seed: 105,
+        challengePactIds: ['PACT_ESCORT', 'PACT_HASTE'],
+      },
+      GAME_CATALOGS
+    );
+    expect(startWithPacts.challengePactIds).toEqual(['PACT_ESCORT', 'PACT_HASTE']);
+    // No permanent player stat inflation
+    expect(startWithPacts.character.stats).toEqual({
+      strength: 1,
+      agility: 1,
+      intellect: 1,
+      constitution: 1,
+    });
+    expect(startWithPacts.character.maxHp).toBe(10);
+
+    const bossNode = startWithPacts.currentMapNodes.find((n) => n.type === 'BOSS')!;
+    const bossDef = GAME_CATALOGS.enemies[GAME_CATALOGS.myths[startWithPacts.mythOrder[0]].bossEnemyId];
+    const unlockedBoss = {
+      ...startWithPacts,
+      battlesInCurrentMyth: 5,
+      currentMapNodes: startWithPacts.currentMapNodes.map((n) => ({
+        ...n,
+        unlocked: n.id === bossNode.id,
+      })),
+    };
+    const inBoss = runReducer(unlockedBoss, { type: 'SELECT_MAP_NODE', nodeId: bossNode.id }, GAME_CATALOGS);
+    const enemy = inBoss.activeCombat!.enemies[0];
+    expect(enemy.maxHp).toBe(Math.ceil(bossDef.maxHp * 1.25));
+    expect(enemy.statuses.STRENGTH).toBe(1);
+    expect(enemy.agility).toBe(bossDef.agility + 1);
   });
 });

@@ -46,6 +46,30 @@ describe('GAME_CATALOGS integrity', () => {
         (h) => h.hexNumber <= 8 && (h.type === 'COMBAT' || h.type === 'ELITE')
       );
       expect(battlesBeforePrep.length).toBeGreaterThanOrEqual(5);
+
+      // Verify static graph reachability from Hex 1 to Hex 10 with at least one >=5-battle route
+      const hexById = new Map(myth.hexes.map((h) => [h.id ?? `hex-${h.hexNumber}`, h]));
+      const startHex = myth.hexes.find((h) => h.hexNumber === 1)!;
+      const startId = startHex.id ?? 'hex-1';
+      let maxPathBattles = 0;
+      let reachesBoss = false;
+      const dfs = (id: string, battles: number) => {
+        const node = hexById.get(id);
+        if (!node) return;
+        const nextBattles =
+          battles + (node.type === 'COMBAT' || node.type === 'ELITE' ? 1 : 0);
+        if (node.type === 'BOSS') {
+          reachesBoss = true;
+          maxPathBattles = Math.max(maxPathBattles, nextBattles);
+          return;
+        }
+        for (const nid of node.nextIds ?? []) {
+          dfs(nid, nextBattles);
+        }
+      };
+      dfs(startId, 0);
+      expect(reachesBoss).toBe(true);
+      expect(maxPathBattles).toBeGreaterThanOrEqual(5);
       expect(myth.hexes.find((h) => h.hexNumber === 9)?.type).toBe('PREPARATION');
       expect(myth.hexes.find((h) => h.hexNumber === 10)?.type).toBe('BOSS');
       const eventNodes = myth.hexes.filter((h) => h.type === 'EVENT');

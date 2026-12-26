@@ -85,6 +85,7 @@ export interface CombatState {
   hand: CombatCardInstance[];
   discardPile: CombatCardInstance[];
   exhaustPile: CombatCardInstance[];
+  activePowers?: CombatCardInstance[];
   enemies: CombatEnemyState[];
   isBossCombat: boolean;
   isEliteCombat: boolean;

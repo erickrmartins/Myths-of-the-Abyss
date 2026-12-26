@@ -53,10 +53,10 @@ Documentar a estrutura narrativa baseada no **Sistema de Mitos**, definindo as t
   9. *Altar do Fio* — `PREPARATION` (Cura 25% *OU* Descarte + Gacha).
   10. *Câmara Central do Labirinto* — `BOSS` (**O Minotauro**) → Escolha de **1 dos 4 Elementos Divinos**.
 - **Divindades / Figuras Míticas e Elementos Divinos (Validado):**
-  - **Hefesto *(Força)*:** *Estilhaço da Forja de Bronze*.
-  - **Ártemis *(Agilidade)*:** *Pluma de Dédalo*.
-  - **Atena *(Intelecto)*:** *Fio Luminoso da Clareza*.
-  - **Minos *(Constituição)*:** *Selo do Touro de Creta*.
+  - **Hefesto *(Força)*:** *Chama da Forja*.
+  - **Ártemis *(Agilidade)*:** *Arco Prateado*.
+  - **Atena *(Intelecto)*:** *Coruja Cinzenta*.
+  - **Minos *(Constituição)*:** *Égide de Bronze*.
 
 ---
 
@@ -76,10 +76,10 @@ Documentar a estrutura narrativa baseada no **Sistema de Mitos**, definindo as t
   9. *Calma Enganosa* — `PREPARATION` (Cura 25% *OU* Descarte + Gacha).
   10. *O Estreito de Caríbdis* — `BOSS` (**Cila**) → Escolha de **1 dos 4 Elementos Divinos**.
 - **Divindades e Elementos Divinos (Validado):**
-  - **Posêidon *(Força)*:** *Estilhaço da Fúria das Ondas*.
-  - **Zeus *(Agilidade)*:** *Centelha do Raio*.
-  - **Circe *(Intelecto)*:** *Raiz Branca de Moly*.
-  - **Atena *(Constituição)*:** *Véu da Travessia*.
+  - **Posêidon *(Força)*:** *Tridente Abissal*.
+  - **Zeus *(Agilidade)*:** *Raio da Tempestade*.
+  - **Circe *(Intelecto)*:** *Círculo de Eéia*.
+  - **Atena *(Constituição)*:** *Escudo do Estrategista*.
 
 ---
 

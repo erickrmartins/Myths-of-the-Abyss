@@ -1,4 +1,26 @@
-import type { EventDefinition, ModifierDefinition } from '../core/types';
+import type { ChallengePactId, EventDefinition, ModifierDefinition } from '../core/types';
+
+export interface ChallengePactDefinition {
+  id: ChallengePactId;
+  name: string;
+  description: string;
+}
+
+/**
+ * Optional post-victory challenge pacts adding intensity without permanent power creep (#36).
+ */
+export const CHALLENGE_PACTS: Record<ChallengePactId, ChallengePactDefinition> = {
+  PACT_ESCORT: {
+    id: 'PACT_ESCORT',
+    name: 'Pacto da Vigília',
+    description: 'Chefes iniciam com +25% HP máximo e +1 Força.',
+  },
+  PACT_HASTE: {
+    id: 'PACT_HASTE',
+    name: 'Névoa Cega',
+    description: 'Todos os inimigos ganham +1 de Agilidade inicial.',
+  },
+};
 
 /**
  * Passive run modifiers applied via Events.

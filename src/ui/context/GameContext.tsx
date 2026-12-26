@@ -1,10 +1,13 @@
-import React, { createContext, useContext, useEffect, useReducer, useState } from 'react';
+import React, { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { createInitialRunState, runReducer } from '../../core/run/runReducer';
 import type { GameCatalogs, RunAction, RunState } from '../../core/types';
 import { GAME_CATALOGS } from '../../data';
 import {
   clearSavedRun,
+  loadRunHistory,
   loadSavedRun,
+  recordCompletedRun,
+  type RunHistoryState,
   syncRunPersistence,
 } from '../hooks/storageAdapter';
 
@@ -21,6 +24,7 @@ interface GameContextValue {
   catalogs: GameCatalogs;
   dispatch: React.Dispatch<RunAction>;
   savedRun: RunState | null;
+  runHistory: RunHistoryState;
   refreshSavedRun: () => void;
   activeOverlay: GlobalOverlay;
   openOverlay: (overlay: Exclude<GlobalOverlay, 'NONE'>) => void;
@@ -50,8 +54,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     (cats) => createInitialRunState(cats, 'shadow', 1)
   );
   const [savedRun, setSavedRun] = useState<RunState | null>(() => loadSavedRun());
+  const [runHistory, setRunHistory] = useState<RunHistoryState>(() => loadRunHistory());
   const [activeOverlay, setActiveOverlay] = useState<GlobalOverlay>('NONE');
   const [pausedToStart, setPausedToStart] = useState(false);
+  const recordedSummaryRef = useRef<RunState['runSummary']>(null);
 
   const dispatch: React.Dispatch<RunAction> = (action) => {
     if (action.type === 'START_RUN' || action.type === 'LOAD_SAVED_RUN') {
@@ -66,9 +72,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (
       state.phase === 'START' ||
       state.phase === 'VICTORY' ||
-      state.phase === 'DEFEAT'
+      state.phase === 'DEFEAT' ||
+      (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
     ) {
       setSavedRun(loadSavedRun());
+    }
+    if (
+      (state.phase === 'VICTORY' || state.phase === 'DEFEAT') &&
+      state.runSummary &&
+      recordedSummaryRef.current !== state.runSummary
+    ) {
+      recordedSummaryRef.current = state.runSummary;
+      setRunHistory(recordCompletedRun(state.runSummary));
+    }
+    if (state.phase === 'START') {
+      recordedSummaryRef.current = null;
     }
   }, [state]);
 
@@ -120,6 +138,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         catalogs: GAME_CATALOGS,
         dispatch,
         savedRun,
+        runHistory,
         refreshSavedRun,
         activeOverlay,
         openOverlay,

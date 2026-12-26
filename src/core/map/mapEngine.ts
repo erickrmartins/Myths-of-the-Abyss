@@ -67,14 +67,17 @@ function buildProceduralMythMapNodes(
   const shopCount = Math.max(1, Math.round(totalMiddle * 0.1));
   const eliteCount = Math.max(1, Math.round(totalMiddle * 0.14));
   const eventCount = 1;
-  const bucket: NodeType[] = [];
-  for (let i = 0; i < shopCount; i++) bucket.push('SHOP');
-  for (let i = 0; i < eliteCount; i++) bucket.push('ELITE');
-  for (let i = 0; i < eventCount; i++) bucket.push('EVENT');
-  while (bucket.length < totalMiddle) bucket.push('COMBAT');
-  const shuffledResult = shuffle(bucket, currentRng);
-  currentRng = shuffledResult.nextRng;
-  const shuffledBucket = [...shuffledResult.items];
+
+  // Place special non-COMBAT rooms first (most constrained -> least constrained)
+  // so sibling uniqueness applies only to specials and never drops bucket entries (#68).
+  const orderedSpecials: NodeType[] = [];
+  for (let i = 0; i < eliteCount; i++) orderedSpecials.push('ELITE');
+  for (let i = 0; i < shopCount; i++) orderedSpecials.push('SHOP');
+  for (let i = 0; i < eventCount; i++) orderedSpecials.push('EVENT');
+
+  const shuffledSlotsResult = shuffle(middleKeys, currentRng);
+  currentRng = shuffledSlotsResult.nextRng;
+  const candidateSlots = shuffledSlotsResult.items;
 
   const assignedType = new Map<string, NodeType>();
   for (const l of LANES) {
@@ -82,43 +85,70 @@ function buildProceduralMythMapNodes(
   }
 
   const parentsOf = new Map<string, string[]>();
+  const childrenOf = new Map<string, string[]>();
   for (let f = 1; f < 8; f++) {
     for (const [l, targets] of edges.get(f)!.entries()) {
+      const pk = key(f, l);
+      if (!childrenOf.has(pk)) childrenOf.set(pk, []);
       for (const nl of targets) {
-        const k = key(f + 1, nl);
-        if (!parentsOf.has(k)) parentsOf.set(k, []);
-        parentsOf.get(k)!.push(key(f, l));
+        const ck = key(f + 1, nl);
+        childrenOf.get(pk)!.push(ck);
+        if (!parentsOf.has(ck)) parentsOf.set(ck, []);
+        parentsOf.get(ck)!.push(pk);
       }
     }
   }
 
-  for (const nodeKey of middleKeys) {
+  const isSpecialAllowed = (
+    nodeKey: string,
+    candidate: NodeType,
+    strictSibling: boolean,
+    strictParentChild: boolean
+  ): boolean => {
     const [fStr] = nodeKey.split('-');
     const floor = Number(fStr);
+    if (candidate === 'ELITE' && floor < 4) return false;
     const parents = parentsOf.get(nodeKey) ?? [];
+    const children = childrenOf.get(nodeKey) ?? [];
 
-    const isAllowed = (candidate: NodeType): boolean => {
-      if (candidate === 'ELITE' && floor < 4) return false;
-      if (candidate === 'ELITE' || candidate === 'SHOP') {
-        if (parents.some((pk) => assignedType.get(pk) === candidate)) return false;
+    if (strictParentChild && (candidate === 'ELITE' || candidate === 'SHOP')) {
+      if (
+        parents.some((pk) => assignedType.get(pk) === candidate) ||
+        children.some((ck) => assignedType.get(ck) === candidate)
+      ) {
+        return false;
       }
+    }
+
+    if (strictSibling) {
       for (const pk of parents) {
-        const [pfStr, plStr] = pk.split('-');
-        const siblingTargets = edges.get(Number(pfStr))?.get(Number(plStr));
-        if (siblingTargets) {
-          for (const sl of siblingTargets) {
-            const sk = key(floor, sl);
-            if (sk !== nodeKey && assignedType.get(sk) === candidate) return false;
-          }
+        const siblings = childrenOf.get(pk) ?? [];
+        if (siblings.some((sk) => sk !== nodeKey && assignedType.get(sk) === candidate)) {
+          return false;
         }
       }
-      return true;
-    };
+    }
+    return true;
+  };
 
-    const idx = shuffledBucket.findIndex(isAllowed);
-    if (idx !== -1) {
-      assignedType.set(nodeKey, shuffledBucket.splice(idx, 1)[0]);
-    } else {
+  for (const special of orderedSpecials) {
+    const chosenSlot =
+      candidateSlots.find(
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, true)
+      ) ??
+      candidateSlots.find(
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, false)
+      ) ??
+      candidateSlots.find(
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false)
+      );
+    if (chosenSlot) {
+      assignedType.set(chosenSlot, special);
+    }
+  }
+
+  for (const nodeKey of middleKeys) {
+    if (!assignedType.has(nodeKey)) {
       assignedType.set(nodeKey, 'COMBAT');
     }
   }
