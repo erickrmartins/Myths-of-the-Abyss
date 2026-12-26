@@ -7,38 +7,38 @@ Definir como o estado da jornada e o estado transitório de combate são organiz
 
 ## 2. Descrição do Sistema
 O estado do jogo é dividido em dois níveis gerenciados pelo núcleo puro (`src/core/`):
-1. **Estado Persistente da Jornada (`RunState`):** Semente RNG, mitos sorteados, mapa de 10 hexágonos, personagem (`A Sombra`, atributos, HP, ouro, deck, até 2 Elementos Divinos, Relíquias únicas), habilidades já sorteadas (`usedRelicEffectIds`), sub-estados ativos (`pendingReward`, `shopState`, `activeEventId`) e `summary`.
-2. **Estado Ativo de Combate (`CombatState`):** Subestado presente apenas durante a fase `COMBAT`, descartado ao fim da luta ou em recarregamento entre nós.
+1. **Estado Persistente da Jornada (`RunState`):** Semente RNG (`seed` numérico + `rng`), ordem sorteada dos mitos (`mythOrder`), mapa atual (`currentMapNodes`), contadores (`battlesInCurrentMyth`, `totalBattlesWon`, `eliteWins`, `bossWins`, `goldEarned`), personagem (`A Sombra`, atributos, HP, ouro, deck, até 2 Elementos Divinos, Relíquias únicas), habilidades já sorteadas (`usedRelicEffectIds`), subestados ativos (`pendingReward`, `shopState`, `preparationState`, `eventState`, `divineChoices`), `challengePactIds` e `runSummary`.
+2. **Estado Ativo de Combate (`CombatState`):** `activeCombat`, presente apenas durante a fase `COMBAT` e descartado ao vencer ou recarregar em um checkpoint anterior.
 
 ## 3. Máquina de Estados da Partida (`RunPhase`)
 
 ```mermaid
 stateDiagram-v2
     [*] --> START : Abrir Aplicacao
-    START --> MAP : START_NEW_RUN
+    START --> MAP : START_RUN
     START --> [*] : LOAD_SAVED_RUN (Restaura savedState.phase salvo)
-    MAP --> COMBAT : SELECT_NODE (Combate / Elite / Boss)
-    MAP --> EVENT : SELECT_NODE (Evento)
-    MAP --> SHOP : SELECT_NODE (Loja)
-    MAP --> PREPARATION : SELECT_NODE (Preparacao Hex 9)
+    MAP --> COMBAT : SELECT_MAP_NODE (Combate / Elite / Boss)
+    MAP --> EVENT : SELECT_MAP_NODE (Evento)
+    MAP --> SHOP : SELECT_MAP_NODE (Loja)
+    MAP --> PREPARATION : SELECT_MAP_NODE (Preparacao Hex 9)
     PREPARATION --> MAP : CHOOSE_PREPARATION_HEAL / DISMISS_PREPARATION_FEEDBACK
     SHOP --> MAP : LEAVE_SHOP
-    COMBAT --> REWARD : Vencer Combate ou Elite
-    COMBAT --> DIVINE_CHOICE : Vencer Boss do Mito 1 ou 2
-    COMBAT --> VICTORY : Vencer Boss do Mito 3 (Loki)
-    COMBAT --> DEFEAT : HP da Sombra <= 0
-    REWARD --> MAP : CLAIM_REWARD_CARD
-    DIVINE_CHOICE --> MAP : CHOOSE_DIVINE_ELEMENT (Gera mapa do proximo mito)
-    EVENT --> MAP : RESOLVE_EVENT
-    EVENT --> COMBAT : RESOLVE_EVENT (Se evento iniciar combate)
-    EVENT --> DEFEAT : Perder todo HP em evento
+    COMBAT --> REWARD : Vencer Combate, Elite ou Boss (Mito 1-2)
+    COMBAT --> VICTORY : Vencer Boss Final (Mito 3)
+    COMBAT --> DEFEAT : ACKNOWLEDGE_COMBAT_DEFEAT ou derrota em turno
+    REWARD --> DIVINE_CHOICE : FINISH_REWARD (Apos Boss Mito 1-2)
+    REWARD --> MAP : FINISH_REWARD (Combate/Elite)
+    DIVINE_CHOICE --> MAP : CHOOSE_DIVINE_ELEMENT (Gera proximo mito)
+    EVENT --> MAP : ACKNOWLEDGE_EVENT_OUTCOME
+    EVENT --> COMBAT : ACKNOWLEDGE_EVENT_OUTCOME (Se pendingCombatEnemyIds)
+    EVENT --> DEFEAT : HP <= 0 no evento
     VICTORY --> START : EXIT_END_RUN
     DEFEAT --> START : EXIT_END_RUN (Permadeath)
 ```
 
 ## 4. Responsabilidades e Integração React
-- **`src/core/run/`:** Recebe `(state: RunState, action: RunAction)` e retorna o próximo `RunState` válido de forma pura e imutável.
-- **`src/ui/hooks/` (Decisão Técnica: `useReducer` + React Context):** Gerencia o despacho de `RunAction` sem dependências externas adicionais, aciona o adaptador de `localStorage` nas transições de nó/fase e expõe seletores/ações para as telas. Ao carregar via `LOAD_SAVED_RUN`, restaura diretamente `savedState.phase` (qualquer fase não-`COMBAT`, inclusive `REWARD`, `SHOP`, `PREPARATION`, `EVENT`, `DIVINE_CHOICE`, `VICTORY` ou `DEFEAT`).
+- **`src/core/run/runReducer.ts`:** Recebe `(state: RunState, action: RunAction, catalogs: GameCatalogs)` e retorna o próximo `RunState` válido de forma pura e imutável.
+- **`src/ui/context/GameContext.tsx`:** Empacota `useReducer` + `React Context`, sincroniza `localStorage` via `storageAdapter.ts`, registra runs concluídas na Crônica (`recordCompletedRun`) e suporta `saveAndReturnToMenu` / `resumeFromMenu` (`pausedToStart`) preservando combate ativo em memória quando pausado sem recarregar a página.
 
 ## 5. Regras e Restrições
 - **Fluxo Unidirecional:** Componentes React nunca alteram propriedades de `RunState` ou `CombatState` diretamente.
@@ -51,4 +51,4 @@ stateDiagram-v2
 - Separação entre `core/` e `ui/`: [Arquitetura de Sistemas](system-architecture.md).
 
 ## 7. Estado Atual
-- **Estado de Implementação:** **Não implementado.**
+- **Estado de Implementação:** **Implementado (`v0.1`)** em `src/core/run/runReducer.ts` e `src/ui/context/GameContext.tsx`.

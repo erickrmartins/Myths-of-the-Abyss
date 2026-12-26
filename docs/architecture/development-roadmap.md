@@ -4,34 +4,23 @@
 Organizar as etapas incrementais de implementação do projeto, suas dependências e o checklist de entregas.
 
 ## 2. Estado Atual
-O projeto encontra-se com a **Etapa 0 concluída** (Game Design, Narrativa de Mitos, Direção Artística da Sombra e Contratos Arquiteturais alinhados). Nenhuma linha de código de aplicação foi escrita ainda.
+O protótipo **`v0.1` (*Vertical Slice* completo)** encontra-se jogável com os 6 mitos (2 Menores, 2 Épicos, 2 Apocalípticos), mapa procedural ramificado em 3 raias, áudio integrado (`15` `.mp3` + controle de volume/mudo) e suíte Vitest em verde, passando atualmente pelos **Sprints de Estabilidade e Estrutura Técnica (Sprints 1–2)** antes de balanceamento avançado e polimento visual (Sprints 3–4).
 
 ## 3. Plano de Implementação em Etapas
 
 ### Etapa 0 — Alinhamento e Documentação (Concluída)
 Decisões de stack, protagonista **A Sombra** com chave física, remoção de classes em favor dos **Elementos Divinos** (Mitos I e II), Relíquias híbridas de Elites, Lojas nos 3 mitos, Preparação (25% cura / descarte + gacha 10% nada), números base (`HP = Constituição × 10`, `Ouro = 0`, status `-X`/`+X`, mão `10`, `Math.ceil`) e topologia linear de 10 hexes fechadas.
 
-### Etapa 1 — Fundação Técnica e Motor Core (Sem UI)
-**Objetivo:** Ter todo o motor puro validado via Vitest em `tests/core/` antes de montar telas.
-1. Inicializar projeto **Vite + React + TypeScript + Vitest** (`base: './'` no Vite, CSS Modules e `public/assets/`).
-2. Criar contratos em `src/core/types/` conforme [Modelos de Dados](data-models.md).
-3. Implementar `src/core/rng/` (RNG determinístico com *seed*).
-4. Implementar `resolveCardValue` (`Math.ceil`), pilhas, energia, mão (`10`), bloqueio e status (`Veneno`, `Queimadura`, `Força`, `Fraqueza`) em `src/core/combat/`.
-5. Implementar seleção e acúmulo de Elementos Divinos em `src/core/divine/` (`+2/+1`, recálculo de `maxHp = constitution * 10`).
-6. Implementar sorteio único de Relíquias de Elite, Preparação (Hex 9), Lojas e máquina de estados em `src/core/events/` e `src/core/run/`.
-7. Escrever suíte de testes unitários em `tests/core/`.
+### Etapa 1 e Etapa 2 — Fundação Core, UI Completa, 6 Mitos e Áudio (**Implementadas**)
+- Núcleo puro em `src/core/` (`combat`, `map` multi-raia, `divine`, `events`, `rng`, `run`).
+- Catálogos de **6 mitos**, cartas escaláveis, relíquias híbridas, eventos, lojas, Santuário (Hex 9), Pactos Pós-Vitória e Crônica Abissal.
+- Todas as 9 telas em `src/ui/screens/` + camadas visuais da Sombra + `soundEngine.ts` (15 `.mp3` + Web Audio fallback).
+- Suíte Vitest abrangente em `tests/core/`.
 
-### Etapa 2 — MVP Jogável Vertical (Vertical Slice) e Assets Base
-**Objetivo:** Completar 1 *run* inteira no navegador através dos 3 mitos.
-1. Implementar `src/core/map/` carregando a sequência exata de 10 hexágonos por mito (suportando `nextNodeIds[]` e bypass de Relíquia).
-2. Povoar `src/data/` para os 3 mitos (*Labirinto de Dédalo*, *Odisseia de Odisseu*, *Ragnarök*): baralho inicial, ~25–30 cartas, inimigos/Elites/Chefes, pool inicial de habilidades de Relíquias, 8 Elementos Divinos (Mitos I e II), Lojas e Eventos.
-3. Implementar `useReducer` + React Context e adaptador de `localStorage` entre nós em `src/ui/hooks/`.
-4. Construir as 9 telas em `src/ui/screens/` (`Start`, `Map`, `Combat`, `Reward`, `Shop`, `Preparation`, `DivineChoice`, `Event`, `EndRun`) + `ShadowLayeredSprite`.
-5. Produzir sprite base transparente da Sombra (`384×384`), itens modulares dos Mitos I e II e sprites/placeholders dos inimigos e Chefes.
-
-### Etapa 3 — Balanceamento Completo e Polimento Visual
-1. Ajustar HP/dano exatos dos monstros de [Bestiário](bestiary.md), preços das Lojas e curvas de raridade das cartas.
-2. Refinar feedback visual de palco (animações procedurais CSS na Sombra e nos inimigos, intenções e composição em camadas).
+### Etapa 3 — Sprints de Estabilidade, Balanceamento & UX (**Em Andamento**)
+1. **Sprints 1–2 (Estabilidade & Estrutura Técnica):** Resolução de bugs críticos de combate/persistência (PRs `#77`, `#78`, `#79`), áudio completo (`#18`, `#32`, `#33`, `#34` — PR `#80`), estratificação/determinismo do mapa procedural, guarda de turno e deduplicação (`#6`, `#56`, `#41`, `#16` — PR `#81`), além da separação `tsconfig.app.json` e sincronização documental nesta entrega (`#19`, `#44`, `#69`).
+2. **Sprint 3 (Balanceamento & Economia):** Ajustes de escala de cartas de cura, curvas de ouro/loja, status/emboscadas e economia dos Mitos 2–3.
+3. **Sprint 4 (UI/UX & Acessibilidade):** Responsividade do leque de cartas/telas secundárias, atalhos de teclado, `prefers-reduced-motion`, foco/modais (`role=dialog`).
 
 ### Etapa 4 — Expansões Pós-MVP (Futuro)
 - Ativar **ramificação completa** no mapa de 10 hexágonos (`nextNodeIds[]` múltiplos por camada).

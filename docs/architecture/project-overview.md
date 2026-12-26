@@ -33,13 +33,15 @@ Ao derrotar o Chefe dos mitos Menor e Épico, o jogador escolhe **1 entre 4 Elem
 
 ## 6. Regras e Restrições
 - **Sem XP, Níveis ou Classes:** A progressão estrutural ocorre exclusivamente por **Elementos Divinos** (após Chefes 1 e 2), **Relíquias** (Elites), **Lojas**, **Preparação** e aquisição de cartas escaláveis.
-- **Permadeath por Partida:** Morrer encerra a jornada atual e reinicia do zero.
-- **Escopo Enxuto no MVP:** Apenas 1 origem inicial (**A Sombra**, com arquitetura aberta para futuras origens/mutações) e 3 mitos jogáveis completos (*Labirinto de Dédalo*, *Odisseia de Odisseu* e *Ragnarök*), com Lojas presentes em todos os 3 mitos.
+- **Permadeath por Partida:** Morrer encerra a jornada atual e reinicia do zero, preservando apenas a Crônica Abissal (histórico e Pactos Pós-Vitória opcionais após a primeira vitória).
+- **Escopo Implementado (`v0.1`):** Origem inicial **A Sombra** (`openingBonus` e Pactos opcionais após vitória) e **6 mitos jogáveis completos**:
+  - **Menor (Mito 1):** *O Labirinto de Dédalo* e *Susanoo e Yamata no Orochi*.
+  - **Épico (Mito 2):** *A Odisseia de Odisseu* e *Sigurd e o Dragão Fafnir*.
+  - **Apocalíptico (Mito 3):** *Ragnarök* e *Tifonomaquia — A Ira de Tífon*.
 
 ## 7. Decisões de Design e Estado Atual
-- **Decidido e Aprovado:** Gênero *roguelite* de cartas por turnos, *permadeath*, progressão por **Elementos Divinos** por mito (sem classes), Relíquias híbridas em Elites, Lojas no MVP v0.1 e plataforma Web.
-- **Estado de Implementação:** **Não implementado** (documentação em fase pré-código).
+- **Decidido e Aprovado:** *Myths of the Abyss* (*A Sombra — Ecos dos Mitos*), gênero *roguelite* tático de cartas por turnos, estética monocromática inspirada em *LIMBO*, *permadeath*, progressão por **Elementos Divinos** por mito (sem classes), Relíquias híbridas em Elites/Lojas, mapas procedurais ramificados de 10 hexágonos e plataforma Web (`itch.io`).
+- **Estado de Implementação:** **MVP `v0.1` implementado e funcional** (`src/core/`, `src/data/`, `src/ui/`, `public/assets/`, `tests/core/`).
 
-## 8. Pontos Ainda Não Definidos
-- Título oficial do jogo, origem definitiva da Sombra e função narrativa completa da chave no colar ([Sistema de Mitos](myths-system.md)).
-- Escopo exato de meta-progressão entre partidas e catálogo inicial de cartas/habilidades de Relíquias para balanceamento na Etapa 2.
+## 8. Pontos em Evolução
+- Refinamentos contínuos de balanceamento (Mitos 2–3), UX/acessibilidade visual e polimento narrativo conforme o [Roadmap de Desenvolvimento](development-roadmap.md).
