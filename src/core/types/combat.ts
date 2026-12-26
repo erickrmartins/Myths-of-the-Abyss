@@ -91,5 +91,6 @@ export interface CombatState {
   isEliteCombat: boolean;
   outcome: CombatOutcome;
   openingAmbush?: OpeningAmbushInfo;
+  ambushActedEnemyIds?: string[];
   log: string[];
 }

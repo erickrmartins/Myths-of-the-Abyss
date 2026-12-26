@@ -272,6 +272,16 @@ function startCombatForEnemyIds(
     }
   );
 
+  if (combatCtx.combat.outcome === 'VICTORY') {
+    return handleCombatOutcome(
+      state,
+      combatCtx.character,
+      combatCtx.combat,
+      combatCtx.rng,
+      catalogs
+    );
+  }
+
   // Stay in COMBAT even on Turn-0 DEFEAT so CombatScreen displays the ambush animation and log (#46).
   return {
     ...state,
