@@ -908,7 +908,11 @@ export function runReducer(
           rng: res.nextRng,
           usedRelicEffectIds: res.usedRelicEffectIds,
           goldEarned: state.goldEarned + res.goldEarnedDelta,
-          eventState: null,
+          eventState: {
+            ...state.eventState,
+            selectedChoiceId: choice.id,
+            outcomeText: res.outcomeText,
+          },
           phase: 'DEFEAT',
         };
         return {
