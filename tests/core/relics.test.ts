@@ -67,8 +67,10 @@ function makeDummy(overrides?: Partial<EnemyDefinition>): EnemyDefinition {
 }
 
 describe('relics complete coverage & deck reshuffle', () => {
-  it('triggers all ON_COMBAT_START, ON_TURN_START, ON_ATTACK_PLAYED, and ON_ENEMY_KILLED relics', () => {
+  it('triggers all ON_COMBAT_START, ON_TURN_START, ON_ATTACK_PLAYED, ON_ENEMY_KILLED, and ON_HEAL relics (and skips ON_HEAL when full HP)', () => {
     const char = makeChar({
+      hp: 25,
+      maxHp: 30,
       relics: [
         makeRelic('relic_effect_start_block'),
         makeRelic('relic_effect_start_strength'),
@@ -78,11 +80,12 @@ describe('relics complete coverage & deck reshuffle', () => {
         makeRelic('relic_effect_ambush_damage'),
         makeRelic('relic_effect_turn_block'),
         makeRelic('relic_effect_attack_burn'),
+        makeRelic('relic_effect_kill_heal'),
         makeRelic('relic_effect_kill_energy'),
       ],
     });
 
-    const minion = makeDummy({ id: 'minion', maxHp: 7 });
+    const minion = makeDummy({ id: 'minion', maxHp: 10 });
     const tank = makeDummy({ id: 'tank', maxHp: 50 });
 
     let ctx = initCombat(char, [minion, tank], createRng(14), RELIC_EFFECTS, {
@@ -90,24 +93,44 @@ describe('relics complete coverage & deck reshuffle', () => {
       isEliteCombat: false,
     });
 
-    // ON_COMBAT_START (+6) + ON_TURN_START (+3)
-    expect(ctx.combat.playerBlock).toBe(9);
+    // ON_COMBAT_START (+10 Pele Petrificada) + ON_TURN_START (+3 Guarda Persistente)
+    expect(ctx.combat.playerBlock).toBe(13);
     expect(ctx.combat.playerStatuses.STRENGTH).toBe(1);
-    expect(ctx.combat.enemies[0].hp).toBe(2); // 7 - 5 ambush damage
+    expect(ctx.combat.enemies[0].hp).toBe(2); // 10 - 8 Lâmina Oculta ambush damage
     expect(ctx.combat.enemies[0].statuses.POISON).toBe(3);
-    expect(ctx.combat.enemies[0].statuses.BURN).toBe(5);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(8);
     expect(ctx.combat.enemies[0].statuses.WEAK).toBe(2);
 
-    // Play Attack on minion -> kills minion (triggers kill_energy +1) & applies attack_burn (+1 BURN AoE)
+    // Play Attack on minion -> kills minion (ON_ENEMY_KILLED -> +3 HP capped at 28) & applies attack_burn (+2 BURN AoE #61)
     const strike = ctx.combat.hand.find((c) => c.definition.id === 'starter_strike')!;
-    const energyBefore = ctx.combat.energy;
     const tankBurnBefore = ctx.combat.enemies[1].statuses.BURN;
     ctx = playCard(ctx, strike.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
 
     expect(ctx.combat.enemies[0].hp).toBe(0);
-    // cost 1 - 1 + kill_energy (+1) = same energy
-    expect(ctx.combat.energy).toBe(energyBefore);
-    expect(ctx.combat.enemies[1].statuses.BURN).toBe(tankBurnBefore + 1);
+    expect(ctx.character.hp).toBe(28);
+    expect(ctx.combat.enemies[1].statuses.BURN).toBe(tankBurnBefore + 2);
+
+    // Play starter_potion while damaged (28/30 -> 30/30, healed = 2 > 0) -> triggers Adrenalina Abissal (+1 Energy #61)
+    const potion = ctx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
+    const energyBeforeHeal = ctx.combat.energy;
+    ctx = playCard(ctx, potion.instanceId, undefined, RELIC_EFFECTS);
+    expect(ctx.character.hp).toBe(30);
+    expect(ctx.combat.energy).toBe(energyBeforeHeal); // 1 cost - 1 + ON_HEAL (+1) = same energy!
+
+    // Playing a HEAL card at full HP (30/30 -> healed === 0) must NOT grant free Energy (#61)
+    const fullChar = makeChar({
+      hp: 30,
+      maxHp: 30,
+      relics: [makeRelic('relic_effect_kill_energy')],
+    });
+    let fullCtx = initCombat(fullChar, [tank], createRng(19), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    const fullPotion = fullCtx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
+    const fullEnergyBefore = fullCtx.combat.energy;
+    fullCtx = playCard(fullCtx, fullPotion.instanceId, undefined, RELIC_EFFECTS);
+    expect(fullCtx.combat.energy).toBe(fullEnergyBefore - fullPotion.definition.cost);
 
     // Next player turn re-applies turn_block (+3)
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);

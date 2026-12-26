@@ -162,7 +162,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/polifemo.svg',
     loreText: 'Ciclope solitário cujo olho único reluz na caverna escura.',
     intents: [
-      { type: 'ATTACK', value: 16, description: 'Clava colossal (16)' },
+      { type: 'ATTACK', value: 14, description: 'Clava colossal (14)' },
       { type: 'DEFEND', value: 14, description: 'Bloqueia entrada com rocha (+14 Def)' },
       { type: 'BUFF', value: 3, statusId: 'STRENGTH', description: 'Urro de dor (+3 Força)' },
     ],
@@ -177,9 +177,9 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/cila.svg',
     loreText: 'Horror de múltiplas cabeças que devora seis marinheiros por passagem.',
     intents: [
-      { type: 'ATTACK', value: 6, hits: 3, description: 'Seis Cabeças (6×3)' },
+      { type: 'ATTACK', value: 4, hits: 3, description: 'Seis Cabeças (4×3)' },
       { type: 'DEBUFF', value: 3, statusId: 'POISON', description: 'Névoa do estreito (Veneno 3)' },
-      { type: 'ATTACK', value: 18, description: 'Bote abissal (18)' },
+      { type: 'ATTACK', value: 15, description: 'Bote abissal (15)' },
       { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Grito de Caríbdis (Fraqueza 2)' },
     ],
   },
@@ -251,9 +251,9 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/fenrir.svg',
     loreText: 'O lobo gigantesco recém-liberto de Gleipnir.',
     intents: [
-      { type: 'ATTACK', value: 12, hits: 2, description: 'Mandíbulas do Fim (12×2)' },
+      { type: 'ATTACK', value: 8, hits: 2, description: 'Mandíbulas do Fim (8×2)' },
       { type: 'BUFF', value: 4, statusId: 'STRENGTH', description: 'Despedaçar correntes (+4 Força)' },
-      { type: 'ATTACK', value: 22, description: 'Bote devorador (22)' },
+      { type: 'ATTACK', value: 18, description: 'Bote devorador (18)' },
     ],
   },
   loki: {
@@ -488,11 +488,11 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     mythId: 'myth_typhon',
     category: 'BASIC',
     maxHp: 60,
-    agility: 5,
+    agility: 4,
     spritePath: './assets/enemies/cao_ortro.svg',
     loreText: 'Cão bicéfalo irmão de Cérbero, implacável nas encostas do Etna.',
     intents: [
-      { type: 'ATTACK', value: 8, hits: 2, description: 'Duas cabeças (8×2)' },
+      { type: 'ATTACK', value: 6, hits: 2, description: 'Duas cabeças (6×2)' },
       { type: 'BUFF', value: 3, statusId: 'STRENGTH', description: 'Fúria bestial (+3 Força)' },
     ],
   },
@@ -520,7 +520,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/equidna.svg',
     loreText: 'Metade ninfa, metade serpente colossal, genitora de todas as pragas.',
     intents: [
-      { type: 'ATTACK', value: 11, hits: 2, description: 'Chicote de cauda (11×2)' },
+      { type: 'ATTACK', value: 8, hits: 2, description: 'Chicote de cauda (8×2)' },
       { type: 'DEBUFF', value: 5, statusId: 'POISON', description: 'Miasma primordial (Veneno 5)' },
       { type: 'BUFF', value: 4, statusId: 'STRENGTH', description: 'Despertar da prole (+4 Força)' },
     ],
@@ -536,9 +536,9 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     loreText: 'O terror de cem cabeças de serpente e olhos de fogo que quase derrubou o Olimpo.',
     intents: [
       { type: 'DEBUFF', value: 5, statusId: 'BURN', description: 'Sopro do Monte Etna (Queimadura 5)' },
-      { type: 'ATTACK', value: 9, hits: 3, description: 'Cem Cabeças (9×3)' },
+      { type: 'ATTACK', value: 7, hits: 3, description: 'Cem Cabeças (7×3)' },
       { type: 'BUFF', value: 4, statusId: 'STRENGTH', blockValue: 18, description: 'Tempestade Cósmica (+4 Força, +18 Def)' },
-      { type: 'ATTACK', value: 26, description: 'Fúria do Abismo Vulcânico (26)' },
+      { type: 'ATTACK', value: 22, description: 'Fúria do Abismo Vulcânico (22)' },
     ],
   },
 };
