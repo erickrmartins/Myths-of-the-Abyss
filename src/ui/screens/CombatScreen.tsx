@@ -47,6 +47,7 @@ export function CombatScreen() {
   const visualResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearPopupsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const secondarySfxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSubmittedEndTurnRef = useRef<number | null>(null);
   const prevSnapshotRef = useRef<{
     hp: number;
     block: number;
@@ -70,8 +71,12 @@ export function CombatScreen() {
     if (!combat) {
       prevSnapshotRef.current = null;
       ambushShownKeyRef.current = null;
+      lastSubmittedEndTurnRef.current = null;
       setLungingEnemyIds({});
       return;
+    }
+    if (lastSubmittedEndTurnRef.current !== null && lastSubmittedEndTurnRef.current !== combat.turn) {
+      lastSubmittedEndTurnRef.current = null;
     }
     const stillAlive = combat.enemies.some(
       (e) => e.instanceId === selectedEnemyId && e.hp > 0
@@ -661,7 +666,13 @@ export function CombatScreen() {
             label="Encerrar Turno"
             highlighted={!anyPlayableCard && !isDefeated}
             disabled={isDefeated}
-            onClick={() => dispatch({ type: 'END_PLAYER_TURN' })}
+            onClick={() => {
+              if (lastSubmittedEndTurnRef.current === combat.turn) {
+                return;
+              }
+              lastSubmittedEndTurnRef.current = combat.turn;
+              dispatch({ type: 'END_PLAYER_TURN', expectedTurn: combat.turn });
+            }}
             testId="end-turn-btn"
           />
 
