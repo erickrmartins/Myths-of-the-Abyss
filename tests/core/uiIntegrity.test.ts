@@ -163,4 +163,26 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(boundarySrc).toContain('getDerivedStateFromError');
     expect(boundarySrc).toContain('clearSavedRun');
   });
+
+  it('isolates src TypeScript types from Node/Vitest globals and verifies typecheck/build scripts (#19)', () => {
+    const appTsConfig = JSON.parse(readSrc('tsconfig.app.json')) as {
+      compilerOptions?: { types?: string[]; strict?: boolean; noUnusedLocals?: boolean };
+      include?: string[];
+    };
+    expect(appTsConfig.include).toEqual(['src']);
+    expect(appTsConfig.compilerOptions?.types).toEqual(['vite/client']);
+    expect(appTsConfig.compilerOptions?.strict).toBe(true);
+    expect(appTsConfig.compilerOptions?.noUnusedLocals).toBe(true);
+
+    const pkg = JSON.parse(readSrc('package.json')) as {
+      scripts?: Record<string, string>;
+    };
+    expect(pkg.scripts?.typecheck).toContain('tsconfig.app.json');
+    expect(pkg.scripts?.build).toContain('tsconfig.app.json');
+
+    const ctxSrc = readSrc('src/ui/context/GameContext.tsx');
+    expect(ctxSrc).toContain('syncRunPersistence');
+    expect(ctxSrc).toContain('saveAndReturnToMenu');
+    expect(ctxSrc).toContain('abandonCurrentRun');
+  });
 });
