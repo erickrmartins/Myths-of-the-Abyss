@@ -24,6 +24,7 @@ import styles from './HudBar.module.css';
 export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
+  const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeAudioSettings(() => {
@@ -186,19 +187,49 @@ export function HudBar() {
 
       <div className={styles.subStrip}>
         {relics.length > 0 && (
-          <div className={styles.relicRow} data-testid="hud-relics-tray">
-            {relics.map((relic) => (
-              <span
-                key={relic.id}
-                className={styles.relicItem}
-                title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
-              >
-                <img src={relic.iconPath} alt={relic.name} />
-                {relic.remainingUses !== undefined && (
-                  <span className={styles.relicCounter}>{relic.remainingUses}</span>
-                )}
-              </span>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'auto' }}>
+            <div className={styles.relicRow} data-testid="hud-relics-tray">
+              {relics.map((relic) => {
+                const isInspected = inspectedRelicId === relic.id;
+                return (
+                  <button
+                    key={relic.id}
+                    type="button"
+                    className={`${styles.relicItem} ${isInspected ? styles.relicItemActive : ''}`}
+                    aria-pressed={isInspected}
+                    aria-label={`${relic.name}: ${relic.description}${
+                      relic.remainingUses !== undefined
+                        ? ` (${relic.remainingUses} restantes)`
+                        : ''
+                    }`}
+                    title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
+                    onClick={() =>
+                      setInspectedRelicId((prev) => (prev === relic.id ? null : relic.id))
+                    }
+                    onBlur={(e) => {
+                      if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
+                        setInspectedRelicId(null);
+                      }
+                    }}
+                  >
+                    <img src={relic.iconPath} alt="" aria-hidden="true" />
+                    {relic.remainingUses !== undefined && (
+                      <span className={styles.relicCounter}>{relic.remainingUses}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {inspectedRelicId &&
+              (() => {
+                const activeRelic = relics.find((r) => r.id === inspectedRelicId);
+                if (!activeRelic) return null;
+                return (
+                  <div className={styles.relicTooltipCard} role="status">
+                    <strong>{activeRelic.name}</strong>: {activeRelic.description}
+                  </div>
+                );
+              })()}
           </div>
         )}
 
