@@ -13,14 +13,14 @@
   font-size: 0.78rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #c18a4b;
+  color: var(--accent-amber);
   font-weight: 700;
 }
 
 .title {
   font-family: var(--font-display);
   font-size: 1.7rem;
-  color: #efe7d6;
+  color: var(--text-bright);
   margin: 0;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }
@@ -64,9 +64,9 @@
   left: 50%;
   width: 248px;
   transform: translateX(-50%);
-  border-left: 2px solid #c18a4b;
-  border-right: 2px solid #c18a4b;
-  box-shadow: 0 0 26px rgba(193, 138, 75, 0.25);
+  border-left: 2px solid var(--accent-amber);
+  border-right: 2px solid var(--accent-amber);
+  box-shadow: 0 0 26px rgba(158, 125, 74, 0.28);
   z-index: 4;
   pointer-events: none;
 }
@@ -96,8 +96,8 @@
 }
 
 .cardSelected {
-  border-color: #c18a4b;
-  box-shadow: 0 0 24px rgba(193, 138, 75, 0.35);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 24px rgba(158, 125, 74, 0.35);
 }
 
 .cardOverlay {
@@ -118,14 +118,14 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #a69c83;
+  color: var(--text-bone);
 }
 
 .cardName {
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #efe7d6;
+  color: var(--text-bright);
   line-height: 1.2;
 }
 

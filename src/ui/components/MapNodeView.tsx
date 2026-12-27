@@ -36,7 +36,6 @@ export function MapTypeGlyph({
 }: {
   type: MapNode['type'];
   size?: number;
-  inkColor?: string;
 }) {
   return (
     <img
