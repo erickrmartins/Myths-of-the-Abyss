@@ -3,6 +3,7 @@ import {
   computeTotalEnemyThreat,
   previewCardDamageOnEnemy,
 } from '../../core/combat/resolveCardValue';
+import type { CombatCardInstance } from '../../core/types';
 import { playCombatSfx, type CombatSfxKind } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
@@ -21,7 +22,7 @@ import styles from './CombatScreen.module.css';
  * - Energy Orb + physical Draw Stack bottom-left; Fan Hand bottom-center; Hex End Turn + Discard Stack bottom-right.
  */
 export function CombatScreen() {
-  const { state, catalogs, dispatch, openOverlay } = useGame();
+  const { state, catalogs, dispatch, openOverlay, activeOverlay } = useGame();
   const combat = state.activeCombat;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
 
@@ -354,6 +355,80 @@ export function CombatScreen() {
       handIds: combat.hand.map((c) => c.instanceId),
     };
   }, [combat, state.character.hp, state.currentNodeId]);
+
+  const handlePlayCard = (cardInstance: CombatCardInstance) => {
+    setPreviewCardId(null);
+    setTargetArc(null);
+    if (cardInstance.definition.type === 'ATTACK') {
+      setPlayerLunge(true);
+      if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
+      playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
+    }
+    if (cardInstance.definition.effects.some((ef) => ef.type === 'DAMAGE')) {
+      attackSfxHandledOnClickRef.current = true;
+      playCombatSfx('ATTACK');
+    }
+    dispatch({
+      type: 'PLAY_CARD',
+      cardInstanceId: cardInstance.instanceId,
+      targetEnemyInstanceId: selectedEnemyId,
+    });
+  };
+
+  // Keyboard shortcuts (#38). Declared before the early return to respect the Rules of Hooks.
+  // The handler is re-bound every render so it never closes over stale combat state.
+  useEffect(() => {
+    if (!combat || combat.outcome !== 'ONGOING' || activeOverlay !== 'NONE' || showLog) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const targetEl = event.target as HTMLElement | null;
+      if (
+        targetEl &&
+        targetEl.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+
+      if (event.key >= '0' && event.key <= '9') {
+        const index = event.key === '0' ? 9 : Number(event.key) - 1;
+        const card = combat.hand[index];
+        if (card && card.definition.cost <= combat.energy) {
+          event.preventDefault();
+          handlePlayCard(card);
+        }
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const livingIds = combat.enemies.filter((e) => e.hp > 0).map((e) => e.instanceId);
+        if (livingIds.length <= 1) {
+          return;
+        }
+        event.preventDefault();
+        const currentIdx = selectedEnemyId ? livingIds.indexOf(selectedEnemyId) : 0;
+        const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const nextIdx = (baseIdx + step + livingIds.length) % livingIds.length;
+        setSelectedEnemyId(livingIds[nextIdx]);
+        return;
+      }
+
+      if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault();
+        setPreviewCardId(null);
+        setTargetArc(null);
+        dispatch({ type: 'END_PLAYER_TURN' });
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (!combat) {
     return null;
@@ -786,31 +861,14 @@ export function CombatScreen() {
                         );
                         setTargetArc(null);
                       }}
-                      onClick={() => {
-                        setPreviewCardId(null);
-                        setTargetArc(null);
-                        if (cardInstance.definition.type === 'ATTACK') {
-                          setPlayerLunge(true);
-                          if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
-                          playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
-                        }
-                        if (cardInstance.definition.effects.some((ef) => ef.type === 'DAMAGE')) {
-                          attackSfxHandledOnClickRef.current = true;
-                          playCombatSfx('ATTACK');
-                        }
-                        dispatch({
-                          type: 'PLAY_CARD',
-                          cardInstanceId: cardInstance.instanceId,
-                          targetEnemyInstanceId: selectedEnemyId,
-                        });
-                      }}
+                      onClick={() => handlePlayCard(cardInstance)}
                     />
                   );
                 })}
               </div>
               <span
                 style={{
-                  fontSize: '0.7rem',
+                  fontSize: '0.72rem',
                   color: 'var(--muted-moss)',
                   letterSpacing: '0.04em',
                 }}
@@ -822,6 +880,9 @@ export function CombatScreen() {
                 {(combat.activePowers?.length ?? 0) > 0
                   ? ` • Poderes: ${combat.activePowers!.length}`
                   : ''}
+                {' • [1–0] Carta'}
+                {livingEnemiesCount > 1 ? ' · [←/→] Alvo' : ''}
+                {' · [E] Fim'}
               </span>
             </>
           )}

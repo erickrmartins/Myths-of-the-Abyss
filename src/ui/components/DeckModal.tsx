@@ -18,7 +18,7 @@ export function DeckModal() {
     return null;
   }
 
-  let title = `Grimório da Sombra (${state.character.deck.length})`;
+  let title = `Baralho da Sombra (${state.character.deck.length})`;
   let subtitle = 'Todas as cartas permanentes da jornada.';
   let cardsToShow = state.character.deck;
 
