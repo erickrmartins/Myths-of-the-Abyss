@@ -174,7 +174,7 @@ export function CardView({
       }}
       onBlur={onBlur}
       style={style}
-      title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
+      title={`${card.name} (${KIND_LABELS[card.type]}) — Escala: ${card.description}`}
       className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}
       data-testid={`card-${card.id}`}
     >

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { applyDivineElementChoice } from '../../core/divine/divineEngine';
 import type { DivineElementDefinition } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
 import { RibbonTitle } from '../components/DiegeticUi';
@@ -241,28 +242,60 @@ export function DivineChoiceScreen() {
             })}
           </div>
 
-          {/* Slay-the-Spire style Tooltip Inspection Card + Explicit Confirm Button (#12, #67) */}
-          {focusedElement && (
-            <div
-              style={{
-                width: '100%',
-                maxWidth: 480,
-                padding: '10px 16px',
-                background: 'rgba(8, 10, 12, 0.94)',
-                border: '1px solid rgba(207, 212, 214, 0.28)',
-                borderRadius: 4,
-                boxShadow: '0 8px 20px rgba(0,0,0,0.9)',
-                textAlign: 'left',
-              }}
-            >
-              <div style={{ fontWeight: 700, color: '#e4e7e8', fontSize: '0.92rem' }}>
-                {focusedElement.deityName} — {focusedElement.elementName}
-              </div>
-              <div style={{ fontSize: '0.82rem', color: '#aeb4b6', marginTop: 4 }}>
-                {focusedElement.description} Restaura <strong style={{ color: '#99a37d' }}>100% do novo HP máx.</strong> ao entrar no próximo mito.
-              </div>
-            </div>
-          )}
+          {/* Slay-the-Spire style Tooltip Inspection Card + Explicit Confirm Button (#12, #27, #67) */}
+          {focusedElement &&
+            (() => {
+              const s = state.character.stats;
+              const projectedChar = applyDivineElementChoice(
+                state.character,
+                focusedElement
+              );
+              const ns = projectedChar.stats;
+
+              return (
+                <div
+                  style={{
+                    width: '100%',
+                    maxWidth: 500,
+                    padding: '10px 16px',
+                    background: 'rgba(8, 10, 12, 0.94)',
+                    border: '1px solid rgba(207, 212, 214, 0.28)',
+                    borderRadius: 4,
+                    boxShadow: '0 8px 20px rgba(0,0,0,0.9)',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: '#e4e7e8', fontSize: '0.92rem' }}>
+                    {focusedElement.deityName} — {focusedElement.elementName}
+                  </div>
+                  <div style={{ fontSize: '0.82rem', color: '#aeb4b6', marginTop: 4 }}>
+                    {focusedElement.description} Restaura <strong style={{ color: '#99a37d' }}>100% do novo HP máx.</strong> ao entrar no próximo mito.
+                  </div>
+                  <div
+                    data-testid="divine-stat-preview"
+                    style={{
+                      marginTop: 7,
+                      paddingTop: 6,
+                      borderTop: '1px solid rgba(207, 212, 214, 0.14)',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      color: '#cfd4d6',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '4px 10px',
+                    }}
+                  >
+                    <span style={{ color: '#99a37d' }}>
+                      HP Máx: {state.character.maxHp} → {projectedChar.maxHp}
+                    </span>
+                    <span>F {s.strength}→{ns.strength}</span>
+                    <span>A {s.agility}→{ns.agility}</span>
+                    <span>I {s.intellect}→{ns.intellect}</span>
+                    <span>C {s.constitution}→{ns.constitution}</span>
+                  </div>
+                </div>
+              );
+            })()}
 
           {confirmedTarget && (
             <button

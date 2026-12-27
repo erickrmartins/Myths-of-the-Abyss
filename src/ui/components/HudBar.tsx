@@ -25,6 +25,7 @@ export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
   const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
+  const [showStatsGuide, setShowStatsGuide] = useState(false);
 
   useEffect(() => {
     return subscribeAudioSettings(() => {
@@ -96,12 +97,18 @@ export function HudBar() {
             Dádivas {divineElementIds.length}/{maxDivineSlots}
           </span>
 
-          <span
-            className={styles.statsInline}
-            title="Força / Agilidade / Intelecto / Constituição"
+          <button
+            type="button"
+            className={styles.statsInlineBtn}
+            aria-expanded={showStatsGuide}
+            aria-label={`Atributos: Força ${stats.strength}, Agilidade ${stats.agility}, Intelecto ${stats.intellect}, Constituição ${stats.constitution}. Clique para detalhes.`}
+            title="Força / Agilidade / Intelecto / Constituição — clique para guia rápido"
+            onClick={() => setShowStatsGuide((prev) => !prev)}
+            onBlur={() => setShowStatsGuide(false)}
+            data-testid="hud-stats-btn"
           >
             F{stats.strength} · A{stats.agility} · I{stats.intellect} · C{stats.constitution}
-          </span>
+          </button>
         </div>
 
         <div className={styles.centerGroup}>
@@ -230,6 +237,14 @@ export function HudBar() {
                   </div>
                 );
               })()}
+          </div>
+        )}
+
+        {showStatsGuide && (
+          <div className={styles.statsGuideCard} role="status" data-testid="hud-stats-guide">
+            <strong>Força</strong>: dano físico · <strong>Agilidade</strong>: iniciativa/ágeis ·{' '}
+            <strong>Intelecto</strong>: magia/status · <strong>Constituição</strong>: HP Máx (C×10)
+            /Defesa
           </div>
         )}
 
