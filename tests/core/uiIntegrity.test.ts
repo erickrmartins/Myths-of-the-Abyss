@@ -230,4 +230,17 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(diegeticCss).toContain('.ribbonBannerMd');
     expect(diegeticCss).toContain('@media (max-width: 600px)');
   });
+
+  it('keeps card description chamber height and font sizes at legible minimums (#39)', () => {
+    const cardCss = readSrc('src/ui/components/CardView.module.css');
+    expect(cardCss).toContain('height: 60.5%;');
+    expect(cardCss).toContain('top: 60.5%;');
+    expect(cardCss).toContain('font-size: 0.76rem;');
+    expect(cardCss).toContain('font-size: 0.74rem;');
+    expect(cardCss).toContain('font-size: 0.72rem;');
+
+    const mapNodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
+    expect(mapNodeSrc).toContain("isBoss ? '0.78rem' : '0.74rem'");
+    expect(mapNodeSrc).toContain("fontSize: '0.7rem'");
+  });
 });

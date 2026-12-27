@@ -212,7 +212,7 @@ export function MapNodeView({
               border: showWarningTone
                 ? '1px solid rgba(212, 171, 115, 0.65)'
                 : '1px solid rgba(154, 180, 184, 0.4)',
-              fontSize: '0.66rem',
+              fontSize: '0.7rem',
               fontWeight: 700,
               lineHeight: 1.3,
               color: showWarningTone ? '#d4ab73' : '#9ab4b8',
@@ -237,7 +237,7 @@ export function MapNodeView({
           borderRadius: 3,
           background: 'rgba(8, 10, 12, 0.86)',
           border: '1px solid rgba(207, 212, 214, 0.16)',
-          fontSize: isBoss ? '0.72rem' : '0.64rem',
+          fontSize: isBoss ? '0.78rem' : '0.74rem',
           fontWeight: 700,
           color: '#cfd4d6',
           textShadow: '0 1px 2px rgba(0, 0, 0, 0.9)',
