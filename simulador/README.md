@@ -1,6 +1,6 @@
 # Simulador de Combate e Campanhas — Myths of the Abyss
 
-Simulador determinístico *headless* sincronizado com a `main` pós-`#71` (`#93`, `#94`), reutilizando diretamente o motor puro do jogo (`initCombat`, `playCard`, `endPlayerTurn`, `resolveCardValue`, `applyDivineElementChoice`, `createInitialRunState` e `runReducer`).
+Simulador determinístico *headless* sincronizado com o rebalanceamento pós-`#71` (`#93–#102`), reutilizando diretamente o motor puro do jogo (`initCombat`, `playCard`, `endPlayerTurn`, `resolveCardValue`, `applyDivineElementChoice`, `createInitialRunState` e `runReducer`).
 
 ## Meta Oficial de Taxa de Vitória (`#94`)
 

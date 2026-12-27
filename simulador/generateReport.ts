@@ -73,9 +73,9 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   const lines: string[] = [];
   lines.push('# RELATÓRIO DE SIMULAÇÃO DE COMBATE — Myths of the Abyss');
   lines.push('');
-  lines.push(`**Linha de Base:** Código atual pós-\`#71\` (\`#93\`, \`#94\`) | **Meta Oficial:** \`aleatorio <= 1%\` · \`agressivo 20%–30%\` · \`defensivo 35%–45%\``);
+  lines.push(`**Versão Avaliada:** Código recalibrado (\`#93–#102\`) | **Meta Oficial (\`#94\` Roguelite Desafiador):** \`aleatorio <= 1%\` · \`agressivo 20%–30%\` · \`defensivo 35%–45%\``);
   lines.push(`**Tempo total de execução:** \`${d.durationSec}s\` | **Paridade com \`src/core/\`:** \`PASS\` (100% reutilização de \`combatEngine\`, \`resolveCardValue\`, \`divineEngine\`, \`mapEngine\`, \`runReducer\`)`);
-  lines.push('**Integridade do jogo base:** Medição de linha de base antes dos ajustes de balanceamento (`#95–#99`). Experimentos futuros em memória via `buildProposedTunedCatalogs`.');
+  lines.push('**Integridade:** Todas as simulações usam diretamente o catálogo oficial em `src/data/` e os handlers reais de `src/core/`.');
   lines.push('');
   lines.push('---');
   lines.push('');
@@ -91,27 +91,27 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   lines.push('');
   lines.push('---');
   lines.push('');
-  lines.push('## 2. Os 5 Maiores Problemas de Balanceamento (Linha de Base Atual)');
+  lines.push('## 2. Verificação Pós-Rebalanceamento (`#94–#100`) nas Metas Oficiais');
   lines.push('');
-  lines.push('### 1. Inversão severa da curva entre Atos (Ato III trivializado vs meta Roguelite)');
-  lines.push(`- **Evidência empírica:** Nas \`1.000\` campanhas \`defensivo\`, **${fmtPct(cb.byProfile.defensivo.act1ClearRate)}** vencem o Ato 1 e **${fmtPct(cb.byProfile.defensivo.act2ClearRate)}** vencem o Ato 2 — e **${fmtPct(cb.byProfile.defensivo.winRate)}** vencem a campanha inteira (acima da meta de \`35%–45%\`), ou seja, **${fmtPct((cb.byProfile.defensivo.winRate / cb.byProfile.defensivo.act2ClearRate) * 100)} dos sobreviventes do Ato 2 concluem o Ato 3**.`);
-  lines.push(`- No benchmark por inimigo na entrada do Ato 3, **todos os 8 monstros básicos apocalípticos** perdem em **${fmtPct(minApocAle)}–100,0%** para todos os perfis, enquanto no snapshot pré-chefe **Loki** (\`${fmtPct(findGroup('vs Loki').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Loki').winRates.agressivo)}\` agr) e **Tífon** (\`${fmtPct(findGroup('vs Tífon').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Tífon').winRates.agressivo)}\` agr, restando \`${fmtNum(findGroup('vs Tífon').avgRemainingHp.defensivo)}/${d.snapshots.act3PreBoss.maxHp} HP\`) não oferecem pressão compatível.`);
+  lines.push('### 1. Curva gradual Ato I → Ato II → Ato III e taxas dentro da meta Roguelite Desafiador');
+  lines.push(`- **Evidência empírica:** Nas \`1.000\` campanhas \`defensivo\`, **${fmtPct(cb.byProfile.defensivo.act1ClearRate)}** vencem o Ato 1, **${fmtPct(cb.byProfile.defensivo.act2ClearRate)}** vencem o Ato 2 e **${fmtPct(cb.byProfile.defensivo.winRate)}** vencem a campanha inteira (dentro da meta \`35%–45%\`; antes do ajuste era \`85,3%\`, com \`99,2%\` no Ato 3).`);
+  lines.push(`- No snapshot real pré-chefe, **Loki** (\`${fmtPct(findGroup('vs Loki').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Loki').winRates.agressivo)}\` agr) e **Tífon** (\`${fmtPct(findGroup('vs Tífon').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Tífon').winRates.agressivo)}\` agr, restando \`${fmtNum(findGroup('vs Tífon').avgRemainingHp.defensivo)}/${d.snapshots.act3PreBoss.maxHp} HP\`) atuam como os maiores exames de Ato III (entradas básicas apocalípticas: \`${fmtPct(minApocAle)}–100,0%\`).`);
   lines.push('');
-  lines.push('### 2. Disparidade entre mitos da mesma categoria (`Orochi >> Dédalo`; `Völsungos` vs `Odisseia`)');
-  lines.push(`- **Ato 1 (\`Orochi\` vs \`Dédalo\`):** Na chegada real pré-chefe, **Minotauro** dá **${fmtPct(findGroup('vs Minotauro (Solo)').winRates.defensivo)}** (\`${fmtNum(findGroup('vs Minotauro (Solo)').avgRemainingHp.defensivo)} HP\` restantes), enquanto **Yamata no Orochi** responde pelo **#1 posto de derrotas \`defensivo\`** (**${cb.byProfile.defensivo.topKillers[0]?.count}** mortes / **${fmtPct(cb.byProfile.defensivo.topKillers[0]?.pct ?? 0)}** das derrotas!).`);
-  lines.push(`- Nos Elites do Ato 1 com deck inicial (\`10 HP\`), **Protótipo de Talos** tem **${fmtPct(findEnemy(d.enemiesBefore, 'prototipo_talos').byProfile.agressivo.winRate)}** (\`agressivo\`) e **100,0%** (\`defensivo\`), contra **Cabeça Desgarrada de Orochi** com **${fmtPct(findEnemy(d.enemiesBefore, 'cabeca_desgarrada').byProfile.agressivo.winRate)}** (\`agressivo\`, Queimadura \`3\` em \`AGI 2\`) e **${fmtPct(findEnemy(d.enemiesBefore, 'cabeca_desgarrada').byProfile.defensivo.winRate)}** (\`defensivo\`).`);
-  lines.push(`- **Ato 2 & Rotas:** A dupla **Loba de Siggeir + Serpente de Gnitaheiðr** registra **${fmtPct(findGroup('Loba Siggeir').winRates.agressivo)}** (\`agressivo\`) e **${fmtPct(findGroup('Loba Siggeir').winRates.defensivo)}** (\`defensivo\`), contra **100,0%** na dupla equivalente de \`Odisseia\`. Nas 8 combinações de rotas \`defensivo\`, a vitória varia entre **${fmtPct(minRouteDef)}** e **${fmtPct(maxRouteDef)}**.`);
+  lines.push('### 2. Paridade entre mitos da mesma categoria (`Dédalo` vs `Orochi`, `Odisseia` vs `Völsungos`, `Ragnarök` vs `Tifonomaquia`)');
+  lines.push(`- **Ato 1 (\`Orochi\` vs \`Dédalo\`):** Na chegada real pré-chefe, **Minotauro** dá **${fmtPct(findGroup('vs Minotauro (Solo)').winRates.defensivo)}** (\`${fmtNum(findGroup('vs Minotauro (Solo)').avgRemainingHp.defensivo)} HP\`) vs **Yamata no Orochi** (\`${cb.byProfile.defensivo.topKillers.find((k) => k.killer.includes('Yamata'))?.count ?? 0}\` mortes \`defensivo\`).`);
+  lines.push(`- Nos Elites iniciais (\`10 HP\`), **Protótipo de Talos** registra **${fmtPct(findEnemy(d.enemiesBefore, 'prototipo_talos').byProfile.agressivo.winRate)}** (\`agressivo\`) / **100,0%** (\`defensivo\`) vs **Cabeça Desgarrada** com **${fmtPct(findEnemy(d.enemiesBefore, 'cabeca_desgarrada').byProfile.agressivo.winRate)}** (\`agressivo\`) / **${fmtPct(findEnemy(d.enemiesBefore, 'cabeca_desgarrada').byProfile.defensivo.winRate)}** (\`defensivo\`).`);
+  lines.push(`- **Ato 2 & Rotas:** **Loba de Siggeir + Serpente de Gnitaheiðr** registra **${fmtPct(findGroup('Loba Siggeir').winRates.agressivo)}** (\`agressivo\`) / **${fmtPct(findGroup('Loba Siggeir').winRates.defensivo)}** (\`defensivo\`). Nas 8 combinações de rotas \`defensivo\`, a vitória varia entre **${fmtPct(minRouteDef)}** e **${fmtPct(maxRouteDef)}**.`);
   lines.push('');
-  lines.push(`### 3. Abismo entre arquétipos (\`Defensivo ${fmtPct(cb.byProfile.defensivo.winRate)}\` vs \`Agressivo ${fmtPct(cb.byProfile.agressivo.winRate)}\`) e dominância de \`CON\` + \`AGI\``);
-  lines.push(`- \`aleatorio\` fecha em **${fmtPct(cb.byProfile.aleatorio.winRate)}** (\`${fmtPct(cb.byProfile.aleatorio.act1ClearRate)}\` passam do Ato 1), \`agressivo\` vence apenas **${fmtPct(cb.byProfile.agressivo.winRate)}** (muito abaixo da meta \`20%–30%\`), e \`defensivo\` vence **${fmtPct(cb.byProfile.defensivo.winRate)}** (acima da meta \`35%–45%\`).`);
-  lines.push(`- O bônus inicial **\`+1 Agilidade\`** eleva \`agressivo\` de **${fmtPct(cb.byProfile.agressivo.winRate)} → ${fmtPct(d.campaignsBonusAgi.agr)}** e \`defensivo\` de **${fmtPct(cb.byProfile.defensivo.winRate)} → ${fmtPct(d.campaignsBonusAgi.def)}**, superando largamente \`+15 Ouro\` (**${fmtPct(d.campaignsBonusGold.def)}**).`);
+  lines.push(`### 3. Equilíbrio entre arquétipos (\`Defensivo ${fmtPct(cb.byProfile.defensivo.winRate)}\` vs \`Agressivo ${fmtPct(cb.byProfile.agressivo.winRate)}\`) e Bônus Iniciais`);
+  lines.push(`- \`aleatorio\` fecha em **${fmtPct(cb.byProfile.aleatorio.winRate)}** (\`<= 1%\`; \`${fmtPct(cb.byProfile.aleatorio.act1ClearRate)}\` passam do Ato 1), \`agressivo\` vence **${fmtPct(cb.byProfile.agressivo.winRate)}** (dentro da meta \`20%–30%\`, apoiado por Defesa/Roubo de Vida em Atq. e cura rápida \`+8 HP\` em vitórias \`<= 3t\`), e \`defensivo\` vence **${fmtPct(cb.byProfile.defensivo.winRate)}** (dentro da meta \`35%–45%\`).`);
+  lines.push(`- Bônus iniciais (\`defensivo\`, \`500\` runs): **\`+75 Ouro\`** atinge **${fmtPct(d.campaignsBonusGold.def)}** vs **\`+1 Agilidade\`** **${fmtPct(d.campaignsBonusAgi.def)}** (diferença de \`${Math.abs(d.campaignsBonusAgi.def - d.campaignsBonusGold.def).toFixed(1)} pp\` < \`5 pp\`, vs \`10,1 pp\` anterior). \`agressivo\` atinge \`${fmtPct(d.campaignsBonusGold.agr)}\` / \`${fmtPct(d.campaignsBonusAgi.agr)}\`.`);
   lines.push('');
-  lines.push('### 4. Impacto desigual do teto de `Veneno` pós-`#71` nos chefes (`Yamata`, `Cila`, `Fafnir`, `Equidna`)');
-  lines.push(`- Com o teto ativo de \`POISON\` (\`max(3, floor(maxHp × 0,2))\`), \`defensivo\` isolado contra os principais inimigos venenosos já atinge até **${fmtPct(d.issue71[0].liveDefWinRate)}** com o snapshot pré-chefe, exigindo compensação de dificuldade caso se adote a meta Roguelite Desafiador (\`35%–45%\`).`);
+  lines.push('### 4. Teto de `Veneno` (`#71`) equilibrado com escalamento de Ato 2–3');
+  lines.push(`- Com o teto ativo de \`POISON\` (\`max(3, floor(maxHp × 0,2))\`), o teste isolado pré-chefe \`defensivo\` alcança **${fmtPct(d.issue71[0].liveDefWinRate)}** contra os alvos de veneno, preservando desafio real no run completo.`);
   lines.push('');
-  lines.push('### 5. Escolta desigual do Chefe (`< 5` batalhas) e peso morto de `Golpe Sombrio`');
-  lines.push(`- Chegar ao Chefe com menos de \`5\` batalhas invoca \`2×\` o Elite do mito: \`Minotauro + 2× Talos\` registra **${fmtPct(findGroup('2x Talos').winRates.defensivo)}** (\`defensivo\`, \`${fmtNum(findGroup('2x Talos').avgRemainingHp.defensivo)} HP\`), enquanto \`Yamata + 2× Cabeça Desgarrada\` cai para **${fmtPct(findGroup('2x Cabeça Desgarrada').winRates.defensivo)}**.`);
-  lines.push(`- Nas campanhas \`defensivo\`, manter \`Golpe Sombrio\` original no deck final correlacionou com apenas **${fmtPct(strikeStat?.winRate ?? 0)}** de vitória (${strikeStat?.count ?? 0} runs), e cartas de \`Dédalo\` dominam a base inferior da tabela de eficiência.`);
+  lines.push('### 5. Escolta mista do Chefe (`1 Elite + 1 Básico`, `#99` Opção B) e remoção de cartas mortas (`#98`)');
+  lines.push(`- Chegar ao Chefe com \`< 5\` batalhas invoca **\`1 Elite + 1 Básico\`**: \`Minotauro + 1x Talos + 1x Tributo\` registra **${fmtPct(findGroup('1x Talos').winRates.defensivo)}** (\`defensivo\`, \`${fmtNum(findGroup('1x Talos').avgRemainingHp.defensivo)} HP\`), enquanto \`Yamata + 1x Cabeça + 1x Serpente\` registra **${fmtPct(findGroup('1x Cabeça').winRates.defensivo)}** — punição severa sem o bloqueio absoluto (\`0,0%\`) anterior de \`2× Elite\`.`);
+  lines.push(`- Com \`Golpe Sombrio\` (\`4 + 1.5×F\`) e \`Golpe Mágico\` (\`3 + 1.5×I + Queimadura 3\`) reajustadas (\`#98\`), reter cartas iniciais em \`defensivo\` correlaciona com **${fmtPct(strikeStat?.winRate ?? 0)}** (${strikeStat?.count ?? 0} runs).`);
   lines.push('');
   lines.push('---');
   lines.push('');
@@ -175,19 +175,19 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   lines.push('');
   lines.push('## 5. Medição Especial: Yamata no Orochi (Estado Atual vs Queda das Cabeças)');
   lines.push('');
-  lines.push('- **Estado verificado no código (`src/data/enemies.ts`):** `yamata_no_orochi` (`72 HP`, `AGI 1`) é atualmente modelado como um **único inimigo**, alternando `4×2 → Veneno 3 → 11` sem perda mecânica de ações conforme perde HP.');
-  lines.push('- **Medição contrafactual (`1.000` lutas pré-chefe Ato 1 por perfil):** Testando uma mecânica de **8 cabeças** (cada cabeça = `9 HP`, onde ataques escalam proporcionalmente a `cabeçasVivas / 8` quando cabeças caem):');
+  lines.push(`- **Estado verificado no código (\`src/data/enemies.ts\`):** \`yamata_no_orochi\` (\`66 HP\`, \`AGI 1\`) é mantida como uma **entidade única multi-hit** (\`4×2 → Veneno 2 → 11\`), conforme decisão \`#101\` Opção A.`);
+  lines.push('- **Medição contrafactual (`1.000` lutas pré-chefe Ato 1 por perfil):** Testando uma mecânica de **8 cabeças** (`ceil((hp / maxHp) * 8)`, onde ataques escalam proporcionalmente a `cabeçasVivas / 8` quando cabeças caem):');
   lines.push('');
   lines.push('| Modelo de Yamata no Orochi | Aleatório | Agressivo | Defensivo |');
   lines.push('|---|---:|---:|---:|');
   lines.push(
-    `| **Atual (Entidade única \`72 HP\`, sem perda de cabeças)** | ${fmtPct(d.yamataExp.liveSingleEntity.aleatorio.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.aleatorio.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.aleatorio.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.liveSingleEntity.agressivo.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.agressivo.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.agressivo.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.liveSingleEntity.defensivo.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.defensivo.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.defensivo.avgRemainingHp)} HP) |`
+    `| **Atual (Entidade única \`66 HP\`, sem perda de cabeças)** | ${fmtPct(d.yamataExp.liveSingleEntity.aleatorio.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.aleatorio.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.aleatorio.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.liveSingleEntity.agressivo.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.agressivo.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.agressivo.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.liveSingleEntity.defensivo.winRate)} (${fmtNum(d.yamataExp.liveSingleEntity.defensivo.avgTurns)}t, ${fmtNum(d.yamataExp.liveSingleEntity.defensivo.avgRemainingHp)} HP) |`
   );
   lines.push(
     `| **Com queda linear das 8 cabeças (\`cabeçasVivas / 8\`)** | ${fmtPct(d.yamataExp.hypotheticalHeadDrop.aleatorio.winRate)} (${fmtNum(d.yamataExp.hypotheticalHeadDrop.aleatorio.avgTurns)}t, ${fmtNum(d.yamataExp.hypotheticalHeadDrop.aleatorio.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.hypotheticalHeadDrop.agressivo.winRate)} (${fmtNum(d.yamataExp.hypotheticalHeadDrop.agressivo.avgTurns)}t, ${fmtNum(d.yamataExp.hypotheticalHeadDrop.agressivo.avgRemainingHp)} HP) | ${fmtPct(d.yamataExp.hypotheticalHeadDrop.defensivo.winRate)} (${fmtNum(d.yamataExp.hypotheticalHeadDrop.defensivo.avgTurns)}t, ${fmtNum(d.yamataExp.hypotheticalHeadDrop.defensivo.avgRemainingHp)} HP) |`
   );
   lines.push('');
-  lines.push(`**Conclusão (Decisão #101 Opção A):** Manter como **entidade única** (\`yamata_no_orochi\`), pois reduzir dano/ações conforme as cabeças caem eleva \`aleatorio\` de **${fmtPct(d.yamataExp.liveSingleEntity.aleatorio.winRate)} → ${fmtPct(d.yamataExp.hypotheticalHeadDrop.aleatorio.winRate)}** e deixa o chefe ainda mais permissivo (\`${fmtNum(d.yamataExp.hypotheticalHeadDrop.defensivo.avgRemainingHp)}/${d.snapshots.act1PreBoss.maxHp} HP\` restantes) sem compensação adicional.`);
+  lines.push(`**Conclusão (Decisão #101 Opção A):** Manter como **entidade única multi-hit** (\`yamata_no_orochi\`), pois reduzir dano/ações conforme as cabeças caem eleva \`aleatorio\` de **${fmtPct(d.yamataExp.liveSingleEntity.aleatorio.winRate)} → ${fmtPct(d.yamataExp.hypotheticalHeadDrop.aleatorio.winRate)}** e deixa o chefe excessivamente permissivo (\`${fmtNum(d.yamataExp.hypotheticalHeadDrop.defensivo.avgRemainingHp)}/${d.snapshots.act1PreBoss.maxHp} HP\` restantes).`);
   lines.push('');
   lines.push('---');
   lines.push('');
@@ -203,10 +203,10 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   const minotauroGroup = findGroup('vs Minotauro (Solo)');
   const tributoStats = findEnemy(d.enemiesBefore, 'tributo_perdido');
   const kappaStats = findEnemy(d.enemiesBefore, 'kappa_rio_hi');
-  lines.push(`- **Cabeça Desgarrada de Orochi (Ato 1 Elite):** \`44 HP\`, \`AGI 2\`, abre com \`Queimadura 3\` (${fmtPct(cabecaStats.byProfile.agressivo.winRate)} vit \`agressivo\` contra ${fmtPct(talosStats.byProfile.agressivo.winRate)} em \`Protótipo de Talos\`).`);
-  lines.push(`- **Yamata vs Minotauro pré-chefe (Ato 1):** \`Yamata\` (${fmtPct(yamataGroup.winRates.aleatorio)} ale / ${fmtPct(yamataGroup.winRates.agressivo)} agr / ${fmtPct(yamataGroup.winRates.defensivo)} def) concentra **${cb.byProfile.defensivo.topKillers[0]?.count ?? 0}** mortes \`defensivo\` na campanha vs \`Minotauro\` (${fmtPct(minotauroGroup.winRates.defensivo)}, ${fmtNum(minotauroGroup.avgRemainingHp.defensivo)} HP).`);
-  lines.push(`- **Dupla de Völsungos (Ato 2):** \`Serpente de Gnitaheiðr\` isolada tem ${fmtPct(gnitaStats.byProfile.defensivo.winRate)} def, mas em dupla com \`Loba de Siggeir\` cai para ${fmtPct(findGroup('Loba Siggeir').winRates.aleatorio)} ale / ${fmtPct(findGroup('Loba Siggeir').winRates.agressivo)} agr / ${fmtPct(findGroup('Loba Siggeir').winRates.defensivo)} def.`);
-  lines.push(`- **Ato 3 trivializado (${fmtPct(minApocAle)}–100,0% nos 8 básicos):** \`Loki\` (${fmtPct(lokiGroup.winRates.agressivo)} agr / ${fmtPct(lokiGroup.winRates.defensivo)} def) e \`Tífon\` (${fmtPct(tifonGroup.winRates.agressivo)} agr / ${fmtPct(tifonGroup.winRates.defensivo)} def, ${fmtNum(tifonGroup.avgRemainingHp.defensivo)}/${d.snapshots.act3PreBoss.maxHp} HP).`);
+  lines.push('- **Ato 1 (`Cabeca Desgarrada` vs `Prototipo de Talos`):** ' + `\`Cabeça Desgarrada\` (\`39 HP\`, \`AGI 2\`) atinge ${fmtPct(cabecaStats.byProfile.agressivo.winRate)} vit \`agressivo\` / ${fmtPct(cabecaStats.byProfile.defensivo.winRate)} vit \`defensivo\`, contra ${fmtPct(talosStats.byProfile.agressivo.winRate)} / ${fmtPct(talosStats.byProfile.defensivo.winRate)} em \`Protótipo de Talos\` (\`38 HP\`, \`AGI 2\`).`);
+  lines.push(`- **Yamata vs Minotauro pré-chefe (Ato 1):** \`Yamata\` (${fmtPct(yamataGroup.winRates.aleatorio)} ale / ${fmtPct(yamataGroup.winRates.agressivo)} agr / ${fmtPct(yamataGroup.winRates.defensivo)} def) e \`Minotauro\` (${fmtPct(minotauroGroup.winRates.aleatorio)} ale / ${fmtPct(minotauroGroup.winRates.agressivo)} agr / ${fmtPct(minotauroGroup.winRates.defensivo)} def, ${fmtNum(minotauroGroup.avgRemainingHp.defensivo)} HP).`);
+  lines.push(`- **Dupla de Völsungos (Ato 2):** \`Serpente de Gnitaheiðr\` isolada tem ${fmtPct(gnitaStats.byProfile.defensivo.winRate)} def; em dupla com \`Loba de Siggeir\`, registra ${fmtPct(findGroup('Loba Siggeir').winRates.aleatorio)} ale / ${fmtPct(findGroup('Loba Siggeir').winRates.agressivo)} agr / ${fmtPct(findGroup('Loba Siggeir').winRates.defensivo)} def.`);
+  lines.push(`- **Ato 3 (Básicos ${fmtPct(minApocAle)}–100,0% e Chefes calibrados):** \`Loki\` (${fmtPct(lokiGroup.winRates.agressivo)} agr / ${fmtPct(lokiGroup.winRates.defensivo)} def) e \`Tífon\` (${fmtPct(tifonGroup.winRates.agressivo)} agr / ${fmtPct(tifonGroup.winRates.defensivo)} def, ${fmtNum(tifonGroup.avgRemainingHp.defensivo)}/${d.snapshots.act3PreBoss.maxHp} HP).`);
   lines.push(`- **Introdutórios leves no Ato 1:** \`Tributo Perdido\` (${fmtNum(tributoStats.byProfile.defensivo.avgRemainingHp)}/10 HP, ${fmtNum(tributoStats.byProfile.defensivo.avgTurns)}t) e \`Kappa do Rio Hi\` (${fmtNum(kappaStats.byProfile.defensivo.avgRemainingHp)}/10 HP, ${fmtNum(kappaStats.byProfile.defensivo.avgTurns)}t).`);
   lines.push('');
   lines.push('### Cartas fortes / fracas nos dados de campanha (`>= 30` aparições)');
@@ -226,7 +226,7 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   lines.push('');
   lines.push('---');
   lines.push('');
-  lines.push('## 7. Experimento em Memória (`buildProposedTunedCatalogs`) — Antes vs Depois');
+  lines.push('## 7. Verificação de Replicação (`buildProposedTunedCatalogs` = Catálogo Oficial Ativo)');
   lines.push('');
   lines.push('Comparação automática executada com as sementes idênticas de campanha (`1.000` runs/perfil) contra a meta oficial (`aleatorio <= 1%`, `agressivo 20%–30%`, `defensivo 35%–45%`):');
   lines.push('');

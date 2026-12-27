@@ -89,7 +89,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
               }}
               title={
                 state.battlesInCurrentMyth < 5
-                  ? 'Chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas!'
+                  ? 'Chegar ao Chefe com menos de 5 batalhas invoca 1 Elite e 1 Básico como guardas!'
                   : 'Requisito de 5 batalhas cumprido: o Chefe lutará sozinho.'
               }
               data-testid={readOnly ? undefined : 'myth-battles-counter'}
@@ -101,7 +101,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                 style={{ fontSize: '0.72rem', color: '#d4ab73', opacity: 0.92 }}
                 data-testid={readOnly ? undefined : 'boss-escort-warning'}
               >
-                ⚠ &lt; 5 batalhas: o Chefe virá com 2 guardas (Elites)
+                ⚠ &lt; 5 batalhas: o Chefe virá escoltado (1 Elite + 1 Básico)
               </span>
             )}
 

@@ -1,8 +1,8 @@
 import type { MythDefinition } from '../core/types';
 
 /**
- * All 3 Myth realms in progression order: MINOR -> EPIC -> APOCALYPTIC.
- * Each has exactly 10 hexes, with >= 5 battles before Hex 9 (Preparation) and Hex 10 (Boss).
+ * All 6 Myth realms (2 per category: MINOR, EPIC, APOCALYPTIC); 3 are sampled per run in progression order.
+ * Each has 10 hexes in 3 horizontal lanes, requiring >= 5 battles before Hex 10 (Boss) to avoid escort guards.
  */
 export const MYTHS: Record<string, MythDefinition> = {
   myth_daedalus: {

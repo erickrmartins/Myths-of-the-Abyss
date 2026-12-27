@@ -55,7 +55,7 @@ describe('mapEngine', () => {
     expect(nodes[2].completed).toBe(true);
   });
 
-  it('spawns 2 copies of the myth Elite alongside the Boss when battlesInCurrentMyth < 5', () => {
+  it('spawns 1 Elite and 1 Basic escort alongside the Boss when battlesInCurrentMyth < 5', () => {
     let state = createInitialRunState(GAME_CATALOGS, 'shadow', 77);
     state = runReducer(state, { type: 'START_RUN', raceId: 'shadow', seed: 77 }, GAME_CATALOGS);
     const bossNode = state.currentMapNodes.find((n) => n.type === 'BOSS')!;
@@ -79,7 +79,7 @@ describe('mapEngine', () => {
     expect(bossState.activeCombat?.enemies.map((e) => e.definitionId)).toEqual([
       'minotauro',
       'prototipo_talos',
-      'prototipo_talos',
+      'tributo_perdido',
     ]);
   });
 

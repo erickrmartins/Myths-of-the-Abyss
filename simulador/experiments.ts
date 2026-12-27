@@ -144,14 +144,14 @@ export function runGroupAndEscortBenchmarks(
       isBoss: true,
     },
     {
-      label: 'Ato 1 (<5 batalhas) vs Minotauro + 2x Talos (Escolta)',
-      enemyIds: ['minotauro', 'prototipo_talos', 'prototipo_talos'],
+      label: 'Ato 1 (<5 batalhas) vs Minotauro + 1x Talos + 1x Tributo (Escolta)',
+      enemyIds: ['minotauro', 'prototipo_talos', 'tributo_perdido'],
       char: snapshots.act1PreBoss,
       isBoss: true,
     },
     {
-      label: 'Ato 1 (<5 batalhas) vs Yamata + 2x Cabeça Desgarrada',
-      enemyIds: ['yamata_no_orochi', 'cabeca_desgarrada', 'cabeca_desgarrada'],
+      label: 'Ato 1 (<5 batalhas) vs Yamata + 1x Cabeça + 1x Serpente (Escolta)',
+      enemyIds: ['yamata_no_orochi', 'cabeca_desgarrada', 'serpente_orochi'],
       char: snapshots.act1PreBoss,
       isBoss: true,
     },
@@ -289,7 +289,7 @@ export function runYamataHeadDropExperiment(
       liveTurns += liveRes.turns;
       liveHp += liveRes.remainingHp;
 
-      // Hypothetical 8-head rule: Yamata starts with 8 heads (each 9 HP); aliveHeads = ceil(hp / 9).
+      // Hypothetical 8-head rule: Yamata starts with 8 proportional heads (ceil((hp / maxHp) * 8)).
       // As heads drop, attack values scale linearly by (aliveHeads / 8), measuring collapse sensitivity.
       let ctx = initCombat(
         act1PreBossChar,
@@ -456,103 +456,13 @@ export function runIssue71StatusSensitivity(
 }
 
 /**
- * Builds a candidate rebalanced GameCatalogs purely inside /simulador/ (zero production changes)
- * to simulate exact Before vs After impact via the real game engine.
+ * Returns the live calibrated GameCatalogs (post-#94–#100 adjustments merged into `src/data/`).
+ * Preserved as a hook for future counterfactual experiments without stacking duplicate multipliers.
  */
 export function buildProposedTunedCatalogs(base: GameCatalogs = GAME_CATALOGS): GameCatalogs {
-  const enemies = structuredClone(base.enemies);
-  const cards = structuredClone(base.cards);
-
-  // 1) Improve aggressive starter tempo without touching 1/1/1/1 base stats or 10 HP rule:
-  //    Golpe Sombrio (3 -> 4 + STR), Golpe Mágico (2 -> 3 + INT, Queimadura 2 -> 3), Poção (5 -> 6 + CON)
-  cards.starter_strike.effects[0].baseValue = 4;
-  cards.starter_arcane_bolt.effects[0].baseValue = 3;
-  cards.starter_arcane_bolt.effects[1].baseValue = 3;
-  cards.starter_potion.effects[0].baseValue = 6;
-
-  // 2) Smooth Act 1 outliers (Cabeca Desgarrada & Yamata vs Prototipo de Talos & Minotauro)
-  enemies.cabeca_desgarrada.maxHp = 38;
-  enemies.cabeca_desgarrada.intents[0] = {
-    type: 'ATTACK',
-    value: 6,
-    description: 'Mordida de Oito Vales (6)',
-  };
-  enemies.cabeca_desgarrada.intents[1] = {
-    type: 'DEBUFF',
-    value: 2,
-    statusId: 'BURN',
-    description: 'Sopro sulfuroso (Queimadura 2)',
-  };
-  enemies.yamata_no_orochi.maxHp = 66;
-  enemies.yamata_no_orochi.intents[1] = {
-    type: 'DEBUFF',
-    value: 2,
-    statusId: 'POISON',
-    description: 'Hálito dos Oito Vales (Veneno 2)',
-  };
-  enemies.prototipo_talos.intents[0] = {
-    type: 'ATTACK',
-    value: 7,
-    description: 'Punho de bronze (7)',
-  };
-  enemies.minotauro.maxHp = 72;
-  enemies.minotauro.intents[0] = {
-    type: 'ATTACK',
-    value: 9,
-    description: 'Machado de pedra (9)',
-  };
-  enemies.minotauro.intents[2] = {
-    type: 'ATTACK',
-    value: 11,
-    description: 'Investida de Chifres (11)',
-  };
-
-  enemies.serpente_gnitaheidr.agility = 2;
-  enemies.serpente_gnitaheidr.intents = [
-    { type: 'ATTACK', value: 8, description: 'Bote rasteiro (8)' },
-    { type: 'DEBUFF', value: 3, statusId: 'POISON', description: 'Veneno da charneca (Veneno 3)' },
-  ];
-  enemies.fafnir.maxHp = 158;
-  enemies.fafnir.intents[2] = {
-    type: 'DEBUFF',
-    value: 3,
-    statusId: 'POISON',
-    description: 'Bafo venenoso da vala (Veneno 3)',
-  };
-
-  for (const id of [
-    'jotun_fimbulvetr',
-    'vargr_jarnvidr',
-    'guerreiro_draugr',
-    'batedor_muspelheim',
-    'cria_equidna',
-    'hidra_menor',
-    'cao_ortro',
-    'harpia_tempestade',
-  ]) {
-    const e = enemies[id];
-    e.maxHp = Math.round(e.maxHp * 1.45);
-    e.intents = e.intents.map((intent) =>
-      intent.type === 'ATTACK'
-        ? { ...intent, value: intent.value + (intent.hits && intent.hits > 1 ? 1 : 3) }
-        : intent.type === 'DEFEND'
-        ? { ...intent, value: intent.value + 5 }
-        : intent
-    );
-  }
-  enemies.fenrir.maxHp = 235;
-  enemies.fenrir.intents[2].value = 22;
-  enemies.equidna.maxHp = 225;
-  enemies.loki.maxHp = 370;
-  enemies.loki.intents[1].value = 11;
-  enemies.loki.intents[5].value = 29;
-  enemies.tifon.maxHp = 340;
-  enemies.tifon.intents[1].value = 8;
-  enemies.tifon.intents[3].value = 26;
-
   return {
     ...base,
-    enemies,
-    cards,
+    enemies: structuredClone(base.enemies),
+    cards: structuredClone(base.cards),
   };
 }

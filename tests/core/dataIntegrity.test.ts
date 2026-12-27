@@ -16,7 +16,7 @@ import { EVENT_ART_ASSETS } from '../../src/ui/components/EventArtwork';
 import { HUD_UI_ASSETS } from '../../src/ui/components/GameIcons';
 
 describe('GAME_CATALOGS integrity', () => {
-  it('enforces starter invariants and 30 additional cards across myths', () => {
+  it('enforces starter invariants and 60 additional cards across 6 myths', () => {
     const shadow = RACES.shadow;
     expect(shadow.initialStats).toEqual({
       strength: 1,
@@ -216,5 +216,14 @@ describe('GAME_CATALOGS integrity', () => {
       const fullPath = path.resolve('public', normalized);
       expect(fs.existsSync(fullPath), `Missing asset: ${fullPath}`).toBe(true);
     }
+  });
+
+  it('ensures majority of Act 2-3 BASIC enemies have at least 3 distinct intents (#100)', () => {
+    const act23BasicIds = Object.values(MYTHS)
+      .filter((m) => m.category !== 'MINOR')
+      .flatMap((m) => m.basicEnemyIds);
+    expect(act23BasicIds.length).toBe(16);
+    const twoIntentCount = act23BasicIds.filter((id) => ENEMIES[id].intents.length <= 2).length;
+    expect(twoIntentCount).toBeLessThan(8);
   });
 });

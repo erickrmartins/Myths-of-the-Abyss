@@ -61,22 +61,22 @@ function makeDummy(overrides?: Partial<EnemyDefinition>): EnemyDefinition {
 describe('combatEngine & card scaling', () => {
   it('scales values with Math.ceil(base + stat * ratio) including Poção de Vida', () => {
     const stats = { strength: 3, agility: 2, intellect: 4, constitution: 3 };
-    // Poção de Vida = 5 + constitution (3) = 8
-    expect(resolveCardBaseValue(CARDS.starter_potion.effects[0], stats)).toBe(8);
-    // Lâmina de Bronze = Math.ceil(4 + 3 * 1.5) = Math.ceil(8.5) = 9
+    // Poção de Vida = Math.ceil(3 + constitution (3) * 0.5) = 5
+    expect(resolveCardBaseValue(CARDS.starter_potion.effects[0], stats)).toBe(5);
+    // Lâmina de Bronze = Math.ceil(6 + 3 * 1.5) = Math.ceil(10.5) = 11
     expect(
       resolveCardBaseValue(CARDS.daedalus_bronze_slash.effects[0], stats)
-    ).toBe(9);
+    ).toBe(11);
 
     const statuses = { ...createEmptyStatuses(), STRENGTH: 2, WEAK: 1 };
-    // (9 + 2 STR = 11) with proportional WEAK 1 (-20% => floor(11 * 0.8) = 8)
+    // (11 + 2 STR = 13) with proportional WEAK 1 (-20% => floor(13 * 0.8) = 10)
     expect(
       resolveCardAttackDamage(
         CARDS.daedalus_bronze_slash.effects[0],
         stats,
         statuses
       )
-    ).toBe(8);
+    ).toBe(10);
   });
 
   it('orders Turn 1 by Agilidade: faster enemy attacks BEFORE player plays cards', () => {
@@ -191,7 +191,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctx.combat.playerBlock).toBe(2); // ON_SKILL_PLAYED (+2 Block)
 
     ctx = playCard(ctx, defend.instanceId, undefined, RELIC_EFFECTS);
-    expect(ctx.combat.playerBlock).toBe(9); // +5 (3+Con2) + 2 (skill relic)
+    expect(ctx.combat.playerBlock).toBe(7); // +3 (2+Con2*0.5) + 2 (skill relic) + 2 (potion skill relic)
 
     const hpBeforeKill = ctx.character.hp;
     // Strike targets survivorEnemy, while ON_ATTACK_PLAYED (+2 AoE) finishes 2-HP tinyEnemy -> triggers kill heal (+3 HP)!
@@ -199,7 +199,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctx.combat.enemies[0].hp).toBe(0);
     expect(ctx.character.hp).toBe(hpBeforeKill + 3);
 
-    // Enemy hits for 2 -> playerBlock stays 7 -> RETAIN_BLOCK keeps 5 Block into Turn 2!
+    // Enemy hits for 2 -> playerBlock becomes 5 -> RETAIN_BLOCK keeps 5 Block into Turn 2!
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.playerBlock).toBe(5);
   });
@@ -637,9 +637,9 @@ describe('combatEngine & card scaling', () => {
       statuses
     );
     expect(selectedBlockPreview).toEqual({
-      totalHpDamage: 2,
+      totalHpDamage: 4,
       totalBlocked: 4,
-      totalRawDamage: 6,
+      totalRawDamage: 8,
     });
 
     const unselectedSingle = previewCardDamageOnEnemy(

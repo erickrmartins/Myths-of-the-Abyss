@@ -59,6 +59,7 @@ sequenceDiagram
 | **Força (`X`)** | Concede **`+X` de dano por golpe/ataque** (em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
 | **Fraqueza (`X`)** | Reduz o dano por golpe proporcionalmente em **`-20%` por pilha** (teto `-50%`, arredondado para baixo com mínimo `1` quando o dano bruto `> 0`) e **dura o combate todo** |
 | **Intenções** | Sempre visíveis antes da ação do jogador (ataque simples, ataque múltiplo `Dano × N`, defesa ou aplicação de status) |
+| **Vitória Rápida (≤ 3 turnos)** | Ao vencer combate não-Chefe em até **3 turnos**, a Sombra recupera até **`+8 HP`** (limitado ao `HP máx.`) |
 
 ## 5. Relacionamento com Outros Sistemas
 - Valores atuais dos 4 atributos: [Progressão de Personagem](character-progression.md).
@@ -69,6 +70,7 @@ sequenceDiagram
 - A interface deve exibir o **valor final já calculado** na carta usando a mesma função pura `resolveCardValue(effect, stats, activeModifiers)` do motor `core/`.
 - Não codificar efeitos por ID de carta; usar composição declarativa ([Modelos de Dados](data-models.md)).
 
-## 7. Estado Atual e Pontos em Aberto
-- **Estado de Implementação:** **Não implementado.**
-- **Pendente:** Expansão futura pós-MVP do catálogo de cartas. (Para v0.1: 8 iniciais + 30 cartas temáticas, 10 por mito).
+## 7. Estado Atual (`v0.1`)
+- **Estado de Implementação:** **Implementado e ativo (`v0.1`) em `src/core/combat/`.**
+- **Catálogo de Cartas (`src/data/cards.ts`):** `4` cartas iniciais (formando o deck inicial de `8` cartas) + `60` cartas temáticas (`10` por mito em `6` mitos jogáveis) = `64` definições.
+- **Rebalanceamento aplicado (`#94–#100`):** Vitória rápida (`<= 3t`, `+8 HP`), defesa/roubo de vida exaurível em cartas ofensivas e escalamento proporcional entre Atos I–III.
