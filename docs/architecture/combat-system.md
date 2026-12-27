@@ -26,17 +26,17 @@ sequenceDiagram
     participant C as Motor de Combate
     participant E as Inimigo
 
-    C->>C: Inicio do Turno (Zera Bloqueio do Jogador + Tick Veneno/Queimadura + onTurnStart)
+    C->>C: Inicio do Turno (Zera Defesa do Jogador + Tick Veneno/Queimadura + onTurnStart)
     C->>P: Restaura Energia (3) e compra 5 cartas (limite 10 na mao)
     C->>E: Exibe Intencao do proximo turno
     loop Enquanto houver Energia e cartas jogaveis
         P->>C: Joga Carta
         C->>C: resolveCardValue(effect, stats, activeModifiers) com Math.ceil
-        C->>E: Aplica dano/status ou concede Bloqueio/Cura ao Jogador
+        C->>E: Aplica dano/status ou concede Defesa/Cura ao Jogador
     end
     P->>C: Encerra Turno
     C->>C: Descarta mao restante (Hook onTurnEnd)
-    C->>E: Zera Bloqueio do Inimigo + Tick Veneno/Queimadura + Executa Intencao
+    C->>E: Zera Defesa do Inimigo + Tick Veneno/Queimadura + Executa Intencao
     C->>C: Verifica vitoria (HP inimigo <= 0) ou derrota (HP Sombra <= 0)
 ```
 
@@ -53,12 +53,12 @@ sequenceDiagram
 | **Iniciativa por turno** | Definida no **início de cada turno** comparando `player.agility` vs `enemy.agility` (`player.agility >= enemy.agility` → jogador age primeiro) |
 | **Compra por turno** | **5 cartas** (se a pilha de compras acabar, embaralha o descarte na pilha de compras determinísticamente) |
 | **Limite máximo de mão** | **10 cartas** (cartas compradas acima de 10 vão direto para o descarte) |
-| **Bloqueio** | Absorve dano até o início do próximo turno do portador, quando **zera** |
+| **Defesa** | Absorve dano até o início do próximo turno do portador, quando **zera** |
 | **Veneno (`X`)** | Causa **`-X` de HP por turno** e **dura o combate todo** (sem decair automaticamente) |
 | **Queimadura (`X`)** | Causa **`-X` de HP no turno** e **passa em seguida** (expira após aplicar o dano do turno) |
 | **Força (`X`)** | Concede **`+X` de dano por golpe/ataque** (em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
 | **Fraqueza (`X`)** | Aplica **`-X` de dano por golpe/ataque** (mínimo `0`, em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
-| **Intenções** | Sempre visíveis antes da ação do jogador (ataque simples, ataque múltiplo `Dano × N`, bloqueio ou aplicação de status) |
+| **Intenções** | Sempre visíveis antes da ação do jogador (ataque simples, ataque múltiplo `Dano × N`, defesa ou aplicação de status) |
 
 ## 5. Relacionamento com Outros Sistemas
 - Valores atuais dos 4 atributos: [Progressão de Personagem](character-progression.md).
@@ -70,5 +70,5 @@ sequenceDiagram
 - Não codificar efeitos por ID de carta; usar composição declarativa ([Modelos de Dados](data-models.md)).
 
 ## 7. Estado Atual e Pontos em Aberto
-- **Estado de Implementação:** **Não implementado.**
-- **Pendente:** Expansão futura pós-MVP do catálogo de cartas. (Para v0.1: 8 iniciais + 30 cartas temáticas, 10 por mito).
+- **Estado de Implementação:** **Implementado no MVP v0.1** (`combatEngine.ts`, `hooks.ts`, `statusEffects.ts`, `resolveCardValue.ts`).
+- **Pendente:** Expansão futura pós-MVP do catálogo de cartas (para v0.1: 4 iniciais + 60 cartas temáticas distribuídas pelos 6 mitos jogáveis).

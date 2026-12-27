@@ -56,7 +56,7 @@ function renderDynamicLine(
       return (
         <span key={idx}>
           Causa{' '}
-          <strong style={{ color: '#e4e7e8', fontSize: '0.75rem' }}>
+          <strong style={{ color: '#e4e7e8', fontSize: '0.78rem' }}>
             {dmg}
             {ef.hits && ef.hits > 1 ? `×${ef.hits}` : ''}
           </strong>{' '}
@@ -69,7 +69,7 @@ function renderDynamicLine(
       const val = resolveCardBaseValue(ef, stats);
       return (
         <span key={idx}>
-          Ganha <strong style={{ color: '#9ab4b8', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          Ganha <strong style={{ color: '#9ab4b8', fontSize: '0.78rem' }}>{val}</strong>{' '}
           de Defesa.
         </span>
       );
@@ -79,7 +79,7 @@ function renderDynamicLine(
       const val = resolveCardBaseValue(ef, stats);
       return (
         <span key={idx}>
-          Cura <strong style={{ color: '#9ea882', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          Cura <strong style={{ color: '#9ea882', fontSize: '0.78rem' }}>{val}</strong>{' '}
           HP.
         </span>
       );
@@ -91,7 +91,7 @@ function renderDynamicLine(
       return (
         <span key={idx}>
           {targetSelf ? 'Recebe ' : 'Aplica '}
-          <strong style={{ color: meta.color, fontSize: '0.74rem' }}>
+          <strong style={{ color: meta.color, fontSize: '0.77rem' }}>
             {val} {meta.label}
           </strong>
           {targetAll ? ' em todos' : ''}.
