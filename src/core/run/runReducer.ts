@@ -588,7 +588,9 @@ export function runReducer(
       if (
         state.phase !== 'COMBAT' ||
         !state.activeCombat ||
-        state.activeCombat.outcome !== 'ONGOING'
+        state.activeCombat.outcome !== 'ONGOING' ||
+        (action.expectedTurn !== undefined &&
+          action.expectedTurn !== state.activeCombat.turn)
       ) {
         return state;
       }

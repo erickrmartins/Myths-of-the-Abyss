@@ -12,10 +12,12 @@ import {
 } from '../../src/core/combat/resolveCardValue';
 import { createEmptyStatuses } from '../../src/core/combat/statusEffects';
 import { createRng } from '../../src/core/rng/seededRng';
+import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
 import type { CharacterState, EnemyDefinition } from '../../src/core/types';
 import {
   CARDS,
   ENEMIES,
+  GAME_CATALOGS,
   RELIC_EFFECTS,
   RELIC_VISUALS,
 } from '../../src/data';
@@ -513,5 +515,38 @@ describe('combatEngine & card scaling', () => {
     expect(ctx2.combat.enemies[1].hp).toBe(25); // Burn ticked at end of Turn 1 and slow ally attacked once
     expect(ctx2.character.hp).toBe(15);
     expect(ctx2.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+  });
+
+  it('ignores stale END_PLAYER_TURN expectedTurn dispatches to prevent double-tap turn skips (#41)', () => {
+    const start = createInitialRunState(GAME_CATALOGS, 'shadow', 77);
+    const started = runReducer(
+      start,
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    const firstNode = started.currentMapNodes.find((n) => n.unlocked)!;
+    const combatState = runReducer(
+      started,
+      { type: 'SELECT_MAP_NODE', nodeId: firstNode.id },
+      GAME_CATALOGS
+    );
+    expect(combatState.phase).toBe('COMBAT');
+    const turn1 = combatState.activeCombat!.turn;
+
+    const afterTurn1 = runReducer(
+      combatState,
+      { type: 'END_PLAYER_TURN', expectedTurn: turn1 },
+      GAME_CATALOGS
+    );
+    if (afterTurn1.phase === 'COMBAT' && afterTurn1.activeCombat?.outcome === 'ONGOING') {
+      expect(afterTurn1.activeCombat.turn).toBe(turn1 + 1);
+      // Stale duplicate click carrying expectedTurn: turn1 is cleanly ignored
+      const staleClick = runReducer(
+        afterTurn1,
+        { type: 'END_PLAYER_TURN', expectedTurn: turn1 },
+        GAME_CATALOGS
+      );
+      expect(staleClick).toBe(afterTurn1);
+    }
   });
 });

@@ -1,5 +1,4 @@
-import type { RngState } from '../rng/seededRng';
-import { shuffle } from '../rng/seededRng';
+import { shuffle, type RngState } from '../rng/seededRng';
 import type {
   CardEffect,
   ChallengePactId,
@@ -11,6 +10,7 @@ import type {
   RelicEffectDefinition,
   TurnOrder,
 } from '../types';
+import { drawCards, MAX_HAND_SIZE } from './deckDraw';
 import {
   applyDamageToEnemyWithBlock,
   applyRelicHooks,
@@ -28,7 +28,7 @@ import {
 
 export const BASE_MAX_ENERGY = 3;
 export const BASE_DRAW_COUNT = 5;
-export const MAX_HAND_SIZE = 10;
+export { drawCards, MAX_HAND_SIZE };
 
 export interface CombatContext {
   character: CharacterState;
@@ -76,58 +76,6 @@ export function determineTurnOrder(
   }
   const highestEnemyAgility = Math.max(...livingEnemies.map((e) => e.agility));
   return playerAgility >= highestEnemyAgility ? 'PLAYER_FIRST' : 'ENEMY_FIRST';
-}
-
-/**
- * Draws up to `count` cards deterministically, reshuffling discardPile into drawPile when empty.
- * Excess cards beyond MAX_HAND_SIZE (10) move directly to discardPile.
- */
-export function drawCards(
-  combat: CombatState,
-  count: number,
-  rng: RngState
-): { combat: CombatState; rng: RngState } {
-  let drawPile = [...combat.drawPile];
-  let hand = [...combat.hand];
-  let discardPile = [...combat.discardPile];
-  let currentRng = rng;
-  const extraLogs: string[] = [];
-
-  for (let i = 0; i < count; i++) {
-    if (drawPile.length === 0) {
-      if (discardPile.length === 0) {
-        break;
-      }
-      const reshuffled = shuffle(discardPile, currentRng);
-      drawPile = reshuffled.items;
-      discardPile = [];
-      currentRng = reshuffled.nextRng;
-      extraLogs.push('Descarte reembaralhado na pilha de compra.');
-    }
-
-    const nextCard = drawPile.shift();
-    if (!nextCard) {
-      break;
-    }
-
-    if (hand.length >= MAX_HAND_SIZE) {
-      discardPile.push(nextCard);
-      extraLogs.push(`Mão cheia (10): ${nextCard.definition.name} foi descartada.`);
-    } else {
-      hand.push(nextCard);
-    }
-  }
-
-  return {
-    combat: {
-      ...combat,
-      drawPile,
-      hand,
-      discardPile,
-      log: extraLogs.length > 0 ? [...combat.log, ...extraLogs] : combat.log,
-    },
-    rng: currentRng,
-  };
 }
 
 function applyDamageToPlayer(
