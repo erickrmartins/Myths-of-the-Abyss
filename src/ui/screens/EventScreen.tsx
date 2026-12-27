@@ -115,7 +115,8 @@ export function EventScreen() {
                     choice.requiresGold !== undefined &&
                     state.character.gold < choice.requiresGold;
                   const missingCard =
-                    choice.requiresDeckCard && state.character.deck.length === 0;
+                    (choice.requiresDeckCard || choice.outcome.removeCard) &&
+                    state.character.deck.length <= 1;
                   const disabled = Boolean(missingGold || missingCard);
                   const projected = previewEventOutcomeHpAndStats(
                     state.character,
@@ -163,6 +164,11 @@ export function EventScreen() {
                       </span>
                       <div style={{ fontSize: '0.8rem', color: '#9ea4a7', marginTop: 2 }}>
                         {choice.description}
+                        {missingCard && (
+                          <span style={{ display: 'block', color: '#cf746d', marginTop: 2 }}>
+                            Mínimo de 1 carta no baralho (requer ao menos 2 cartas).
+                          </span>
+                        )}
                         {isLethal && (
                           <span style={{ display: 'block', color: '#e06c60', fontWeight: 700, marginTop: 2 }}>
                             ⚠ Risco fatal: seu HP chegará a 0!

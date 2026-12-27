@@ -114,12 +114,13 @@ export function resolveEventChoice(
   ) {
     return null;
   }
-  if (choice.requiresDeckCard && character.deck.length === 0) {
+  if (choice.requiresDeckCard && character.deck.length <= 1) {
     return null;
   }
   if (
     choice.outcome.removeCard &&
-    (discardDeckIndex === undefined ||
+    (character.deck.length <= 1 ||
+      discardDeckIndex === undefined ||
       discardDeckIndex < 0 ||
       discardDeckIndex >= character.deck.length)
   ) {

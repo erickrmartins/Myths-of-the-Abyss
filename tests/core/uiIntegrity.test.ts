@@ -292,4 +292,14 @@ describe('UI z-index layering invariants (#64)', () => {
     const divineSrc = readSrc('src/ui/screens/DivineChoiceScreen.tsx');
     expect(divineSrc).toContain('divine-stat-preview');
   });
+
+  it('disables deck card removal/sacrifice controls when only 1 card remains (#53)', () => {
+    const shopSrc = readSrc('src/ui/screens/ShopScreen.tsx');
+    expect(shopSrc).toContain('state.character.deck.length <= 1');
+    expect(shopSrc).toContain('Mínimo de 1 carta');
+
+    const eventSrc = readSrc('src/ui/screens/EventScreen.tsx');
+    expect(eventSrc).toContain('(choice.requiresDeckCard || choice.outcome.removeCard)');
+    expect(eventSrc).toContain('state.character.deck.length <= 1');
+  });
 });

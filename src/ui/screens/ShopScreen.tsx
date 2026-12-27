@@ -223,7 +223,7 @@ export function ShopScreen() {
               disabled={
                 shop.cardRemoved ||
                 state.character.gold < shop.cardRemovalPrice ||
-                state.character.deck.length === 0
+                state.character.deck.length <= 1
               }
               onClick={() => {
                 playUiSfx('CLICK');
@@ -282,7 +282,11 @@ export function ShopScreen() {
                   textShadow: '0 1px 3px #000',
                 }}
               >
-                {shop.cardRemoved ? 'Já utilizada' : 'Remover 1 carta'}
+                {shop.cardRemoved
+                  ? 'Já utilizada'
+                  : state.character.deck.length <= 1
+                  ? 'Mínimo de 1 carta'
+                  : 'Remover 1 carta'}
               </span>
             </button>
 

@@ -8,7 +8,7 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`39`)
+### Issues Resolvidas (`40`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
@@ -43,6 +43,7 @@
 - `#56` — Impedido desperdício de carga do Atalho Dimensional (`canSelectMapNode` rejeita `useBypass` em nós já desbloqueados), removido o parâmetro não utilizado `bypassedTargetHex` de `completeMapNode` e restringido o consumo de PRNG em `buildProceduralMythMapNodes` apenas para nós `COMBAT`.
 - `#66` — Adicionados anel `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, HUD responsiva (`<= 920px`), inspeção tátil/teclado de relíquias na HUD, foco acessível em `CardView` e marcadores textuais não dependentes só de cor (`✓` e `(Insuf.)`).
 - `#67` — Eliminada colisão de `<filter id="caGlow">`/`cardMist` via `useId()` em `CardArtwork.tsx`, diferenciados tipos de carta com selo `.kindPill` e sombras próprias em `CardView`, e tornado `RibbonTitle` responsivo com `clamp()` e quebra em mobile em `DiegeticUi`.
+Impedida a remoção ou sacrifício da última carta do baralho (`deck.length <= 1`) em `resolveEventChoice` (`eventEngine.ts`), `removeShopCard` (`shopEngine.ts`), `CHOOSE_PREPARATION_GACHA` (`runReducer.ts`), `EventScreen.tsx` e `ShopScreen.tsx`, evitando soft-lock em combates futuros com 0 cartas.
 Confirmado atendimento integral dos pré-requisitos do Design Gate `#45` (clareza de iniciativa e emboscada Turno 0, prévia de ameaça/dano, avisos de 5 batalhas no mapa/Chefe e guia de atributos na HUD/Dádivas), protegido por invariante consolidada em `tests/core/uiIntegrity.test.ts`.
 Adicionado `playUiSfx('CLICK')` à seleção de hexes e atalho em `MapScreen`, `playCombatSfx('HEAL')`/`playUiSfx('CARD_PURGE')`/`playUiSfx('CLICK')` em `PreparationScreen`, e efeito reativo `syncBgmTrack(resolveBgmTrack(...))` em `AudioDirector` (`src/App.tsx`) cobrindo todos os mitos e chefes.
 Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite de escolta em `SELECT_MAP_NODE` (`runReducer.ts`) e exibido banner diegético discreto (`boss-escort-banner`) no Turno 1 de `CombatScreen`.
@@ -127,7 +128,7 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 | 39 | #31 | `medium` | `approved` | #7 | #70 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: conectar a punição dos 2 Elites no Chefe (< 5 batalhas) à lógica do mito | Resolvida | Entrada narrativa diegética adicionada no log e banner inicial do Chefe quando alcançado com < 5 batalhas (`runReducer.ts`, `CombatScreen.tsx`, `runFlow.test.ts`, `uiIntegrity.test.ts`). |
 | 40 | #33 | `medium` | `approved` | #18, #32, #54 | #34 | 2026-12-24 | [AUDIO] Ações principais fora do combate (mapa, loja, eventos, escolha divina e carrossel) não possuem feedback sonoro | Resolvida | Feedback sonoro conectado em Mapa, Santuário de Preparação e sincronização dinâmica de BGM por fase/mito/chefe no `AudioDirector` (`App.tsx`, `MapScreen.tsx`, `PreparationScreen.tsx`, `audio.test.ts`, `uiIntegrity.test.ts`). |
 | 41 | #45 | `medium` | `changes-required` | #7, #25, #26, #27 | #20, #71 | 2026-12-24 | [VISION] Divergência de escopo entre estética LIMBO minimalista e complexidade de sistemas numéricos ocultos | Resolvida | Design Gate #45 concluído e verificado: todos os pré-requisitos de clareza diegética (`#7`, `#25`, `#26`, `#27`, `#31`, `#46`) estão ativos e protegidos em `tests/core/uiIntegrity.test.ts`. |
-| 42 | #53 | `medium` | `changes-required` | — | #24, #75 | 2026-12-26 | [BUG] Remoção de carta na Loja e Eventos permite zerar o baralho (1 -> 0 cartas), causando soft-lock em combate | Pendente | — |
+| 42 | #53 | `medium` | `changes-required` | — | #24, #75 | 2026-12-26 | [BUG] Remoção de carta na Loja e Eventos permite zerar o baralho (1 -> 0 cartas), causando soft-lock em combate | Resolvida | Piso mínimo de 1 carta no baralho aplicado no motor (`eventEngine`, `shopEngine`, `runReducer`), nas telas (`EventScreen`, `ShopScreen`, já presente em `PreparationScreen`) e coberto em `events.test.ts`, `eventsAndShop.test.ts` e `uiIntegrity.test.ts`. |
 | 43 | #69 | `medium` | `changes-required` | #3, #17, #19, #44, #50, #56 | #40 | 2026-12-26 | [DOCUMENTATION] Documentação técnica (data-models, state-management, persistence, testing-strategy, folder-structure) contradiz src/core/ e storageAdapter | Pendente | — |
 | 44 | #9 | `medium` | `approved` | #65 | — | 2026-12-24 | [EXPERIENCE] StartScreen sobrescreve save ativo sem confirmação e não possui resumo Como Jogar | Pendente | — |
 | 45 | #13 | `medium` | `approved` | #67 | — | 2026-12-24 | [UI/UX] Inconsistências diegéticas (RewardScreen, HudBar, EnemyStageView) e IDs SVG duplicados em CardArtwork | Pendente | — |
@@ -212,3 +213,7 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 - **Causa raiz:** Issue de governança exigindo entrega prévia de clareza diegética (`#7`, `#25`, `#26`, `#27`, `#46`) antes de aceitar novos subsistemas.
 - **Alteração aplicada:** Com `#7`, `#25`, `#26`, `#27`, `#31` e `#46` entregues na interface minimalista sem poluição de RPG tradicional, adicionada verificação consolidada do milestone em `tests/core/uiIntegrity.test.ts`.
 - **Testes:** `npm run typecheck` e `npx vitest run` (12 arquivos / 73 testes) aprovados.
+### #53 — [BUG] Remoção de carta na Loja e Eventos permite zerar o baralho (1 -> 0 cartas), causando soft-lock em combate (`medium`)
+- **Causa raiz:** `resolveEventChoice`, `removeShopCard`, `runReducer` (`CHOOSE_PREPARATION_GACHA`), `EventScreen` e `ShopScreen` verificavam apenas `deck.length === 0` ou não limitavam a remoção quando restava `1` carta no baralho.
+- **Alteração aplicada:** Bloqueio explícito `deck.length <= 1` em `eventEngine.ts`, `shopEngine.ts` e `runReducer.ts`, além de desabilitar e exibir justificativa clara em `EventScreen.tsx` e `ShopScreen.tsx` (em paridade com `PreparationScreen.tsx`).
+- **Testes:** Regressões em `tests/core/events.test.ts`, `tests/core/eventsAndShop.test.ts` e `tests/core/uiIntegrity.test.ts` + `npm run typecheck`, `npx vitest run` e `npm run build` aprovados.
