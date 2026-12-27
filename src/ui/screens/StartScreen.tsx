@@ -1,8 +1,30 @@
 import { useEffect, useState } from 'react';
-import type { ChallengePactId } from '../../core/types';
+import type { ChallengePactId, RunPhase } from '../../core/types';
 import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
 import { clearRevealedMyths } from './MapScreen';
+
+export type ContinueStrategy = 'RESUME_MEMORY' | 'LOAD_SAVED' | 'NONE';
+
+/**
+ * Resolves continuation target prioritizing an active paused in-memory run (e.g., mid-combat)
+ * over the disk checkpoint so active combat state is never discarded (#50).
+ */
+export function resolveContinueStrategy(
+  pausedToStart: boolean,
+  currentPhase: RunPhase,
+  hasSavedRun: boolean
+): ContinueStrategy {
+  const hasInMemoryRun =
+    pausedToStart &&
+    currentPhase !== 'START' &&
+    currentPhase !== 'VICTORY' &&
+    currentPhase !== 'DEFEAT';
+  if (hasInMemoryRun) {
+    return 'RESUME_MEMORY';
+  }
+  return hasSavedRun ? 'LOAD_SAVED' : 'NONE';
+}
 
 /**
  * Full-bleed Slay-the-Spire Main Menu (`>= 90%` parity):
@@ -14,12 +36,31 @@ import { clearRevealedMyths } from './MapScreen';
 const TITLE_SCREEN_IMAGE = './assets/ui/title_screen.jpg';
 
 export function StartScreen() {
-  const { catalogs, dispatch, savedRun, runHistory, resumeFromMenu } = useGame();
+  const {
+    state,
+    catalogs,
+    dispatch,
+    savedRun,
+    runHistory,
+    pausedToStart,
+    resumeFromMenu,
+  } = useGame();
   const [seedInput, setSeedInput] = useState('');
   const [showSeed, setShowSeed] = useState(false);
   const [showChronicle, setShowChronicle] = useState(false);
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
+
+  const continueStrategy = resolveContinueStrategy(
+    pausedToStart,
+    state.phase,
+    Boolean(savedRun)
+  );
+  const canContinue = continueStrategy !== 'NONE';
+  const continueMythIndex =
+    continueStrategy === 'RESUME_MEMORY'
+      ? state.currentMythIndex
+      : (savedRun?.currentMythIndex ?? 0);
 
   useEffect(() => {
     if (!showChronicle) return;
@@ -50,11 +91,13 @@ export function StartScreen() {
   };
 
   const handleContinue = () => {
-    if (savedRun) {
-      dispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRun });
+    if (continueStrategy === 'RESUME_MEMORY') {
+      resumeFromMenu();
       return;
     }
-    resumeFromMenu();
+    if (savedRun) {
+      dispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRun });
+    }
   };
 
   const menuItemStyle: React.CSSProperties = {
@@ -130,7 +173,7 @@ export function StartScreen() {
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}
           aria-label="Menu Principal"
         >
-          {savedRun && (
+          {canContinue && (
             <button
               type="button"
               onClick={handleContinue}
@@ -141,7 +184,7 @@ export function StartScreen() {
                 color: '#edf0f1',
               }}
             >
-              Continuar Jornada (Mito {savedRun.currentMythIndex + 1})
+              Continuar Jornada (Mito {continueMythIndex + 1})
             </button>
           )}
 
@@ -224,10 +267,10 @@ export function StartScreen() {
             data-testid="new-run-btn"
             style={{
               ...menuItemStyle,
-              background: !savedRun
+              background: !canContinue
                 ? 'linear-gradient(90deg, rgba(207, 212, 214, 0.18) 0%, transparent 95%)'
                 : 'transparent',
-              color: !savedRun ? '#edf0f1' : '#b2b8ba',
+              color: !canContinue ? '#edf0f1' : '#b2b8ba',
             }}
           >
             Nova Jornada

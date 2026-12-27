@@ -7,6 +7,7 @@ import {
   SAVE_STORAGE_KEY,
   syncRunPersistence,
 } from '../../src/ui/hooks/storageAdapter';
+import { resolveContinueStrategy } from '../../src/ui/screens/StartScreen';
 
 function installMemoryStorageMock() {
   const store = new Map<string, string>();
@@ -54,5 +55,13 @@ describe('storageAdapter persistence (#3)', () => {
     expect(store.has(SAVE_STORAGE_KEY)).toBe(true);
     clearSavedRun();
     expect(store.has(SAVE_STORAGE_KEY)).toBe(false);
+  });
+
+  it('prioritizes in-memory paused combat session over saved disk checkpoint (#50)', () => {
+    expect(resolveContinueStrategy(true, 'COMBAT', true)).toBe('RESUME_MEMORY');
+    expect(resolveContinueStrategy(true, 'COMBAT', false)).toBe('RESUME_MEMORY');
+    expect(resolveContinueStrategy(false, 'START', true)).toBe('LOAD_SAVED');
+    expect(resolveContinueStrategy(true, 'VICTORY', true)).toBe('LOAD_SAVED');
+    expect(resolveContinueStrategy(false, 'START', false)).toBe('NONE');
   });
 });
