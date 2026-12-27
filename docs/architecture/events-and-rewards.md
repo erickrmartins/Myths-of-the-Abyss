@@ -30,7 +30,7 @@ Ao derrotar um **Elite**, o jogador recebe uma **Relíquia passiva única** (al�
 ## 3. Nó de Preparação (Hexágono 9 — Decidido)
 Sempre presente imediatamente antes do Chefe (9º hexágono de cada mito), oferecendo uma escolha binária mutuamente exclusiva:
 1. **Cura:** Recupera **`25%` do HP Máximo** (arredondado para mais com `Math.ceil`).
-2. **Descarte + Gacha:** Só fica disponível se o jogador possuir **ao menos 1 carta no deck** (com deck vazio, apenas **Cura** pode ser selecionada). Remove **1 carta permanentemente da *run*** e aciona o **Gacha de 1 carta** — sorteia 1 carta para o deck com **`10%` de chance de não vir nada**, exibindo um **banner de feedback** com o resultado que só avança para o mapa após ser fechado pelo jogador.
+2. **Altar de Transmutação (Sacrifício + Carta Garantida):** Só fica disponível se o jogador possuir **ao menos 2 cartas no deck** (`deck.length > 1`, preservando piso mínimo de 1 carta). Sacrifica **1 carta permanentemente da *run*** e transmuta-a em **1 carta garantida do pool do mito atual** (`PREPARATION_GACHA_NOTHING_CHANCE = 0`, preferindo carta distinta quando o pool tem 2+ opções), exibindo um **banner de feedback** com o resultado antes de retornar ao mapa.
 
 ---
 

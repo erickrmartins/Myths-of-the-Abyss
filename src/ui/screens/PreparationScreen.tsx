@@ -24,7 +24,7 @@ export function PreparationScreen() {
   }
 
   const healAmount = Math.ceil(state.character.maxHp * 0.25);
-  const deckEmpty = state.character.deck.length === 0;
+  const deckTooSmall = state.character.deck.length <= 1;
 
   if (prep.gachaFeedback?.resolved) {
     const won = prep.gachaFeedback.wonCard;
@@ -189,7 +189,7 @@ export function PreparationScreen() {
           {/* Binary Option 2: Gacha Altar */}
           <button
             type="button"
-            disabled={deckEmpty}
+            disabled={deckTooSmall}
             onMouseEnter={() => setHoveredOption('GACHA')}
             onFocus={() => setHoveredOption('GACHA')}
             onClick={() => setChoosingGachaCard(true)}
@@ -212,10 +212,10 @@ export function PreparationScreen() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: deckEmpty ? 0.5 : 1,
-                transform: hoveredOption === 'GACHA' && !deckEmpty ? 'scale(1.06)' : undefined,
+                opacity: deckTooSmall ? 0.5 : 1,
+                transform: hoveredOption === 'GACHA' && !deckTooSmall ? 'scale(1.06)' : undefined,
                 filter:
-                  hoveredOption === 'GACHA' && !deckEmpty
+                  hoveredOption === 'GACHA' && !deckTooSmall
                     ? 'drop-shadow(0 0 12px rgba(207, 212, 214, 0.48)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
                     : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
                 transition: 'transform 140ms ease, filter 140ms ease',
@@ -231,12 +231,12 @@ export function PreparationScreen() {
             <span
               style={{
                 fontWeight: 700,
-                color: deckEmpty ? 'var(--muted-moss)' : '#cfd4d6',
+                color: deckTooSmall ? 'var(--muted-moss)' : '#cfd4d6',
                 fontSize: '0.96rem',
                 textShadow: '0 2px 4px #000',
               }}
             >
-              {deckEmpty ? 'Sem Cartas' : 'Altar Gacha'}
+              {deckTooSmall ? 'Mínimo 1 Carta' : 'Altar de Transmutação'}
             </span>
           </button>
         </div>
@@ -253,7 +253,9 @@ export function PreparationScreen() {
         >
           {hoveredOption === 'HEAL'
             ? `Recupera 25% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
-            : 'Descarte 1 carta permanente para invocar 1 carta aleatória do mito (10% chance de nada).'}
+            : deckTooSmall
+            ? 'Altar indisponível com apenas 1 carta no baralho (mínimo exigido).'
+            : 'Sacrifique 1 carta permanente para transmutá-la em 1 carta garantida deste mito.'}
         </p>
       </section>
 
@@ -295,7 +297,7 @@ export function PreparationScreen() {
       </section>
 
       {/* 5-Column Modal for Choosing Card to Discard into Gacha */}
-      {choosingGachaCard && (
+      {choosingGachaCard && !deckTooSmall && (
         <ModalDialog
           onClose={() => setChoosingGachaCard(false)}
           topOffset={44}
