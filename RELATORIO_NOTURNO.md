@@ -8,7 +8,7 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`8`)
+### Issues Resolvidas (`9`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
@@ -17,6 +17,7 @@
 - `#2` — Adicionado `exhaust: true` e descrição `Exaure.` em `orochi_river_drag`, `volsung_odin_counsel` e `typhon_ash_surge`, além de invariante em `dataIntegrity.test.ts`.
 - `#5` — Mantida a fórmula `maxHp = constitution * 10`, calibrados picos de abertura dos Mitos 2–3 (`polifemo`, `cila`, `fenrir`, `cao_ortro`, `equidna`, `tifon`) e adicionada guarda reflexa transitória (`playerBlock += constitution`, com clamp pós-emboscada) em `ENEMY_FIRST` no Turno 0.
 - `#6` — Estratificados combates procedurais por andar (`1–4` solo, `5–6` misto, `7–8` duplos), priorizado `SHOP` para `floor >= 4` com relocação garantida do bucket para nunca descartar `ELITE`/`SHOP`/`EVENT`; `PREPARATION` intermediária omitida conforme validação/SSOT (preserva folga `>= 5` batalhas).
+- `#15` — Removido o decremento de `WEAK` no início do turno em `tickTurnStatuses`, alinhando código ao SSOT (`combat-system.md:60`) para não anular debuffs de 1 pilha.
 
 ### Issues Travadas ou Puladas (`0`)
 - Nenhuma ainda.
@@ -63,7 +64,7 @@
 | 6 | #2 | `critical` | `approved` | #51 | — | 2026-12-24 | [BALANCE] Cartas de custo 0 sem exhaust (volsung_odin_counsel, typhon_ash_surge) e compra irrestrita (orochi_river_drag) permitem loop infinito no Turno 1 | Resolvida | `cards.ts` + `dataIntegrity.test.ts` (`npx tsc --noEmit`, `36/36` testes) |
 | 7 | #5 | `high` | `changes-required` | #59 | #71, #72 | 2026-12-24 | [BALANCE] Dano explosivo e ENEMY_FIRST nos Mitos 2–3 superam HP base (constitution * 10) | Resolvida | `enemies.ts` + `combatEngine.ts` + `combat.test.ts` (`npx tsc --noEmit`, `37/37` testes) |
 | 8 | #6 | `high` | `changes-required` | #59 | #24, #30, #37, #44, #56, #60, #70, #72 | 2026-12-24 | [LEVEL DESIGN] Geração procedural achata ritmo de combate, pode descartar nós do bucket e omite PREPARATION intermediária | Resolvida | `mapEngine.ts` + `map.test.ts` (`npx tsc --noEmit`, `37/37` testes; `PREPARATION` mantida no Hex 9 por SSOT) |
-| 9 | #15 | `high` | `approved` | — | #14, #71 | 2026-12-24 | [GAMEPLAY CODE] WEAK decai no início do turno do afetado, anulando debuffs de 1 pilha | Pendente | — |
+| 9 | #15 | `high` | `approved` | — | #14, #71 | 2026-12-24 | [GAMEPLAY CODE] WEAK decai no início do turno do afetado, anulando debuffs de 1 pilha | Resolvida | `statusEffects.ts` + `combat.test.ts` (`npx tsc --noEmit`, `38/38` testes) |
 | 10 | #14 | `high` | `approved` | #15 | #61 | 2026-12-24 | [GAMEPLAY CODE] Mutações de ON_DAMAGE_TAKEN (Espinhos da Sombra) são sobrescritas em runEnemyPhase | Pendente | — |
 | 11 | #64 | `high` | `approved` | — | #49, #65 | 2026-12-26 | [UI/UX] Colisão de z-index no expurgo de ShopScreen (zIndex 70) oculta Pause, Baralho e Mapa atrás do modal enquanto HudBar segue ativa | Pendente | — |
 | 12 | #4 | `high` | `approved` | — | #24 | 2026-12-24 | [BALANCE] Cartas de HEAL sem exhaust (orochi_kushinada_ward, volsung_sigmund_toast, typhon_phoenix_ember) permitem cura infinita | Pendente | — |
@@ -133,3 +134,4 @@
 - **#2 (`critical`) — Resolvida:** Confirmado que `orochi_river_drag`, `volsung_odin_counsel` e `typhon_ash_surge` podiam gerar energia/compra infinita a custo 0. Adicionado `exhaust: true` + `Exaure.` em `src/data/cards.ts` e asserção de integridade em `tests/core/dataIntegrity.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `36/36` testes).
 - **#5 (`high`) — Resolvida:** Confirmados picos de até `24–27` de dano e `AGI 5` na abertura dos Mitos 2–3 frente ao HP base (`20–30`). Preservada `maxHp = constitution * 10`, ajustados os ataques/agilidade de abertura em `src/data/enemies.ts` (`polifemo`, `cila`, `fenrir`, `cao_ortro`, `equidna`, `tifon`) e adicionada guarda reflexa `constitution` restrita à emboscada do Turno 0 em `src/core/combat/combatEngine.ts`, com teste em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `37/37` testes).
 - **#6 (`high`) — Resolvida:** Confirmado que `buildProceduralMythMapNodes` sorteava encontros duplos nos andares iniciais `1–4` e podia descartar nós do bucket em layouts densos. Aplicada estratificação por andar (`soloTemplates` até andar `4`, `doubleTemplates` em `7–8`) e realocação garantida de bucket sem descartar `ELITE`/`SHOP`/`EVENT` (mantendo `PREPARATION` apenas no Hex 9 conforme relatório de validação para preservar `>= 5` batalhas). Verificado em `200 seeds × 6 mitos` com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `37/37` testes).
+- **#15 (`high`) — Resolvida:** Confirmado em `src/core/combat/statusEffects.ts` que `tickTurnStatuses` decrementava `WEAK` em `1` antes do ataque, anulando qualquer aplicação de 1 pilha apesar de `combat-system.md:60` especificar duração pelo combate inteiro. Removido o decremento e adicionado teste em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `38/38` testes).

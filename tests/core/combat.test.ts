@@ -498,4 +498,32 @@ describe('combatEngine & card scaling', () => {
     });
     expect(ctxPelePassive.combat.playerBlock).toBe(6); // Clamped to Pele Petrificada value (6 on main before #61)
   });
+
+  it('preserves 1-stack WEAK across turn boundaries without start-of-turn decay (#15)', () => {
+    const player = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+    });
+    const enemy = makeDummy({ id: 'weak-target', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+
+    let ctx = initCombat(player, [enemy], createRng(15), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        enemies: ctx.combat.enemies.map((e) => ({
+          ...e,
+          statuses: { ...e.statuses, WEAK: 1 },
+        })),
+      },
+    };
+
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    expect(ctx.character.hp).toBe(27); // 4 - 1 WEAK = 3 damage (1-stack WEAK not nullified!)
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(1);
+  });
 });
