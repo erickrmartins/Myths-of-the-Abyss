@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { previewEventOutcomeHpAndStats } from '../../core/events/eventEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
@@ -115,10 +116,12 @@ export function EventScreen() {
                   const missingCard =
                     choice.requiresDeckCard && state.character.deck.length === 0;
                   const disabled = Boolean(missingGold || missingCard);
-                  const isLethal =
-                    choice.outcome.hpDelta !== undefined &&
-                    choice.outcome.hpDelta < 0 &&
-                    state.character.hp + choice.outcome.hpDelta <= 0;
+                  const projected = previewEventOutcomeHpAndStats(
+                    state.character,
+                    choice.outcome,
+                    catalogs.modifiers
+                  );
+                  const isLethal = state.character.hp > 0 && projected.hp <= 0;
 
                   return (
                     <button

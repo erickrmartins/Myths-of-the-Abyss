@@ -182,12 +182,15 @@ export const EVENTS: Record<string, EventDefinition> = {
       },
       {
         id: 'choice_defy_spawn',
-        label: 'Enfrentar a escolta da maré (Combate imediato)',
+        label: 'Enfrentar a escolta da maré (+20 Ouro, +4 HP máx., Combate)',
         description:
-          'Enfrenta um Vargr de Járnviðr agora para saquear recompensas de combate.',
+          'Saqueia +20 Ouro, ganha +4 HP máx. e enfrenta um Vargr de Járnviðr por recompensas de combate.',
         outcome: {
           id: 'out_defy_spawn',
-          description: 'Um lobo de ferro salta das ondas negras!',
+          description:
+            'Você recolhe despojos rúnicos antes que um lobo de ferro salte das ondas negras!',
+          goldDelta: 20,
+          maxHpDelta: 4,
           triggerCombatEnemyIds: ['vargr_jarnvidr'],
         },
       },
@@ -215,7 +218,8 @@ export const EVENTS: Record<string, EventDefinition> = {
       {
         id: 'choice_seal_gate',
         label: 'Selar os oito portões (+1 Constituição, -2 HP)',
-        description: 'Ganha +1 Constituição permanente ao custo de 2 HP.',
+        description:
+          'Ganha +1 Constituição permanente (+10 HP máx. e +8 HP líquidos após o custo).',
         outcome: {
           id: 'out_seal_gate',
           description: 'A madeira antiga reforça sua silhueta escura.',
@@ -225,12 +229,16 @@ export const EVENTS: Record<string, EventDefinition> = {
       },
       {
         id: 'choice_purify_comb',
-        label: 'Purificar com o pente de Kushinadahime (+5 HP)',
-        description: 'Recupera 5 HP antes de avançar pelo vale.',
+        label: 'Purificar com o pente de Kushinadahime (Remover 1 carta, +6 HP)',
+        description:
+          'Remove permanentemente 1 carta do baralho e recupera 6 HP.',
+        requiresDeckCard: true,
         outcome: {
           id: 'out_purify_comb',
-          description: 'A névoa fria se dissipa por um breve instante.',
-          hpDelta: 5,
+          description:
+            'A névoa fria dissolve uma mácula antiga e restaura sua forma.',
+          removeCard: true,
+          hpDelta: 6,
         },
       },
     ],
@@ -289,13 +297,16 @@ export const EVENTS: Record<string, EventDefinition> = {
     choices: [
       {
         id: 'choice_claim_sinews',
-        label: 'Absorver a centelha oculta (+1 Agilidade, +Raio do Etna)',
-        description: 'Concede +1 Agilidade permanente e a carta Raio do Etna.',
+        label: 'Absorver a centelha oculta (+1 Agilidade, +Raio do Etna, -6 HP)',
+        description:
+          'Concede +1 Agilidade permanente e a carta Raio do Etna, sofrendo 6 de dano térmico.',
         outcome: {
           id: 'out_claim_sinews',
-          description: 'Sua forma sombria estala com velocidade renovada.',
+          description:
+            'Sua forma sombria estala com velocidade renovada enquanto as brasas queimam.',
           applyModifierId: 'mod_tendoes_zeus',
           addCardId: 'typhon_etna_bolt',
+          hpDelta: -6,
         },
       },
       {
@@ -310,11 +321,14 @@ export const EVENTS: Record<string, EventDefinition> = {
       },
       {
         id: 'choice_challenge_spawn',
-        label: 'Desafiar um Cão de Ortro (Combate imediato)',
-        description: 'Enfrenta um Cão de Ortro agora por recompensas de combate.',
+        label: 'Desafiar um Cão de Ortro (+1 Relíquia, Combate imediato)',
+        description:
+          'Apodera-se de 1 relíquia e enfrenta um Cão de Ortro por recompensas de combate.',
         outcome: {
           id: 'out_challenge_spawn',
-          description: 'Duas cabeças ferozes emergem da fumaça!',
+          description:
+            'Você arranca um artefato da fenda antes que duas cabeças ferozes emerjam da fumaça!',
+          addRelic: true,
           triggerCombatEnemyIds: ['cao_ortro'],
         },
       },
