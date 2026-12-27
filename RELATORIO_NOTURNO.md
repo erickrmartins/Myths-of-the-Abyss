@@ -1,7 +1,7 @@
 # RELATÓRIO NOTURNO — Myths of the Abyss
 
-**Branch de correções (Fase 1):** `fix/issues-noturnas` (criada a partir de `main` @ `2d6abab`)  
-**Branch do simulador (Fase 2):** `simulador/combate` (a criar a partir de `fix/issues-noturnas` após o PR da Fase 1)  
+**Branch de correções (Fase 1):** `fix/issues-noturnas` (criada a partir de `main` @ `2d6abab`) — **PR #92:** https://github.com/erickrmartins/Myths-of-the-Abyss/pull/92  
+**Branch do simulador (Fase 2):** `simulador/combate` (a criar a partir de `fix/issues-noturnas`)  
 **Última atualização:** 2026-12-27 (Fase 1 concluída: `56` resolvidas, `8` puladas por decisão de design/validação, `0` pendentes)
 
 ---
