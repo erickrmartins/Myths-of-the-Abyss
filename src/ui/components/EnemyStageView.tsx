@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { resolveEnemyAttackDamage } from '../../core/combat/resolveCardValue';
+import {
+  resolveEnemyAttackDamage,
+  type CardDamagePreview,
+} from '../../core/combat/resolveCardValue';
 import type { CombatEnemyState } from '../../core/types';
 import { EntityHealthBar } from './EntityHealthBar';
 import {
@@ -38,6 +41,7 @@ interface EnemyStageViewProps {
   hurt?: boolean;
   lunging?: boolean;
   popups?: FloatingPopup[];
+  damagePreview?: CardDamagePreview | null;
   onSelect: () => void;
 }
 
@@ -54,6 +58,7 @@ export function EnemyStageView({
   hurt = false,
   lunging = false,
   popups,
+  damagePreview,
   onSelect,
 }: EnemyStageViewProps) {
   const [inspectIntent, setInspectIntent] = useState(false);
@@ -182,6 +187,29 @@ export function EnemyStageView({
             >
               {intentTooltip}
             </div>
+          )}
+
+          {damagePreview && damagePreview.totalRawDamage > 0 && (
+            <span
+              data-testid={`enemy-damage-preview-${enemy.instanceId}`}
+              style={{
+                padding: '1px 7px',
+                borderRadius: 3,
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                background: 'rgba(10, 12, 15, 0.9)',
+                border:
+                  damagePreview.totalHpDamage >= enemy.hp
+                    ? '1px solid #cf746d'
+                    : '1px solid rgba(207, 212, 214, 0.32)',
+                color: damagePreview.totalHpDamage >= enemy.hp ? '#f2958b' : '#e4e7e8',
+                textShadow: '0 1px 2px #000',
+              }}
+            >
+              → -{damagePreview.totalHpDamage} HP
+              {damagePreview.totalBlocked > 0 ? ` (${damagePreview.totalBlocked} bloq.)` : ''}
+              {damagePreview.totalHpDamage >= enemy.hp ? ' • Letal' : ''}
+            </span>
           )}
         </div>
       )}

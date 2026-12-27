@@ -124,4 +124,18 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(combatCss).toContain('@media (max-height: 700px)');
     expect(combatCss).toContain('@media (prefers-reduced-motion: reduce)');
   });
+
+  it('wires post-block damage previews, incoming enemy threat counter, and lethal DoT markers (#21)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('previewCardDamageOnEnemy');
+    expect(combatSrc).toContain('computeTotalEnemyThreat');
+    expect(combatSrc).toContain('incoming-threat-preview');
+
+    const enemyStageSrc = readSrc('src/ui/components/EnemyStageView.tsx');
+    expect(enemyStageSrc).toContain('enemy-damage-preview-');
+
+    const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
+    expect(barSrc).toContain('dot-lethal');
+    expect(barSrc).toContain('Letal DoT');
+  });
 });

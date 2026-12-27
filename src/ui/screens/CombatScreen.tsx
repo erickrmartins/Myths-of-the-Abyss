@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  computeTotalEnemyThreat,
+  previewCardDamageOnEnemy,
+} from '../../core/combat/resolveCardValue';
 import { playCombatSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
@@ -25,6 +29,7 @@ export function CombatScreen() {
   const [selectedEnemyId, setSelectedEnemyId] = useState<string | undefined>(
     firstLiving
   );
+  const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const handFanRef = useRef<HTMLDivElement>(null);
   const [handZoneWidth, setHandZoneWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 360) : 920
@@ -95,6 +100,7 @@ export function CombatScreen() {
       prevSnapshotRef.current = null;
       ambushShownKeyRef.current = null;
       setLungingEnemyIds({});
+      setPreviewCardId(null);
       return;
     }
     const stillAlive = combat.enemies.some(
@@ -339,6 +345,14 @@ export function CombatScreen() {
   const fanOverlap =
     handCount > 1 ? Math.max(-112, Math.min(baseFanGap, fitOverlap)) : baseFanGap;
 
+  const previewCard = combat.hand.find(
+    (c) => c.instanceId === previewCardId && c.definition.cost <= combat.energy
+  )?.definition;
+  const { totalThreat, netHpLoss } = computeTotalEnemyThreat(
+    combat.enemies,
+    combat.playerBlock
+  );
+
   const showTargetArcForElement = (cardEl: HTMLElement) => {
     if (!selectedEnemyId) {
       return;
@@ -561,21 +575,67 @@ export function CombatScreen() {
             width={196}
             testId="player-stage-hp"
           />
+
+          {totalThreat > 0 && !isDefeated && (
+            <div
+              data-testid="incoming-threat-preview"
+              style={{
+                padding: '2px 8px',
+                borderRadius: 3,
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                background: 'rgba(10, 12, 15, 0.88)',
+                border:
+                  netHpLoss >= state.character.hp
+                    ? '1px solid #cf746d'
+                    : netHpLoss > 0
+                    ? '1px solid rgba(163, 73, 66, 0.5)'
+                    : '1px solid rgba(118, 145, 148, 0.45)',
+                color:
+                  netHpLoss >= state.character.hp
+                    ? '#f2958b'
+                    : netHpLoss > 0
+                    ? '#d99891'
+                    : '#9ab4b8',
+              }}
+              title={`Soma dos ataques inimigos neste turno (${totalThreat}) após seu Bloqueio (${combat.playerBlock}).`}
+            >
+              Ameaça: {totalThreat}
+              {combat.playerBlock > 0
+                ? netHpLoss > 0
+                  ? ` (→ -${netHpLoss} HP)`
+                  : ' (Bloqueado)'
+                : ''}
+              {netHpLoss >= state.character.hp ? ' • Letal' : ''}
+            </div>
+          )}
         </div>
 
         <div className={styles.enemiesRow}>
-          {combat.enemies.map((enemy) => (
-            <EnemyStageView
-              key={enemy.instanceId}
-              enemy={enemy}
-              selected={enemy.instanceId === selectedEnemyId}
-              showTargetHint={livingEnemiesCount > 1}
-              hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
-              lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
-              popups={enemyPopups[enemy.instanceId]}
-              onSelect={() => setSelectedEnemyId(enemy.instanceId)}
-            />
-          ))}
+          {combat.enemies.map((enemy) => {
+            const dmgPreview = previewCard
+              ? previewCardDamageOnEnemy(
+                  previewCard,
+                  enemy,
+                  enemy.instanceId === selectedEnemyId,
+                  state.character.stats,
+                  combat.playerStatuses
+                )
+              : null;
+            return (
+              <EnemyStageView
+                key={enemy.instanceId}
+                enemy={enemy}
+                selected={enemy.instanceId === selectedEnemyId}
+                showTargetHint={livingEnemiesCount > 1}
+                hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
+                lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
+                popups={enemyPopups[enemy.instanceId]}
+                damagePreview={dmgPreview}
+                onSelect={() => setSelectedEnemyId(enemy.instanceId)}
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -657,18 +717,35 @@ export function CombatScreen() {
                         } as React.CSSProperties
                       }
                       onMouseEnter={(e) => {
+                        if (canPlay) {
+                          setPreviewCardId(cardInstance.instanceId);
+                        }
                         if (canPlay && targetsEnemy) {
                           showTargetArcForElement(e.currentTarget);
                         }
                       }}
-                      onMouseLeave={() => setTargetArc(null)}
+                      onMouseLeave={() => {
+                        setPreviewCardId((curr) =>
+                          curr === cardInstance.instanceId ? null : curr
+                        );
+                        setTargetArc(null);
+                      }}
                       onFocus={(e) => {
+                        if (canPlay) {
+                          setPreviewCardId(cardInstance.instanceId);
+                        }
                         if (canPlay && targetsEnemy) {
                           showTargetArcForElement(e.currentTarget);
                         }
                       }}
-                      onBlur={() => setTargetArc(null)}
+                      onBlur={() => {
+                        setPreviewCardId((curr) =>
+                          curr === cardInstance.instanceId ? null : curr
+                        );
+                        setTargetArc(null);
+                      }}
                       onClick={() => {
+                        setPreviewCardId(null);
                         setTargetArc(null);
                         if (cardInstance.definition.type === 'ATTACK') {
                           setPlayerLunge(true);

@@ -7,6 +7,8 @@ import {
   playCard,
 } from '../../src/core/combat/combatEngine';
 import {
+  computeTotalEnemyThreat,
+  previewCardDamageOnEnemy,
   resolveCardAttackDamage,
   resolveCardBaseValue,
 } from '../../src/core/combat/resolveCardValue';
@@ -619,5 +621,88 @@ describe('combatEngine & card scaling', () => {
     ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
     expect(ctxMulti.character.hp).toBe(13);
     expect(ctxMulti.combat.playerStatuses.BURN).toBe(4);
+  });
+
+  it('previews post-block multi-hit / AoE card damage and total enemy threat accurately (#21)', () => {
+    const stats = { strength: 2, agility: 2, intellect: 2, constitution: 2 };
+    const statuses = { ...createEmptyStatuses(), STRENGTH: 1 };
+    const selectedBlockPreview = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 4 },
+      true,
+      stats,
+      statuses
+    );
+    expect(selectedBlockPreview).toEqual({
+      totalHpDamage: 2,
+      totalBlocked: 4,
+      totalRawDamage: 6,
+    });
+
+    const unselectedSingle = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 0 },
+      false,
+      stats,
+      statuses
+    );
+    expect(unselectedSingle.totalRawDamage).toBe(0);
+
+    const aoeStrike = previewCardDamageOnEnemy(
+      CARDS.daedalus_automaton_spark,
+      { hp: 15, block: 2 },
+      false,
+      stats,
+      statuses
+    );
+    expect(aoeStrike).toEqual({
+      totalHpDamage: 4,
+      totalBlocked: 2,
+      totalRawDamage: 6,
+    });
+
+    const multiHit = previewCardDamageOnEnemy(
+      CARDS.typhon_orthrus_bite,
+      { hp: 30, block: 10 },
+      true,
+      stats,
+      statuses
+    );
+    expect(multiHit).toEqual({
+      totalHpDamage: 8,
+      totalBlocked: 10,
+      totalRawDamage: 18,
+    });
+
+    const threat = computeTotalEnemyThreat(
+      [
+        {
+          hp: 20,
+          intents: [{ type: 'ATTACK', value: 4, hits: 2 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), STRENGTH: 1 },
+        },
+        {
+          hp: 0,
+          intents: [{ type: 'ATTACK', value: 12 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 15,
+          intents: [{ type: 'DEFEND', value: 6 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 18,
+          intents: [{ type: 'ATTACK', value: 7 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), WEAK: 2 },
+        },
+      ],
+      9
+    );
+    expect(threat).toEqual({ totalThreat: 15, netHpLoss: 6 });
   });
 });

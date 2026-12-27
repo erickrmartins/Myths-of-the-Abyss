@@ -50,6 +50,8 @@ export function EntityHealthBar({
   const [inspectedStatus, setInspectedStatus] = useState<StatusId | null>(null);
   const hpPercent = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
   const hasBlock = block > 0;
+  const dotDamage = (statuses.POISON ?? 0) + (statuses.BURN ?? 0);
+  const isDotLethal = hp > 0 && dotDamage >= hp;
 
   return (
     <div
@@ -168,6 +170,26 @@ export function EntityHealthBar({
           minHeight: 22,
         }}
       >
+        {isDotLethal && (
+          <span
+            data-testid={testId ? `${testId}-dot-lethal` : 'dot-lethal-marker'}
+            title={`Dano contínuo letal no próximo turno (${statuses.POISON} Veneno + ${statuses.BURN} Queimadura = ${dotDamage} >= ${hp} HP)`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              padding: '2px 7px',
+              borderRadius: 4,
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              color: '#f2958b',
+              background: 'rgba(66, 18, 16, 0.92)',
+              border: '1px solid #cf746d',
+            }}
+          >
+            ⚠ Letal DoT (-{dotDamage})
+          </span>
+        )}
         {(Object.entries(statuses) as [StatusId, number][])
           .filter(([, val]) => val > 0)
           .map(([statusId, val]) => {
