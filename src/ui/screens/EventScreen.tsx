@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { previewEventOutcomeHpAndStats } from '../../core/events/eventEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
-import { CardView } from '../components/CardView';
+import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { ModalDialog } from '../components/ModalDialog';
@@ -216,43 +216,12 @@ export function EventScreen() {
           onClose={() => setRemovingChoiceId(null)}
           topOffset={44}
           zIndex="var(--z-inline-modal, 45)"
-          background="rgba(8, 10, 12, 0.9)"
-          padding="24px 20px 104px"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
           ariaLabel="Escolha 1 Carta para Remover"
           testId="event-removal-modal"
           contentStyle={{ maxWidth: 920 }}
-        >
-          <RibbonTitle title="Escolha 1 Carta para Remover" />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
-              gap: 16,
-              maxWidth: 900,
-              width: '100%',
-              justifyContent: 'center',
-            }}
-          >
-            {state.character.deck.map((card, idx) => (
-              <CardView
-                key={`${card.id}-ev-${idx}`}
-                card={card}
-                stats={state.character.stats}
-                playable
-                onClick={() => {
-                  playUiSfx('CARD_PURGE');
-                  dispatch({
-                    type: 'CHOOSE_EVENT_OPTION',
-                    choiceId: removingChoiceId,
-                    discardDeckIndex: idx,
-                  });
-                  setRemovingChoiceId(null);
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
+          footer={
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
@@ -261,7 +230,23 @@ export function EventScreen() {
                 setRemovingChoiceId(null);
               }}
             />
-          </div>
+          }
+        >
+          <RibbonTitle title="Escolha 1 Carta para Remover" />
+          <DeckCardGrid
+            cards={state.character.deck}
+            stats={state.character.stats}
+            keyPrefix="ev"
+            onSelect={(idx) => {
+              playUiSfx('CARD_PURGE');
+              dispatch({
+                type: 'CHOOSE_EVENT_OPTION',
+                choiceId: removingChoiceId,
+                discardDeckIndex: idx,
+              });
+              setRemovingChoiceId(null);
+            }}
+          />
         </ModalDialog>
       )}
     </main>

@@ -28,10 +28,12 @@ interface ModalDialogProps {
   topOffset?: string | number;
   zIndex?: string | number;
   background?: string;
+  backdropBlur?: number;
   padding?: string;
   className?: string;
   style?: React.CSSProperties;
   contentStyle?: React.CSSProperties;
+  footer?: React.ReactNode;
   testId?: string;
   children: React.ReactNode;
 }
@@ -50,10 +52,12 @@ export function ModalDialog({
   topOffset = 0,
   zIndex = 'var(--z-overlay-peek, 55)',
   background = 'rgba(10, 13, 16, 0.88)',
+  backdropBlur,
   padding = '22px 20px 88px',
   className,
   style,
   contentStyle,
+  footer,
   testId,
   children,
 }: ModalDialogProps) {
@@ -164,13 +168,14 @@ export function ModalDialog({
         bottom: 0,
         zIndex,
         background,
-        overflowY: 'auto',
+        backdropFilter: backdropBlur ? `blur(${backdropBlur}px)` : undefined,
+        overflowY: footer ? 'hidden' : 'auto',
         overflowX: 'hidden',
-        padding,
+        padding: footer ? '20px 20px 14px' : padding,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 18,
+        gap: footer ? 12 : 18,
         outline: 'none',
         ...style,
       }}
@@ -183,11 +188,29 @@ export function ModalDialog({
           flexDirection: 'column',
           alignItems: 'stretch',
           gap: 16,
+          ...(footer ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingBottom: 8 } : {}),
           ...contentStyle,
         }}
       >
         {children}
       </div>
+      {footer && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          data-testid={testId ? `${testId}-footer` : undefined}
+          style={{
+            flexShrink: 0,
+            width: '100%',
+            maxWidth: contentStyle?.maxWidth ?? '100%',
+            paddingTop: 10,
+            borderTop: '1px solid rgba(207, 212, 214, 0.14)',
+            display: 'flex',
+            justifyContent: 'flex-start',
+          }}
+        >
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

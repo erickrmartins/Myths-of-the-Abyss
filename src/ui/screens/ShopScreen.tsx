@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
+import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
@@ -333,39 +334,12 @@ export function ShopScreen() {
           onClose={() => setSelectingRemoval(false)}
           topOffset={44}
           zIndex="var(--z-inline-modal, 45)"
-          background="rgba(8, 10, 12, 0.9)"
-          padding="24px 20px 104px"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
           ariaLabel="Escolha uma Carta para Expurgar"
           testId="shop-removal-modal"
           contentStyle={{ maxWidth: 920 }}
-        >
-          <RibbonTitle title="Escolha uma Carta para Expurgar" />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
-              gap: 16,
-              maxWidth: 900,
-              width: '100%',
-              justifyContent: 'center',
-            }}
-          >
-            {state.character.deck.map((card, idx) => (
-              <CardView
-                key={`${card.id}-shop-rem-${idx}`}
-                card={card}
-                stats={state.character.stats}
-                playable
-                onClick={() => {
-                  playUiSfx('CARD_PURGE');
-                  dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
-                  setSelectingRemoval(false);
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
+          footer={
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
@@ -374,7 +348,19 @@ export function ShopScreen() {
                 setSelectingRemoval(false);
               }}
             />
-          </div>
+          }
+        >
+          <RibbonTitle title="Escolha uma Carta para Expurgar" />
+          <DeckCardGrid
+            cards={state.character.deck}
+            stats={state.character.stats}
+            keyPrefix="shop-rem"
+            onSelect={(idx) => {
+              playUiSfx('CARD_PURGE');
+              dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
+              setSelectingRemoval(false);
+            }}
+          />
         </ModalDialog>
       )}
     </main>

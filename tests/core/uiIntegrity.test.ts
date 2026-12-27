@@ -351,4 +351,23 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(combatSrc).toContain('pendingPlayedCardIdsRef');
     expect(combatSrc).toContain("type: 'END_PLAYER_TURN', expectedTurn: combat.turn");
   });
+
+  it('prevents background bleed-through and footer overlap in Altar/Purge deck selection modals (#49)', () => {
+    const modalSrc = readSrc('src/ui/components/ModalDialog.tsx');
+    expect(modalSrc).toContain('backdropBlur');
+    expect(modalSrc).toContain('footer');
+
+    for (const rel of [
+      'src/ui/screens/PreparationScreen.tsx',
+      'src/ui/screens/ShopScreen.tsx',
+      'src/ui/screens/EventScreen.tsx',
+    ]) {
+      const src = readSrc(rel);
+      expect(src).toContain('rgba(5, 6, 8, 0.96)');
+      expect(src).toContain('backdropBlur={6}');
+      expect(src).toContain('footer={');
+      expect(src).toContain('<DeckCardGrid');
+      expect(src).not.toContain('padding="24px 20px 104px"');
+    }
+  });
 });
