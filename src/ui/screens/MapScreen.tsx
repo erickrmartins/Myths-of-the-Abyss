@@ -90,7 +90,8 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
           </div>
         </div>
 
-        <div className={styles.scrollCanvas}>
+        <div className={styles.scrollViewport}>
+          <div className={styles.scrollCanvas}>
           {/* Faint edge parchment sketches + SVG dashed trail from nextNodeIds[] */}
           <svg
             viewBox="0 0 100 100"
@@ -165,6 +166,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
               </div>
             );
           })}
+          </div>
         </div>
       </div>
     </div>

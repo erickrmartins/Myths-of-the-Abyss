@@ -3,6 +3,7 @@ import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -31,8 +32,9 @@ export function ShopScreen() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '10px 24px 24px',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: '12px clamp(12px, 3vw, 24px) 84px',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.74)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -45,7 +47,8 @@ export function ShopScreen() {
         style={{
           width: '100%',
           maxWidth: 1060,
-          padding: '28px 38px 32px',
+          margin: 'auto 0',
+          padding: 'clamp(18px, 3vw, 30px) clamp(16px, 3.5vw, 38px) clamp(20px, 3vw, 32px)',
           display: 'flex',
           flexDirection: 'column',
           gap: 18,
@@ -75,8 +78,8 @@ export function ShopScreen() {
             display: 'flex',
             justifyContent: 'space-around',
             alignItems: 'flex-start',
-            flexWrap: 'nowrap',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 16,
           }}
         >
           {shop.cardOffers.map((offer) => {
@@ -300,7 +303,14 @@ export function ShopScreen() {
       </section>
 
       {/* Bottom-left Leave Banner */}
-      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 20 }}>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 22,
+          left: 0,
+          zIndex: 'var(--z-floating-nav, 20)',
+        }}
+      >
         <CornerBannerBtn
           label="Sair"
           direction="left"
@@ -314,22 +324,15 @@ export function ShopScreen() {
 
       {/* Modal 5-column Deck Selector for Card Removal */}
       {selectingRemoval && !shop.cardRemoved && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 70,
-            overflowY: 'auto',
-            padding: '24px 20px 104px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
+        <ModalDialog
+          onClose={() => setSelectingRemoval(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(8, 10, 12, 0.9)"
+          padding="24px 20px 104px"
+          ariaLabel="Escolha uma Carta para Expurgar"
+          testId="shop-removal-modal"
+          contentStyle={{ maxWidth: 920 }}
         >
           <RibbonTitle title="Escolha uma Carta para Expurgar" />
           <div
@@ -357,7 +360,7 @@ export function ShopScreen() {
             ))}
           </div>
 
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
@@ -367,7 +370,7 @@ export function ShopScreen() {
               }}
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </main>
   );

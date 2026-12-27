@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MythCategory, MythDefinition } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
+import { ModalDialog } from './ModalDialog';
 import styles from './MythRouletteOverlay.module.css';
 
 interface MythRouletteOverlayProps {
@@ -31,6 +32,7 @@ export function MythRouletteOverlay({
   onComplete,
 }: MythRouletteOverlayProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const enterBtnRef = useRef<HTMLButtonElement>(null);
   const [settled, setSettled] = useState(false);
   const [translateX, setTranslateX] = useState(0);
   const [animate, setAnimate] = useState(false);
@@ -70,13 +72,24 @@ export function MythRouletteOverlay({
     };
   }, [targetSlotIndex]);
 
+  useEffect(() => {
+    if (settled) {
+      enterBtnRef.current?.focus({ preventScroll: true });
+    }
+  }, [settled]);
+
   return (
-    <div
+    <ModalDialog
+      onClose={onComplete}
+      closeOnBackdropClick={false}
+      topOffset={0}
+      zIndex="var(--z-roulette-modal, 80)"
+      background="rgba(5, 7, 9, 0.9)"
+      padding="24px"
+      ariaLabel={`Sorteio do Mito: ${selectedMyth.name}`}
+      testId="myth-roulette-overlay"
       className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Sorteio do Mito: ${selectedMyth.name}`}
-      data-testid="myth-roulette-overlay"
+      contentStyle={{ margin: 'auto 0', gap: 22, alignItems: 'center' }}
     >
       <div className={styles.header}>
         <span className={styles.categoryBadge}>
@@ -122,8 +135,10 @@ export function MythRouletteOverlay({
           <>
             <p className={styles.description}>{selectedMyth.description}</p>
             <button
+              ref={enterBtnRef}
               type="button"
               className="btn-primary"
+              data-autofocus
               onClick={() => {
                 playUiSfx('CLICK');
                 onComplete();
@@ -137,6 +152,7 @@ export function MythRouletteOverlay({
           <button
             type="button"
             className="btn-secondary"
+            data-autofocus
             onClick={() => {
               playUiSfx('CLICK');
               onComplete();
@@ -147,6 +163,6 @@ export function MythRouletteOverlay({
           </button>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 }

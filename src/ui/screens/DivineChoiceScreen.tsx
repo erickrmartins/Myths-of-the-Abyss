@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DivineElementDefinition } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
 import { RibbonTitle } from '../components/DiegeticUi';
@@ -65,18 +65,37 @@ function DivineEmblemIcon({ element }: { element: DivineElementDefinition }) {
 export function DivineChoiceScreen() {
   const { state, catalogs, dispatch } = useGame();
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(
+    () => state.divineChoices[0]?.id ?? null
+  );
   const [hoveredElementId, setHoveredElementId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedElementId((prev) =>
+      prev && state.divineChoices.some((el) => el.id === prev)
+        ? prev
+        : state.divineChoices[0]?.id ?? null
+    );
+    setHoveredElementId(null);
+  }, [state.divineChoices]);
 
   if (state.divineChoices.length === 0) {
     return null;
   }
 
+  const activePreviewId =
+    hoveredElementId ?? selectedElementId ?? state.divineChoices[0]?.id ?? null;
+
   const focusedElement =
-    state.divineChoices.find((el) => el.id === hoveredElementId) ??
+    state.divineChoices.find((el) => el.id === activePreviewId) ??
     state.divineChoices[0];
 
-  const previewEquippedIds = hoveredElementId
-    ? [...state.character.divineElementIds, hoveredElementId]
+  const confirmedTarget =
+    state.divineChoices.find((el) => el.id === selectedElementId) ??
+    focusedElement;
+
+  const previewEquippedIds = activePreviewId
+    ? [...state.character.divineElementIds, activePreviewId]
     : state.character.divineElementIds;
 
   return (
@@ -86,10 +105,11 @@ export function DivineChoiceScreen() {
         minHeight: 0,
         position: 'relative',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px 28px',
-        overflow: 'hidden',
+        padding: '16px clamp(12px, 3vw, 28px) 24px',
+        overflowY: 'auto',
+        overflowX: 'hidden',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -101,11 +121,12 @@ export function DivineChoiceScreen() {
         style={{
           width: '100%',
           maxWidth: 1120,
+          margin: 'auto 0',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-around',
           gap: 18,
-          flexWrap: 'nowrap',
+          flexWrap: 'wrap',
         }}
       >
         {/* Left: Live A Sombra Preview Wearing Hovered Divine Layer */}
@@ -132,12 +153,13 @@ export function DivineChoiceScreen() {
           </span>
         </div>
 
-        {/* Center Halo Cloud with All 4 Divine Elements in 1 Row */}
+        {/* Center Halo Cloud with Responsive Divine Elements Grid */}
         <section
           style={{
-            flex: '1 1 500px',
+            flex: '1 1 320px',
+            width: '100%',
             maxWidth: 640,
-            padding: '14px 18px 20px',
+            padding: '14px clamp(10px, 2.5vw, 18px) 20px',
             borderRadius: '44% 48% 42% 46% / 30% 34% 32% 28%',
             background:
               'radial-gradient(ellipse at center, rgba(137, 143, 146, 0.24) 0%, rgba(29, 33, 37, 0.35) 55%, rgba(5, 6, 8, 0) 80%)',
@@ -152,22 +174,26 @@ export function DivineChoiceScreen() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(105px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))',
               gap: 10,
               width: '100%',
             }}
           >
             {state.divineChoices.map((el) => {
+              const isSelected = selectedElementId === el.id;
               const isFocused = focusedElement?.id === el.id;
               return (
                 <button
                   key={el.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onMouseEnter={() => setHoveredElementId(el.id)}
+                  onMouseLeave={() => setHoveredElementId(null)}
                   onFocus={() => setHoveredElementId(el.id)}
+                  onBlur={() => setHoveredElementId(null)}
                   onClick={() => {
-                    playUiSfx('DIVINE_CHOOSE');
-                    dispatch({ type: 'CHOOSE_DIVINE_ELEMENT', elementId: el.id });
+                    playUiSfx('CLICK');
+                    setSelectedElementId(el.id);
                   }}
                   data-testid={`divine-${el.id}`}
                   style={{
@@ -176,14 +202,21 @@ export function DivineChoiceScreen() {
                     alignItems: 'center',
                     gap: 6,
                     padding: '12px 8px',
-                    background: isFocused
+                    background: isSelected
+                      ? 'rgba(18, 22, 26, 0.96)'
+                      : isFocused
                       ? 'rgba(10, 12, 15, 0.9)'
                       : 'rgba(8, 10, 12, 0.65)',
-                    border: isFocused
-                      ? '1.5px solid #cfd4d6'
+                    border: isSelected
+                      ? '1.5px solid #e4e7e8'
+                      : isFocused
+                      ? '1.5px solid rgba(207, 212, 214, 0.65)'
                       : '1px solid rgba(207, 212, 214, 0.2)',
+                    boxShadow: isSelected
+                      ? '0 0 14px rgba(228, 231, 232, 0.22)'
+                      : undefined,
                     borderRadius: 4,
-                    transform: isFocused ? 'translateY(-4px)' : undefined,
+                    transform: isFocused || isSelected ? 'translateY(-4px)' : undefined,
                   }}
                 >
                   <DivineEmblemIcon element={el} />
@@ -208,7 +241,7 @@ export function DivineChoiceScreen() {
             })}
           </div>
 
-          {/* Slay-the-Spire style Tooltip Inspection Card underneath */}
+          {/* Slay-the-Spire style Tooltip Inspection Card + Explicit Confirm Button (#12, #67) */}
           {focusedElement && (
             <div
               style={{
@@ -229,6 +262,23 @@ export function DivineChoiceScreen() {
                 {focusedElement.description} Restaura <strong style={{ color: '#99a37d' }}>100% do novo HP máx.</strong> ao entrar no próximo mito.
               </div>
             </div>
+          )}
+
+          {confirmedTarget && (
+            <button
+              type="button"
+              className="btn-primary"
+              data-testid="confirm-divine-btn"
+              onClick={() => {
+                playUiSfx('DIVINE_CHOOSE');
+                dispatch({
+                  type: 'CHOOSE_DIVINE_ELEMENT',
+                  elementId: confirmedTarget.id,
+                });
+              }}
+            >
+              Incorporar Dádiva: {confirmedTarget.deityName}
+            </button>
           )}
         </section>
       </div>
