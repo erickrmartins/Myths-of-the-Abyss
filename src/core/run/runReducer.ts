@@ -482,19 +482,35 @@ export function runReducer(
           );
           const combatState = { ...enteredState, rng: resolved.nextRng };
           let enemyIds = resolved.enemyDefs.map((e) => e.id);
+          let bossEscortElite: string | undefined;
           if (targetNode.type === 'BOSS' && state.battlesInCurrentMyth < 5) {
             const eliteId = currentMyth.eliteEnemyIds[0];
             if (eliteId) {
               enemyIds = [...enemyIds, eliteId, eliteId];
+              bossEscortElite = eliteId;
             }
           }
-          return startCombatForEnemyIds(
+          const startedCombat = startCombatForEnemyIds(
             combatState,
             enemyIds,
             targetNode.type === 'ELITE',
             targetNode.type === 'BOSS',
             catalogs
           );
+          if (bossEscortElite && startedCombat.activeCombat) {
+            const eliteName = catalogs.enemies[bossEscortElite]?.name ?? 'guardas';
+            return {
+              ...startedCombat,
+              activeCombat: {
+                ...startedCombat.activeCombat,
+                log: [
+                  ...startedCombat.activeCombat.log,
+                  `Você chegou ao Chefe com apenas ${state.battlesInCurrentMyth}/5 batalhas: duas cópias de ${eliteName} guardam a passagem.`,
+                ],
+              },
+            };
+          }
+          return startedCombat;
         }
 
         case 'SHOP': {
