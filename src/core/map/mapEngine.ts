@@ -208,7 +208,7 @@ function buildProceduralMythMapNodes(
           : [`${myth.id}-prep`];
 
       let combatPick: (typeof combatTemplates)[number] | undefined;
-      if (floorPool.length > 0) {
+      if (type === 'COMBAT' && floorPool.length > 0) {
         const picked = pickOne(floorPool, currentRng);
         currentRng = picked.nextRng;
         combatPick = picked.item;
@@ -366,26 +366,24 @@ export function canSelectMapNode(
   if (!useBypass) {
     return target.unlocked;
   }
-  if (!hasAvailableMapBypass(character)) {
+  if (target.unlocked || !hasAvailableMapBypass(character)) {
     return false;
   }
   const highestCompletedHex = nodes.reduce(
     (max, node) => (node.completed ? Math.max(max, node.hexNumber) : max),
     0
   );
-  // Cannot jump backward or skip directly past/over an uncompleted earlier boss restriction if same rules apply;
-  // jumping forward to any uncompleted node strictly ahead of completed hexes is allowed!
+  // Cannot jump backward; jumping forward requires an uncompleted, not-yet-unlocked ahead node (#56).
   return target.hexNumber > highestCompletedHex;
 }
 
 /**
- * Marks the specified node complete and unlocks its `nextNodeIds`.
- * If `bypassed` is true, intermediate uncompleted nodes before it are marked `bypassed: true`.
+ * Marks the specified node complete and unlocks its `nextNodeIds`,
+ * locking parallel/previous unchosen branches.
  */
 export function completeMapNode(
   nodes: readonly MapNode[],
-  completedNodeId: string,
-  bypassedTargetHex?: number
+  completedNodeId: string
 ): MapNode[] {
   const completedNode = nodes.find((n) => n.id === completedNodeId);
   if (!completedNode) {
@@ -397,13 +395,6 @@ export function completeMapNode(
   return nodes.map((node) => {
     if (node.id === completedNodeId) {
       return { ...node, completed: true, unlocked: false };
-    }
-    if (
-      bypassedTargetHex !== undefined &&
-      node.hexNumber < bypassedTargetHex &&
-      !node.completed
-    ) {
-      return { ...node, bypassed: true, unlocked: false };
     }
     if (nextToUnlock.has(node.id)) {
       return { ...node, unlocked: true };

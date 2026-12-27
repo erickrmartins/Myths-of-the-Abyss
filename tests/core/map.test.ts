@@ -83,11 +83,12 @@ describe('mapEngine', () => {
     ]);
   });
 
-  it('supports MAP_BYPASS skipping forward up to remainingUses', () => {
+  it('supports MAP_BYPASS skipping forward up to remainingUses and blocks already-unlocked targets (#56)', () => {
     let char = makeCharWithBypass(3);
     const nodes = buildMythMapNodes(MYTHS.myth_daedalus);
 
     expect(hasAvailableMapBypass(char)).toBe(true);
+    expect(canSelectMapNode(nodes, nodes[0].id, char, true)).toBe(false);
     expect(canSelectMapNode(nodes, nodes[5].id, char, false)).toBe(false);
     expect(canSelectMapNode(nodes, nodes[5].id, char, true)).toBe(true);
 
