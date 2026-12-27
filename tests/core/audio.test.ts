@@ -3,11 +3,16 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUDIO_ASSETS,
+  getMasterVolume,
+  isEffectivelyMuted,
+  isSoundMuted,
   playCombatSfx,
   playUiSfx,
   resetAudioStateForTests,
   resolvePhaseTransitionCues,
+  setMasterVolume,
   setSoundMuted,
+  subscribeAudioSettings,
   syncBgmTrack,
   unlockAudioPlayback,
 } from '../../src/ui/audio/soundEngine';
@@ -191,5 +196,48 @@ describe('soundEngine & Audio Feedback Integration (#18)', () => {
     setSoundMuted(false);
     unlockAudioPlayback();
     expect(instances[0].play.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('caches mute/volume state in memory without reading localStorage per SFX (#18, #32)', () => {
+    const store = new Map<string, string>();
+    const getItem = vi.fn((k: string) => store.get(k) ?? null);
+    const setItem = vi.fn((k: string, v: string) => {
+      store.set(k, v);
+    });
+    vi.stubGlobal('window', {
+      localStorage: { getItem, setItem, removeItem: vi.fn() },
+    });
+
+    expect(isSoundMuted()).toBe(false);
+    expect(getMasterVolume()).toBe(0.7);
+    expect(getItem).toHaveBeenCalledTimes(2);
+
+    isSoundMuted();
+    getMasterVolume();
+    playCombatSfx('STATUS');
+    playUiSfx('CLICK');
+    expect(getItem).toHaveBeenCalledTimes(2);
+
+    const listener = vi.fn();
+    const unsubscribe = subscribeAudioSettings(listener);
+    setMasterVolume(1.4);
+    expect(getMasterVolume()).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    setSoundMuted(true);
+    expect(isSoundMuted()).toBe(true);
+    expect(isEffectivelyMuted()).toBe(true);
+    setMasterVolume(0.45);
+    expect(isSoundMuted()).toBe(false);
+    expect(isEffectivelyMuted()).toBe(false);
+    expect(getMasterVolume()).toBe(0.45);
+
+    setMasterVolume(0);
+    expect(getMasterVolume()).toBe(0);
+    expect(isEffectivelyMuted()).toBe(true);
+    setSoundMuted(false);
+    expect(isEffectivelyMuted()).toBe(false);
+    expect(getMasterVolume()).toBe(0.45);
+    unsubscribe();
   });
 });

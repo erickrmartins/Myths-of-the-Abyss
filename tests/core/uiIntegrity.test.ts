@@ -185,4 +185,15 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(ctxSrc).toContain('saveAndReturnToMenu');
     expect(ctxSrc).toContain('abandonCurrentRun');
   });
+
+  it('exposes granular master volume slider synchronized with HUD mute state (#32)', () => {
+    const modalsSrc = readSrc('src/ui/components/GlobalModals.tsx');
+    expect(modalsSrc).toContain('master-volume-slider');
+    expect(modalsSrc).toContain('setMasterVolume');
+    expect(modalsSrc).toContain('subscribeAudioSettings');
+
+    const hudSrc = readSrc('src/ui/components/HudBar.tsx');
+    expect(hudSrc).toContain('isEffectivelyMuted');
+    expect(hudSrc).toContain('subscribeAudioSettings');
+  });
 });
