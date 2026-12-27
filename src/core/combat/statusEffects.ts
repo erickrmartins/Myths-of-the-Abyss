@@ -60,9 +60,5 @@ export function tickTurnStatuses(
     logs.push(`${entityName} sofreu ${dmg} de Queimadura (dissipada).`);
   }
 
-  if (nextStatuses.WEAK > 0) {
-    nextStatuses.WEAK = Math.max(0, nextStatuses.WEAK - 1);
-  }
-
   return { hp, statuses: nextStatuses, logs };
 }

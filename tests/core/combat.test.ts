@@ -299,4 +299,219 @@ describe('combatEngine & card scaling', () => {
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.enemies[0].currentIntentIndex).toBe(1);
   });
+
+  it('prevents playCard from redrawing itself on empty drawPile (#51)', () => {
+    const player = makeChar({
+      deck: [
+        CARDS.daedalus_thread_pull, // Fio Guia: 0 cost, DRAW 1
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_potion,
+      ],
+    });
+    const enemy = makeDummy({ agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
+    let ctx = initCombat(player, [enemy], createRng(51), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+
+    // Empty drawPile into discardPile except leave hand with Fio Guia
+    const threadCard =
+      ctx.combat.hand.find((c) => c.definition.id === 'daedalus_thread_pull') ??
+      ctx.combat.drawPile.find((c) => c.definition.id === 'daedalus_thread_pull')!;
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        hand: [threadCard],
+        drawPile: [],
+        discardPile: [
+          {
+            instanceId: 'older-strike',
+            definition: CARDS.starter_strike,
+          },
+        ],
+      },
+    };
+
+    ctx = playCard(ctx, threadCard.instanceId, undefined, RELIC_EFFECTS);
+    expect(ctx.combat.hand.map((c) => c.instanceId)).toEqual(['older-strike']);
+    expect(ctx.combat.discardPile.map((c) => c.instanceId)).toEqual([threadCard.instanceId]);
+  });
+
+  it('preserves 1-stack WEAK across turn boundaries and applies ON_DAMAGE_TAKEN Espinhos da Sombra cleanly (#15, #14)', () => {
+    const makeRelic = (effectId: keyof typeof RELIC_EFFECTS) => ({
+      id: `test-${effectId}`,
+      effectId,
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS[effectId].name,
+      description: RELIC_EFFECTS[effectId].description,
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS[effectId].hookType,
+    });
+
+    const player = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+      relics: [makeRelic('relic_effect_retaliate_status')],
+    });
+    const attacker1 = makeDummy({ id: 'e1', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+    const attacker2 = makeDummy({ id: 'e2', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+
+    let ctx = initCombat(player, [attacker1, attacker2], createRng(14), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    // Pre-apply 1 WEAK onto attacker1; it must reduce Turn 1 attack from 4 to 3 and persist (#15)
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        enemies: ctx.combat.enemies.map((e, idx) =>
+          idx === 0 ? { ...e, statuses: { ...e.statuses, WEAK: 1 } } : e
+        ),
+      },
+    };
+
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    // attacker1 dealt 3 (4 - 1 WEAK); its hit triggered Espinhos (+1 WEAK onto all enemies), so attacker2 also dealt 3 => 24 HP left
+    expect(ctx.character.hp).toBe(24);
+    // Both enemies keep WEAK/BURN from ON_DAMAGE_TAKEN (attacker1 wasn't overwritten; attacker2 burned for 2 before its own attack and got fresh BURN from its hit!)
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(3);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(4);
+    expect(ctx.combat.enemies[1].hp).toBe(48);
+    expect(ctx.combat.enemies[1].statuses.WEAK).toBe(2);
+    expect(ctx.combat.enemies[1].statuses.BURN).toBe(2);
+  });
+
+  it('resolves ON_TURN_END after enemy phase in ENEMY_FIRST and runs unacted slow allies on initiative flip (#1)', () => {
+    const bastion = {
+      id: 'rel-bastion',
+      effectId: 'relic_effect_retain_block',
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS.relic_effect_retain_block.name,
+      description: 'Retem até 5',
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS.relic_effect_retain_block.hookType,
+    };
+
+    // Part A: ENEMY_FIRST Turn 1 -> ENEMY_FIRST Turn 2 breaks Block BEFORE Bastião Etéreo retains
+    const slowPlayer = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 3 },
+      relics: [bastion],
+    });
+    const fastHeavy = makeDummy({
+      id: 'fast_heavy',
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 0 }, { type: 'ATTACK', value: 6 }],
+    });
+
+    let ctxA = initCombat(slowPlayer, [fastHeavy], createRng(1), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxA.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    ctxA = {
+      ...ctxA,
+      combat: { ...ctxA.combat, playerBlock: 5 },
+    };
+    ctxA = endPlayerTurn(ctxA, RELIC_EFFECTS);
+    // Turn 2 enemy attacked for 6 against 5 block => 0 block left => Bastião retains 0 (not 5!)
+    expect(ctxA.character.hp).toBe(29);
+    expect(ctxA.combat.playerBlock).toBe(0);
+
+    // Part B: 2 enemies (Fast AGI 3 attacks for 2, Slow AGI 1 attacks for 5); killing Fast flips ENEMY_FIRST -> PLAYER_FIRST
+    const fastWeak = makeDummy({
+      id: 'fast',
+      maxHp: 3,
+      agility: 3,
+      intents: [{ type: 'ATTACK', value: 2 }],
+    });
+    const slowBrute = makeDummy({
+      id: 'slow',
+      maxHp: 30,
+      agility: 1,
+      intents: [{ type: 'ATTACK', value: 5 }, { type: 'DEFEND', value: 4 }],
+    });
+    const charB = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 3, agility: 1, intellect: 1, constitution: 2 },
+      deck: [CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike],
+    });
+
+    let ctxB = initCombat(charB, [fastWeak, slowBrute], createRng(2), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxB.character.hp).toBe(18); // Only fast ambushed (-2 HP)
+    expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
+
+    const strike = ctxB.combat.hand[0];
+    ctxB = playCard(ctxB, strike.instanceId, ctxB.combat.enemies[0].instanceId, RELIC_EFFECTS);
+    expect(ctxB.combat.enemies[0].hp).toBe(0);
+
+    ctxB = endPlayerTurn(ctxB, RELIC_EFFECTS);
+    // Slow brute (unacted in Turn 0) executed its Turn-1 attack (-5 HP -> 13 HP) cleanly and Turn 2 is now PLAYER_FIRST
+    expect(ctxB.character.hp).toBe(13);
+    expect(ctxB.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctxB.combat.enemies[1].currentIntentIndex).toBe(1);
+  });
+
+  it('does not declare false VICTORY when fast enemy dies during ON_COMBAT_START or Turn-0 ambush with slow ally alive (#51/#1)', () => {
+    const makeRelic = (effectId: keyof typeof RELIC_EFFECTS) => ({
+      id: `rel-${effectId}`,
+      effectId,
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS[effectId].name,
+      description: RELIC_EFFECTS[effectId].description,
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS[effectId].hookType,
+    });
+
+    // Case 1: Lâmina Oculta kills fast enemy at ON_COMBAT_START leaving slow enemy alive => ONGOING & PLAYER_FIRST
+    const bladePlayer = makeChar({
+      hp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [makeRelic('relic_effect_ambush_damage')],
+    });
+    const fragileFast = makeDummy({ id: 'ff', maxHp: 4, agility: 4, intents: [{ type: 'ATTACK', value: 8 }] });
+    const tankSlow = makeDummy({ id: 'ts', maxHp: 30, agility: 1, intents: [{ type: 'ATTACK', value: 5 }] });
+
+    const ctx1 = initCombat(bladePlayer, [fragileFast, tankSlow], createRng(10), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx1.combat.outcome).toBe('ONGOING');
+    expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctx1.combat.enemies[0].hp).toBe(0);
+    expect(ctx1.combat.enemies[1].hp).toBe(25);
+    expect(ctx1.character.hp).toBe(20); // No phantom ambush by dead enemy!
+
+    // Case 2: Cinza Viva burns fast ambusher to 0 HP on Turn 0 while slow ally survives => ONGOING (not VICTORY!), then slow ally catches up at endPlayerTurn
+    const burnPlayer = makeChar({
+      hp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [makeRelic('relic_effect_start_burn')],
+    });
+    let ctx2 = initCombat(burnPlayer, [fragileFast, tankSlow], createRng(11), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx2.combat.outcome).toBe('ONGOING');
+    expect(ctx2.combat.enemies[0].hp).toBe(0);
+    expect(ctx2.combat.enemies[1].hp).toBe(30); // Did not take Turn-0 burn or attack yet!
+    ctx2 = endPlayerTurn(ctx2, RELIC_EFFECTS);
+    expect(ctx2.combat.enemies[1].hp).toBe(25); // Burn ticked at end of Turn 1 and slow ally attacked once
+    expect(ctx2.character.hp).toBe(15);
+    expect(ctx2.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+  });
 });

@@ -338,4 +338,49 @@ describe('runReducer full lifecycle', () => {
     expect(enemy.statuses.STRENGTH).toBe(1);
     expect(enemy.agility).toBe(bossDef.agility + 1);
   });
+
+  it('transitions directly to REWARD when ON_COMBAT_START defeats all enemies on Turn 0 (#51)', () => {
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    const bladeRelic = {
+      id: 'rel-blade',
+      effectId: 'relic_effect_ambush_damage',
+      visualId: 'visual_daedalus_gear',
+      name: 'Lâmina Oculta',
+      description: '5 AoE start',
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: 'COMBAT_HOOK' as const,
+    };
+    const hex1 = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    // Inject a fragile 4-HP enemy via custom node or use low-HP enemy? Pick a 1-enemy COMBAT node and stack start_aoe_damage relics so Turn-0 kills cleanly
+    state = {
+      ...state,
+      character: {
+        ...state.character,
+        relics: [
+          bladeRelic,
+          { ...bladeRelic, id: 'rel-blade-2' },
+          { ...bladeRelic, id: 'rel-blade-3' },
+          { ...bladeRelic, id: 'rel-blade-4' },
+          { ...bladeRelic, id: 'rel-blade-5' },
+        ],
+      },
+      currentMapNodes: state.currentMapNodes.map((n) =>
+        n.id === hex1.id ? { ...n, enemyIds: ['tributo_perdido'] } : n
+      ),
+    };
+
+    const entered = runReducer(
+      state,
+      { type: 'SELECT_MAP_NODE', nodeId: hex1.id },
+      GAME_CATALOGS
+    );
+    expect(entered.phase).toBe('REWARD');
+    expect(entered.pendingReward).not.toBeNull();
+    expect(entered.totalBattlesWon).toBe(1);
+  });
 });
