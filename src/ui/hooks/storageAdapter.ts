@@ -47,31 +47,33 @@ const PERSISTABLE_PHASES: ReadonlySet<RunPhase> = new Set<RunPhase>([
 
 /**
  * Persists safe node/phase checkpoints to localStorage without saving mid-combat turn state
- * or terminal states. Clears storage automatically on START, VICTORY, and DEFEAT.
+ * or terminal states. Clears storage automatically on VICTORY and DEFEAT (preserving saves on START).
  */
-export function syncRunPersistence(state: RunState): void {
+export function syncRunPersistence(state: RunState): boolean {
   if (typeof window === 'undefined') {
-    return;
+    return false;
   }
   try {
     const storage = window.localStorage;
     if (!storage) {
-      return;
+      return false;
     }
     if (
-      state.phase === 'START' ||
       state.phase === 'VICTORY' ||
       state.phase === 'DEFEAT' ||
       (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
     ) {
       storage.removeItem(SAVE_STORAGE_KEY);
-      return;
+      return true;
     }
     if (PERSISTABLE_PHASES.has(state.phase)) {
       storage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+      return true;
     }
+    return true;
   } catch {
     // Ignore storage quota or sandboxed iframe SecurityError gracefully
+    return false;
   }
 }
 
