@@ -60,9 +60,18 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const recordedSummaryRef = useRef<RunState['runSummary']>(null);
 
   const dispatch: React.Dispatch<RunAction> = (action) => {
-    if (action.type === 'START_RUN' || action.type === 'LOAD_SAVED_RUN') {
+    if (action.type === 'START_RUN') {
       setPausedToStart(false);
       setActiveOverlay('NONE');
+      setSavedRun(null);
+    } else if (action.type === 'LOAD_SAVED_RUN') {
+      setPausedToStart(false);
+      setActiveOverlay('NONE');
+    } else if (action.type === 'EXIT_END_RUN') {
+      setPausedToStart(false);
+      setActiveOverlay('NONE');
+      clearSavedRun();
+      setSavedRun(null);
     }
     rawDispatch(action);
   };
@@ -70,7 +79,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     syncRunPersistence(state);
     if (
-      state.phase === 'START' ||
       state.phase === 'VICTORY' ||
       state.phase === 'DEFEAT' ||
       (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')

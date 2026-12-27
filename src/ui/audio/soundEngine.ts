@@ -1,3 +1,8 @@
+import {
+  safeGetStorageItem,
+  safeSetStorageItem,
+} from '../hooks/safeStorage';
+
 const MUTE_STORAGE_KEY = 'shadow_myths_muted_v1';
 
 export type CombatSfxKind =
@@ -11,6 +16,7 @@ export type CombatSfxKind =
   | 'DEFEAT';
 
 let sharedAudioCtx: AudioContext | null = null;
+let cachedMuted: boolean | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') {
@@ -32,25 +38,20 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function isSoundMuted(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return false;
+  if (cachedMuted !== null) {
+    return cachedMuted;
   }
-  try {
-    return window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  cachedMuted = safeGetStorageItem(MUTE_STORAGE_KEY) === '1';
+  return cachedMuted;
 }
 
 export function setSoundMuted(muted: boolean): void {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return;
-  }
-  try {
-    window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
-  } catch {
-    // Ignore storage write failure in restricted contexts
-  }
+  cachedMuted = muted;
+  safeSetStorageItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
+}
+
+export function resetAudioMuteCacheForTests(): void {
+  cachedMuted = null;
 }
 
 function scheduleTone(

@@ -65,6 +65,20 @@ describe('eventEngine', () => {
         createRng(1)
       )
     ).toBeNull();
+
+    // #53: Minimum 1 card floor prevents removing the sole remaining card
+    const oneCardChar = makeChar({ deck: [CARDS.starter_strike] });
+    expect(
+      resolveEventChoice(
+        oneCardChar,
+        purify,
+        0,
+        MYTHS.myth_odyssey,
+        [],
+        GAME_CATALOGS,
+        createRng(1)
+      )
+    ).toBeNull();
   });
 
   it('applies addCardId, statModifiers, applyModifierId, goldDelta, and removeCard accurately', () => {

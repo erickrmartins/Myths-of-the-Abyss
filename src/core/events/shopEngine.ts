@@ -154,6 +154,7 @@ export function buyShopRelic(
 
 /**
  * Removes 1 card permanently from player deck for 40 Gold (once per Shop visit).
+ * Blocked when `character.deck.length <= 1` to prevent zero-card combat soft-lock (#53).
  */
 export function removeShopCard(
   character: CharacterState,
@@ -163,6 +164,7 @@ export function removeShopCard(
   if (
     shopState.cardRemoved ||
     character.gold < shopState.cardRemovalPrice ||
+    character.deck.length <= 1 ||
     deckIndex < 0 ||
     deckIndex >= character.deck.length
   ) {

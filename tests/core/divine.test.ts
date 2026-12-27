@@ -47,4 +47,33 @@ describe('divineEngine', () => {
     expect(afterZeus.hp).toBe(40);
     expect(afterZeus.divineElementIds).toEqual(['deity_minos', 'deity_zeus']);
   });
+
+  it('preserves permanent Event maxHpDelta modifiers across Divine transitions (#52)', () => {
+    const cursedChar: CharacterState = {
+      raceId: 'shadow',
+      hp: 8,
+      maxHp: 15, // e.g. con=2 (20 baseline) after Andvaranaut -5 permanent maxHpDelta
+      gold: 0,
+      stats: { strength: 2, agility: 2, intellect: 2, constitution: 2 },
+      deck: [],
+      divineElementIds: [],
+      relics: [],
+      mutationIds: [],
+    };
+
+    // Choosing Zeus (+1 Constitution -> con=3) adds +10 maxHp cleanly: 15 + 10 = 25 (NOT 30!)
+    const afterZeus = applyDivineElementChoice(cursedChar, DIVINE_ELEMENTS.deity_zeus);
+    expect(afterZeus.stats.constitution).toBe(3);
+    expect(afterZeus.maxHp).toBe(25);
+    expect(afterZeus.hp).toBe(25);
+
+    // Choosing Minos (+2 Constitution -> con=5) adds +20 maxHp cleanly: 25 + 20 = 45
+    const afterMinos = applyDivineElementChoice(
+      { ...afterZeus, hp: 10 },
+      DIVINE_ELEMENTS.deity_minos
+    );
+    expect(afterMinos.stats.constitution).toBe(5);
+    expect(afterMinos.maxHp).toBe(45);
+    expect(afterMinos.hp).toBe(45);
+  });
 });

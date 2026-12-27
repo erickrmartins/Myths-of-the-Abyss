@@ -1,4 +1,5 @@
 import { DeckModal } from './ui/components/DeckModal';
+import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { GlobalModals } from './ui/components/GlobalModals';
 import { HudBar } from './ui/components/HudBar';
 import { LimboAtmosphere } from './ui/components/LimboAtmosphere';
@@ -45,15 +46,17 @@ function ActiveScreenRouter() {
 
 export function App() {
   return (
-    <GameProvider>
-      <div className="app-shell">
-        <HudBar />
-        <ActiveScreenRouter />
-        <DeckModal />
-        <GlobalModals />
-        <LimboAtmosphere />
-      </div>
-    </GameProvider>
+    <ErrorBoundary>
+      <GameProvider>
+        <div className="app-shell">
+          <HudBar />
+          <ActiveScreenRouter />
+          <DeckModal />
+          <GlobalModals />
+          <LimboAtmosphere />
+        </div>
+      </GameProvider>
+    </ErrorBoundary>
   );
 }
 

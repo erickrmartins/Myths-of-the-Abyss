@@ -14,12 +14,30 @@ import { clearRevealedMyths } from './MapScreen';
 const TITLE_SCREEN_IMAGE = './assets/ui/title_screen.jpg';
 
 export function StartScreen() {
-  const { catalogs, dispatch, savedRun, runHistory, resumeFromMenu } = useGame();
+  const {
+    state,
+    catalogs,
+    dispatch,
+    savedRun,
+    runHistory,
+    pausedToStart,
+    resumeFromMenu,
+  } = useGame();
   const [seedInput, setSeedInput] = useState('');
   const [showSeed, setShowSeed] = useState(false);
   const [showChronicle, setShowChronicle] = useState(false);
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
+
+  const hasInMemoryRun =
+    pausedToStart &&
+    state.phase !== 'START' &&
+    state.phase !== 'VICTORY' &&
+    state.phase !== 'DEFEAT';
+  const canContinue = hasInMemoryRun || Boolean(savedRun);
+  const continueMythIndex = hasInMemoryRun
+    ? state.currentMythIndex
+    : (savedRun?.currentMythIndex ?? 0);
 
   useEffect(() => {
     if (!showChronicle) return;
@@ -50,11 +68,13 @@ export function StartScreen() {
   };
 
   const handleContinue = () => {
-    if (savedRun) {
-      dispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRun });
+    if (hasInMemoryRun) {
+      resumeFromMenu();
       return;
     }
-    resumeFromMenu();
+    if (savedRun) {
+      dispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRun });
+    }
   };
 
   const menuItemStyle: React.CSSProperties = {
@@ -130,7 +150,7 @@ export function StartScreen() {
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}
           aria-label="Menu Principal"
         >
-          {savedRun && (
+          {canContinue && (
             <button
               type="button"
               onClick={handleContinue}
@@ -141,7 +161,7 @@ export function StartScreen() {
                 color: '#edf0f1',
               }}
             >
-              Continuar Jornada (Mito {savedRun.currentMythIndex + 1})
+              Continuar Jornada (Mito {continueMythIndex + 1})
             </button>
           )}
 
@@ -224,10 +244,10 @@ export function StartScreen() {
             data-testid="new-run-btn"
             style={{
               ...menuItemStyle,
-              background: !savedRun
+              background: !canContinue
                 ? 'linear-gradient(90deg, rgba(207, 212, 214, 0.18) 0%, transparent 95%)'
                 : 'transparent',
-              color: !savedRun ? '#edf0f1' : '#b2b8ba',
+              color: !canContinue ? '#edf0f1' : '#b2b8ba',
             }}
           >
             Nova Jornada
