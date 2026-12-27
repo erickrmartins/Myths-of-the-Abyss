@@ -1,8 +1,8 @@
 # RELATÓRIO NOTURNO — Myths of the Abyss
 
 **Branch de correções (Fase 1):** `fix/issues-noturnas` (criada a partir de `main` @ `2d6abab`)  
-**Branch do simulador (Fase 2):** `simulador/combate` (pendente — será criada após encerrar Fase 1)  
-**Última atualização:** 2026-12-27 (Inicialização da fila completa)
+**Branch do simulador (Fase 2):** `simulador/combate` (a criar a partir de `fix/issues-noturnas` após o PR da Fase 1)  
+**Última atualização:** 2026-12-27 (Fase 1 concluída: `56` resolvidas, `8` puladas por decisão de design/validação, `0` pendentes)
 
 ---
 
@@ -43,49 +43,50 @@
 - `#56` — Impedido desperdício de carga do Atalho Dimensional (`canSelectMapNode` rejeita `useBypass` em nós já desbloqueados), removido o parâmetro não utilizado `bypassedTargetHex` de `completeMapNode` e restringido o consumo de PRNG em `buildProceduralMythMapNodes` apenas para nós `COMBAT`.
 - `#66` — Adicionados anel `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, HUD responsiva (`<= 920px`), inspeção tátil/teclado de relíquias na HUD, foco acessível em `CardView` e marcadores textuais não dependentes só de cor (`✓` e `(Insuf.)`).
 - `#67` — Eliminada colisão de `<filter id="caGlow">`/`cardMist` via `useId()` em `CardArtwork.tsx`, diferenciados tipos de carta com selo `.kindPill` e sombras próprias em `CardView`, e tornado `RibbonTitle` responsivo com `clamp()` e quebra em mobile em `DiegeticUi`.
-- **`#34` [AUDIO] Ambiência minimalista por categoria de mito:** Coberta pela integração do `AudioDirector` (`soundEngine.ts`, `App.tsx` e `audio.test.ts`), que sincroniza trilhas ambientais sombrias em loop para todas as categorias (`MINOR`, `EPIC`, `APOCALYPTIC`).
-- **`#40` [ACCESSIBILITY] Consistência terminológica (`Defesa` e `Baralho`):** Padronizados todos os textos de UI (`DeckModal.tsx`, `HudBar.tsx`, `RewardScreen.tsx`, `CombatScreen.tsx`) e docs de combate/UI (`README.md`, `combat-system.md`, `bestiary.md`, `art-and-ui-direction.md`) para `Defesa` e `Baralho`, preservando `<title>` conforme validação e com guarda em `uiIntegrity.test.ts`.
-Corrigida a propagação de `narrativeText` no gerador procedural (`mapEngine.ts`), preenchidas frases ambientais temáticas para todos os 5 mitos adicionais + Elites/Chefe de Dédalo em `src/data/myths.ts`, e exibido o texto narrativo em tooltip (`MapNodeView.tsx`) e legenda ambiental no cabeçalho do mapa (`MapScreen.tsx`, `map-narrative-whisper`).
-Eliminada a duplicação entre `drawCards` e `drawHookCards` criando `src/core/combat/deckDraw.ts` (agora `applyRelicHooks` herda o log de `Mão cheia (10)` de forma idêntica a `combatEngine`), e fatiado `src/core/run/runReducer.ts` em `runRewardsAndSummary.ts`, `runCombatHandlers.ts` e `runNonCombatHandlers.ts` preservando todos os contratos de `RunState`.
-Criado `AncestralKeyIcon` (`#9e7d4a`) em `GameIcons.tsx`, incorporado o glifo da Chave Ancestral no cabeçalho da roleta de portais (`MythRouletteOverlay.tsx`) com transição `prefers-reduced-motion`-safe, e adicionada frase atmosférica de encerramento sobre a Chave Ancestral na tela de Vitória em `EndRunScreen.tsx`.
-Atualizados `myths-system.md`, `map-and-exploration.md`, `bestiary.md` e `project-overview.md` para refletir o mapa procedural ramificado em 3 raias/10 hexágonos, os 6 mitos jogáveis nas 3 categorias (`MINOR`, `EPIC`, `APOCALYPTIC`), seus inimigos/elites/chefes e regras vigentes em `src/data/` e `src/core/map/`.
-Classificados os 30 visuais e 18 efeitos de relíquias com `affinityTags` (`FIRE`, `POISON`, `DEFENSE`, `OFFENSE`, `UTILITY`), adicionada ponderação temática (`3×`) sem bloqueio do pool global em `relicPool.ts`, corrigido o comentário `15 -> 30` em `relics.ts`, e implementado 1 Reroll pago de cartas (`15 Ouro`, `REROLL_SHOP`) em `shopEngine.ts`, `runReducer.ts` e `ShopScreen.tsx`.
-Removidos seletores e props órfãos (`.screen-container`, `.legendScroll`, `inkColor`), preservando os tokens oficiais da paleta LIMBO em `tokens.css` e migrando os hexes legados de pergaminho (`#c18a4b`, `#efe7d6`, `#f4ebd8`, `#a69c83`) para as custom properties oficiais em `DiegeticUi`, `GlobalModals`, `MythRouletteOverlay` e `StartScreen`.
-Atualizado `vitest` para `^4.1.12` sem `overrides`, zerando as 6 vulnerabilidades reportadas pelo `npm audit` (`found 0 vulnerabilities`), adicionado `*.zip` ao `.gitignore` e adaptado o mock de `AudioContext` em `tests/core/audio.test.ts` para construtor `function` exigido pelo Vitest 4.
-Eliminado vazamento visual de fundo e sobreposição do botão "Cancelar" nos modais do Altar de Transmutação (`PreparationScreen`), Expurgo da Loja (`ShopScreen`) e Remoção em Eventos (`EventScreen`), estendendo `ModalDialog` com `backdropBlur`/`footer` dedicado e extraindo `DeckCardGrid.tsx`.
-Adicionado `expectedTurn` opcional à ação `END_PLAYER_TURN` em `runReducer.ts` e bloqueio de envios duplicados no mesmo turno/frame para `PLAY_CARD` e `END_PLAYER_TURN` (clique e atalho `[E]`) em `CombatScreen.tsx`.
-Adicionados atalhos de teclado completos em `CombatScreen.tsx` (`1–0` para jogar cartas da mão, `←/→` para ciclar entre inimigos vivos e `E` para encerrar o turno) protegidos quando qualquer overlay modal, log ou campo de entrada estiver ativo, além de dica inline e item no modal "Como Jogar".
-Adicionado `defeatContext` ao `RunSummary` para registrar o algoz real (chefe, inimigo comum ou evento fatal) e exibido eco atmosférico curto (`resolveDefeatEcho`) conectando o encontro à Chave Ancestral em `EndRunScreen.tsx`, mantendo seu mistério intacto.
-Padronizada a âncora `fixed` inferior esquerda do botão "Pular Escolha" em `RewardScreen.tsx`, criada animação `.popupStack` (`enemyFloatUpFade`) com suporte a `prefers-reduced-motion` para popups de dano em `EnemyStageView`, e removida ocultação de scrollbar horizontal em `HudBar.module.css`.
-Protegido o botão "Nova Jornada" em `StartScreen.tsx` com painel inline `confirm-overwrite-panel` (`alertdialog`) quando `canContinue` é verdadeiro, e adicionado botão + `ModalDialog` "Como Jogar" (`how-to-play-modal`) com resumo conciso das regras.
-Sincronizada a documentação técnica de arquitetura em `docs/README.md` e `docs/architecture/` (`data-models.md`, `state-management.md`, `persistence.md`, `testing-strategy.md`, `folder-structure.md`, `system-architecture.md`, `technology-stack.md`, `development-roadmap.md` e `README.md`) com os contratos reais de `src/core/types/`, `runReducer.ts`, `storageAdapter.ts`, `safeStorage.ts` e `tests/core/`.
-Impedida a remoção ou sacrifício da última carta do baralho (`deck.length <= 1`) em `resolveEventChoice` (`eventEngine.ts`), `removeShopCard` (`shopEngine.ts`), `CHOOSE_PREPARATION_GACHA` (`runReducer.ts`), `EventScreen.tsx` e `ShopScreen.tsx`, evitando soft-lock em combates futuros com 0 cartas.
-Confirmado atendimento integral dos pré-requisitos do Design Gate `#45` (clareza de iniciativa e emboscada Turno 0, prévia de ameaça/dano, avisos de 5 batalhas no mapa/Chefe e guia de atributos na HUD/Dádivas), protegido por invariante consolidada em `tests/core/uiIntegrity.test.ts`.
-Adicionado `playUiSfx('CLICK')` à seleção de hexes e atalho em `MapScreen`, `playCombatSfx('HEAL')`/`playUiSfx('CARD_PURGE')`/`playUiSfx('CLICK')` em `PreparationScreen`, e efeito reativo `syncBgmTrack(resolveBgmTrack(...))` em `AudioDirector` (`src/App.tsx`) cobrindo todos os mitos e chefes.
-Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite de escolta em `SELECT_MAP_NODE` (`runReducer.ts`) e exibido banner diegético discreto (`boss-escort-banner`) no Turno 1 de `CombatScreen`.
-Convertido o indicador `F · A · I · C` da barra superior em botão interativo com guia explicativo acessível (`hud-stats-guide`) e adicionada prévia dinâmica do impacto em HP Máx e atributos em `DivineChoiceScreen` usando `applyDivineElementChoice`.
-Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem`), valores numéricos dinâmicos e rótulos de nós no mapa (`0.74rem`/`0.78rem` e badge AGI `0.7rem`), expandindo `.descChamber` (`top: 60.5%`, `portraitWindow` `height: 60.5%`, margens `10px`) para evitar cortes em cartas com 3 linhas.
+- `#34` — Coberta pela integração do `AudioDirector` (`soundEngine.ts`, `App.tsx` e `audio.test.ts`), que sincroniza trilhas ambientais sombrias em loop para todas as categorias (`MINOR`, `EPIC`, `APOCALYPTIC`).
+- `#40` — Padronizados todos os textos de UI (`DeckModal.tsx`, `HudBar.tsx`, `RewardScreen.tsx`, `CombatScreen.tsx`) e docs de combate/UI (`README.md`, `combat-system.md`, `bestiary.md`, `art-and-ui-direction.md`) para `Defesa` e `Baralho`, preservando `<title>` conforme validação e com guarda em `uiIntegrity.test.ts`.
+- `#30` — Corrigida a propagação de `narrativeText` no gerador procedural (`mapEngine.ts`), preenchidas frases ambientais temáticas para todos os 5 mitos adicionais + Elites/Chefe de Dédalo em `src/data/myths.ts`, e exibido o texto narrativo em tooltip (`MapNodeView.tsx`) e legenda ambiental no cabeçalho do mapa (`MapScreen.tsx`, `map-narrative-whisper`).
+- `#16` — Eliminada a duplicação entre `drawCards` e `drawHookCards` criando `src/core/combat/deckDraw.ts` (agora `applyRelicHooks` herda o log de `Mão cheia (10)` de forma idêntica a `combatEngine`), e fatiado `src/core/run/runReducer.ts` em `runRewardsAndSummary.ts`, `runCombatHandlers.ts` e `runNonCombatHandlers.ts` preservando todos os contratos de `RunState`.
+- `#29` — Criado `AncestralKeyIcon` (`#9e7d4a`) em `GameIcons.tsx`, incorporado o glifo da Chave Ancestral no cabeçalho da roleta de portais (`MythRouletteOverlay.tsx`) com transição `prefers-reduced-motion`-safe, e adicionada frase atmosférica de encerramento sobre a Chave Ancestral na tela de Vitória em `EndRunScreen.tsx`.
+- `#44` — Atualizados `myths-system.md`, `map-and-exploration.md`, `bestiary.md` e `project-overview.md` para refletir o mapa procedural ramificado em 3 raias/10 hexágonos, os 6 mitos jogáveis nas 3 categorias (`MINOR`, `EPIC`, `APOCALYPTIC`), seus inimigos/elites/chefes e regras vigentes em `src/data/` e `src/core/map/`.
+- `#73` — Classificados os 30 visuais e 18 efeitos de relíquias com `affinityTags` (`FIRE`, `POISON`, `DEFENSE`, `OFFENSE`, `UTILITY`), adicionada ponderação temática (`3×`) sem bloqueio do pool global em `relicPool.ts`, corrigido o comentário `15 -> 30` em `relics.ts`, e implementado 1 Reroll pago de cartas (`15 Ouro`, `REROLL_SHOP`) em `shopEngine.ts`, `runReducer.ts` e `ShopScreen.tsx`.
+- `#58` — Removidos seletores e props órfãos (`.screen-container`, `.legendScroll`, `inkColor`), preservando os tokens oficiais da paleta LIMBO em `tokens.css` e migrando os hexes legados de pergaminho (`#c18a4b`, `#efe7d6`, `#f4ebd8`, `#a69c83`) para as custom properties oficiais em `DiegeticUi`, `GlobalModals`, `MythRouletteOverlay` e `StartScreen`.
+- `#57` — Atualizado `vitest` para `^4.1.12` sem `overrides`, zerando as 6 vulnerabilidades reportadas pelo `npm audit` (`found 0 vulnerabilities`), adicionado `*.zip` ao `.gitignore` e adaptado o mock de `AudioContext` em `tests/core/audio.test.ts` para construtor `function` exigido pelo Vitest 4.
+- `#49` — Eliminado vazamento visual de fundo e sobreposição do botão "Cancelar" nos modais do Altar de Transmutação (`PreparationScreen`), Expurgo da Loja (`ShopScreen`) e Remoção em Eventos (`EventScreen`), estendendo `ModalDialog` com `backdropBlur`/`footer` dedicado e extraindo `DeckCardGrid.tsx`.
+- `#41` — Adicionado `expectedTurn` opcional à ação `END_PLAYER_TURN` em `runReducer.ts` e bloqueio de envios duplicados no mesmo turno/frame para `PLAY_CARD` e `END_PLAYER_TURN` (clique e atalho `[E]`) em `CombatScreen.tsx`.
+- `#38` — Adicionados atalhos de teclado completos em `CombatScreen.tsx` (`1–0` para jogar cartas da mão, `←/→` para ciclar entre inimigos vivos e `E` para encerrar o turno) protegidos quando qualquer overlay modal, log ou campo de entrada estiver ativo, além de dica inline e item no modal "Como Jogar".
+- `#22` — Adicionado `defeatContext` ao `RunSummary` para registrar o algoz real (chefe, inimigo comum ou evento fatal) e exibido eco atmosférico curto (`resolveDefeatEcho`) conectando o encontro à Chave Ancestral em `EndRunScreen.tsx`, mantendo seu mistério intacto.
+- `#13` — Padronizada a âncora `fixed` inferior esquerda do botão "Pular Escolha" em `RewardScreen.tsx`, criada animação `.popupStack` (`enemyFloatUpFade`) com suporte a `prefers-reduced-motion` para popups de dano em `EnemyStageView`, e removida ocultação de scrollbar horizontal em `HudBar.module.css`.
+- `#9` — Protegido o botão "Nova Jornada" em `StartScreen.tsx` com painel inline `confirm-overwrite-panel` (`alertdialog`) quando `canContinue` é verdadeiro, e adicionado botão + `ModalDialog` "Como Jogar" (`how-to-play-modal`) com resumo conciso das regras.
+- `#69` — Sincronizada a documentação técnica de arquitetura em `docs/README.md` e `docs/architecture/` (`data-models.md`, `state-management.md`, `persistence.md`, `testing-strategy.md`, `folder-structure.md`, `system-architecture.md`, `technology-stack.md`, `development-roadmap.md` e `README.md`) com os contratos reais de `src/core/types/`, `runReducer.ts`, `storageAdapter.ts`, `safeStorage.ts` e `tests/core/`.
+- `#53` — Impedida a remoção ou sacrifício da última carta do baralho (`deck.length <= 1`) em `resolveEventChoice` (`eventEngine.ts`), `removeShopCard` (`shopEngine.ts`), `CHOOSE_PREPARATION_GACHA` (`runReducer.ts`), `EventScreen.tsx` e `ShopScreen.tsx`, evitando soft-lock em combates futuros com 0 cartas.
+- `#45` — Confirmado atendimento integral dos pré-requisitos do Design Gate `#45` (clareza de iniciativa e emboscada Turno 0, prévia de ameaça/dano, avisos de 5 batalhas no mapa/Chefe e guia de atributos na HUD/Dádivas), protegido por invariante consolidada em `tests/core/uiIntegrity.test.ts`.
+- `#33` — Adicionado `playUiSfx('CLICK')` à seleção de hexes e atalho em `MapScreen`, `playCombatSfx('HEAL')`/`playUiSfx('CARD_PURGE')`/`playUiSfx('CLICK')` em `PreparationScreen`, e efeito reativo `syncBgmTrack(resolveBgmTrack(...))` em `AudioDirector` (`src/App.tsx`) cobrindo todos os mitos e chefes.
+- `#31` — Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite de escolta em `SELECT_MAP_NODE` (`runReducer.ts`) e exibido banner diegético discreto (`boss-escort-banner`) no Turno 1 de `CombatScreen`.
+- `#27` — Convertido o indicador `F · A · I · C` da barra superior em botão interativo com guia explicativo acessível (`hud-stats-guide`) e adicionada prévia dinâmica do impacto em HP Máx e atributos em `DivineChoiceScreen` usando `applyDivineElementChoice`.
+- `#39` — Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem`), valores numéricos dinâmicos e rótulos de nós no mapa (`0.74rem`/`0.78rem` e badge AGI `0.7rem`), expandindo `.descChamber` (`top: 60.5%`, `portraitWindow` `height: 60.5%`, margens `10px`) para evitar cortes em cartas com 3 linhas.
 
 ### Issues Travadas ou Puladas (`8`)
+- `#70` (*Pulada — Decisão de Design*): Issue marcada como `validation: rejected` (SSOT e regra travada de design exigem preservar a escolta de 2 Elites ao chegar ao Chefe com `< 5` batalhas); mitigação aplicada via visibilidade em `#7` e preview de escolta em `#72`.
 - `#71` (*Pulada — Decisão de Design*): Parte (b) contraria regra travada de progressão (`+2/+1`, `character-progression.md`) e parte (a) (rebalance de `WEAK`/`POISON`/`BURN`) altera regras de combate sem aprovação definitiva — programada para análise quantitativa na Fase 2 (`/simulador/RELATORIO.md`).
 - `#74` (*Pulada — Decisão de Design*): Conforme parecer oficial de validação, apenas o subitem `(c)` (acessibilidade monocromática e indicadores geométricos não-cor) foi incorporado via `#66`; `(a)` (*Undo* por snapshot de turno) foi rejeitado pelo risco de *RNG-scum* em `DRAW`, e `(b)` foi adiado para o backlog futuro pós-rebalanceamento (mantendo os 2 `CHALLENGE_PACTS` existentes).
 - `#20` (*Pulada — Decisão de Design*): Issue classificada como `validation: deferred`; upgrades pontuais '+' em cartas foram postergados ao backlog pós-MVP por redundância com o escalonamento dinâmico de atributos (`character-progression.md`).
 - `#24` (*Pulada — Decisão de Design*): Issue classificada como `validation: duplicate`; seus objetivos já foram implementados em `#4`, `#6`, `#53`, `#60` e `#75`.
-- **`#37` [REPLAYABILITY] Segundo Elite e Evento por mito (`validation: deferred`):** Pulada conforme validação — expansão substancial de conteúdo/arte reservada para pós-v0.1.
-- **`#42` [EDGE-CASE] Seed personalizada inválida (`validation: deferred`):** Pulada conforme validação (`Backlog futuro` P3 pós-estabilização).
-- **`#43` [EDGE-CASE] Reload durante `MythRouletteOverlay` (`validation: deferred`):** Pulada conforme validação (`Backlog futuro` pós-estabilização).
+- `#37` (*Pulada — Decisão de Design*): Classificada como `validation: deferred` (segundo Elite e Evento por mito reservado para expansão de conteúdo pós-v0.1).
+- `#42` (*Pulada — Decisão de Design*): Classificada como `validation: deferred` (nitpick cosmético P3 com corpo truncado; `createRng` já normaliza inteiros via `>>> 0`).
+- `#43` (*Pulada — Decisão de Design*): Classificada como `validation: deferred` (edge-case cosmético no reload em Hex 1; evita acoplar estado puramente visual em `RunState`).
 
 ### Como Testar
 - **Instalar dependências (se necessário):** `npm ci`
-- **Executar suíte de testes:** `npx vitest run` (ou `npm test`)
-- **Verificar tipos TypeScript:** `npx tsc --noEmit` *(obs.: o script `npm run typecheck` ainda não existe em `main` @ `2d6abab`)*
-- **Build de produção:** `npm run build`
+- **Verificar tipos TypeScript:** `npm run typecheck` (`tsc -p tsconfig.app.json && tsc --noEmit`)
+- **Executar suíte de testes:** `npx vitest run` (ou `npm test` — `Vitest v4.1.12`, `12` arquivos / `89` testes)
+- **Build de produção:** `npm run build` (`tsc -p tsconfig.app.json && tsc -b && vite build`)
 - **Rodar localmente:** `npm run dev`
-- **Auditoria de dependências:** `npm audit`
+- **Auditoria de dependências:** `npm audit` (`found 0 vulnerabilities`)
 
 ### Estado da Simulação (Fase 2)
-- **Status:** Não iniciada (aguardando conclusão integral da Fase 1 em `fix/issues-noturnas` e abertura do PR consolidado).
-- **Relatório previsto:** `/simulador/RELATORIO.md` (em `simulador/combate`).
+- **Status:** Iniciando após abertura do Pull Request da Fase 1 em `fix/issues-noturnas`.
+- **Relatório previsto:** `/simulador/RELATORIO.md` (branch `simulador/combate`).
 
 ---
 
