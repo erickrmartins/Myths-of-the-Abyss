@@ -30,8 +30,9 @@ export function ShopScreen() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '10px 24px 24px',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: '12px clamp(12px, 3vw, 24px) 84px',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.74)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -44,7 +45,8 @@ export function ShopScreen() {
         style={{
           width: '100%',
           maxWidth: 1060,
-          padding: '28px 38px 32px',
+          margin: 'auto 0',
+          padding: 'clamp(18px, 3vw, 30px) clamp(16px, 3.5vw, 38px) clamp(20px, 3vw, 32px)',
           display: 'flex',
           flexDirection: 'column',
           gap: 18,
@@ -74,8 +76,8 @@ export function ShopScreen() {
             display: 'flex',
             justifyContent: 'space-around',
             alignItems: 'flex-start',
-            flexWrap: 'nowrap',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 16,
           }}
         >
           {shop.cardOffers.map((offer) => {

@@ -29,9 +29,11 @@ export function EventScreen() {
         minHeight: 0,
         position: 'relative',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: 'clamp(14px, 3vw, 24px)',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -43,16 +45,17 @@ export function EventScreen() {
         style={{
           width: '100%',
           maxWidth: 940,
+          margin: 'auto 0',
           background: '#080a0c',
           border: '1px solid rgba(207, 212, 214, 0.24)',
           borderRadius: 4,
-          padding: '12px 28px 28px',
+          padding: '12px clamp(16px, 3vw, 28px) 28px',
           boxShadow: '0 22px 54px rgba(0, 0, 0, 0.9)',
           position: 'relative',
         }}
       >
         {/* Top-left overhanging Event Ribbon matching StS The Cleric */}
-        <div style={{ marginTop: -28, marginLeft: -36 }}>
+        <div style={{ marginTop: -24, marginLeft: 'clamp(-36px, -2vw, -12px)' }}>
           <RibbonTitle title={event.title} align="left" size="md" />
         </div>
 

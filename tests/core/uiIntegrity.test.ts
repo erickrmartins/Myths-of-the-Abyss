@@ -45,4 +45,26 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(globalSrc).toContain('--z-pause-modal');
     expect(deckSrc).toContain('--z-overlay-peek');
   });
+
+  it('ensures secondary screens allow wrapping/scrolling and DivineChoice confirms selection (#12)', () => {
+    const shopSrc = readSrc('src/ui/screens/ShopScreen.tsx');
+    expect(shopSrc).toContain("flexWrap: 'wrap'");
+    expect(shopSrc).toContain("overflowY: 'auto'");
+
+    const prepSrc = readSrc('src/ui/screens/PreparationScreen.tsx');
+    expect(prepSrc).toContain("flexWrap: 'wrap'");
+    expect(prepSrc).toContain("overflowY: 'auto'");
+
+    const eventSrc = readSrc('src/ui/screens/EventScreen.tsx');
+    expect(eventSrc).toContain("overflowY: 'auto'");
+
+    const divineSrc = readSrc('src/ui/screens/DivineChoiceScreen.tsx');
+    expect(divineSrc).toContain('auto-fit');
+    expect(divineSrc).toContain('confirm-divine-btn');
+    expect(divineSrc).toContain('Incorporar Dádiva');
+
+    const mapCss = readSrc('src/ui/screens/MapScreen.module.css');
+    expect(mapCss).toContain('.scrollViewport');
+    expect(mapCss).toContain('min-width: 960px');
+  });
 });
