@@ -798,7 +798,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
     price: 38,
-    description: 'Cura 3 + Constituição de HP e concede 3 de Defesa.',
+    exhaust: true,
+    description: 'Cura 3 + Constituição de HP e concede 3 de Defesa. Exaure.',
     effects: [
       { type: 'HEAL', baseValue: 3, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
       { type: 'BLOCK', baseValue: 3, target: 'SELF' },
@@ -984,9 +985,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_volsung',
     price: 46,
-    description: 'Cura 5 + Constituição de HP.',
+    exhaust: true,
+    description: 'Cura 7 + Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 5, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'HEAL', baseValue: 7, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
   },
   volsung_hoard_sweep: {
@@ -1125,9 +1127,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description: 'Cura 6 + Constituição de HP.',
+    exhaust: true,
+    description: 'Cura 8 + Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 6, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'HEAL', baseValue: 8, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
   },
 };

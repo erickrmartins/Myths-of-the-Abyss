@@ -152,6 +152,13 @@ describe('GAME_CATALOGS integrity', () => {
     const daedalusAvg = avgAttackPerEnergy('myth_daedalus');
     const orochiAvg = avgAttackPerEnergy('myth_orochi');
     expect(Math.abs(orochiAvg - daedalusAvg) / daedalusAvg).toBeLessThanOrEqual(0.15);
+
+    // #4: Every card with a HEAL effect must exhaust to avoid infinite combat healing stalls
+    for (const card of Object.values(CARDS)) {
+      if (card.effects.some((ef) => ef.type === 'HEAL')) {
+        expect(card.exhaust, `${card.id} HEAL card must exhaust (#4)`).toBe(true);
+      }
+    }
   });
 
   it('ensures every SVG asset referenced in catalogs exists under public/', () => {

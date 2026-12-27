@@ -8,7 +8,7 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`11`)
+### Issues Resolvidas (`12`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
@@ -20,6 +20,7 @@
 - `#15` — Removido o decremento de `WEAK` no início do turno em `tickTurnStatuses`, alinhando código ao SSOT (`combat-system.md:60`) para não anular debuffs de 1 pilha.
 - `#14` — Sincronizado `nextCombat.enemies` antes e após `ON_DAMAGE_TAKEN` (e `triggerKillRelics`) em `runEnemyPhase`, restaurando o efeito completo de *Espinhos da Sombra* em combates simples e múltiplos.
 - `#64` — Definida hierarquia centralizada de tokens `z-index` em `tokens.css` (`floating-nav < hud < inline-modal < overlay-peek < pause-modal < roulette-modal`), corrigindo `ShopScreen` (`zIndex 70 -> 45`) e garantindo botões `Cancelar` acima do hover das cartas.
+- `#4` — Adicionado `exhaust: true` e descrição `Exaure.` em `orochi_kushinada_ward`, `volsung_sigmund_toast` (`7+CON`) e `typhon_phoenix_ember` (`8+CON`), com invariante garantindo `exhaust` em todas as cartas com `HEAL`.
 
 ### Issues Travadas ou Puladas (`0`)
 - Nenhuma ainda.
@@ -69,7 +70,7 @@
 | 9 | #15 | `high` | `approved` | — | #14, #71 | 2026-12-24 | [GAMEPLAY CODE] WEAK decai no início do turno do afetado, anulando debuffs de 1 pilha | Resolvida | `statusEffects.ts` + `combat.test.ts` (`npx tsc --noEmit`, `38/38` testes) |
 | 10 | #14 | `high` | `approved` | #15 | #61 | 2026-12-24 | [GAMEPLAY CODE] Mutações de ON_DAMAGE_TAKEN (Espinhos da Sombra) são sobrescritas em runEnemyPhase | Resolvida | `combatEngine.ts` + `combat.test.ts` (`npx tsc --noEmit`, `39/39` testes) |
 | 11 | #64 | `high` | `approved` | — | #49, #65 | 2026-12-26 | [UI/UX] Colisão de z-index no expurgo de ShopScreen (zIndex 70) oculta Pause, Baralho e Mapa atrás do modal enquanto HudBar segue ativa | Resolvida | `tokens.css` + modais + `uiIntegrity.test.ts` (`npx tsc --noEmit`, `40/40` testes, `vite build`) |
-| 12 | #4 | `high` | `approved` | — | #24 | 2026-12-24 | [BALANCE] Cartas de HEAL sem exhaust (orochi_kushinada_ward, volsung_sigmund_toast, typhon_phoenix_ember) permitem cura infinita | Pendente | — |
+| 12 | #4 | `high` | `approved` | — | #24 | 2026-12-24 | [BALANCE] Cartas de HEAL sem exhaust (orochi_kushinada_ward, volsung_sigmund_toast, typhon_phoenix_ember) permitem cura infinita | Resolvida | `cards.ts` + `dataIntegrity.test.ts` (`npx tsc --noEmit`, `40/40` testes) |
 | 13 | #12 | `high` | `approved` | — | #67 | 2026-12-24 | [UI/UX] Telas secundárias (ShopScreen, DivineChoiceScreen, PreparationScreen, MapScreen) cortam em telas estreitas | Pendente | — |
 | 14 | #17 | `high` | `approved` | #3, #50, #54 | #19, #69 | 2026-12-24 | [QA] loadSavedRun sem validação de schema e saveAndReturnToMenu isola runs se localStorage falhar | Pendente | — |
 | 15 | #26 | `high` | `changes-required` | — | #25, #45 | 2026-12-24 | [ONBOARDING] Intenções inimigas e status dependem de tooltip (hover) e não comunicam efeitos em touch ou leitura rápida | Pendente | — |
@@ -139,3 +140,4 @@
 - **#15 (`high`) — Resolvida:** Confirmado em `src/core/combat/statusEffects.ts` que `tickTurnStatuses` decrementava `WEAK` em `1` antes do ataque, anulando qualquer aplicação de 1 pilha apesar de `combat-system.md:60` especificar duração pelo combate inteiro. Removido o decremento e adicionado teste em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `38/38` testes).
 - **#14 (`high`) — Resolvida:** Confirmado em `src/core/combat/combatEngine.ts` (`runEnemyPhase`) que `nextEnemies` local sobrescrevia `nextCombat.enemies` após `applyRelicHooks('ON_DAMAGE_TAKEN', ...)`, anulando `BURN`/`WEAK` aplicados por *Espinhos da Sombra*. Aplicada sincronização bidirecional entre `nextEnemies` e `nextCombat.enemies` antes/depois dos hooks (e abates por retaliação), com teste multi-inimigo em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `39/39` testes).
 - **#64 (`high`) — Resolvida:** Confirmado em `ShopScreen.tsx` que o modal de expurgo usava `zIndex: 70` acima de `PAUSE` (`60`) e `DECK`/`MAP_PEEK` (`55`), ocultando-os atrás do seletor. Definidos tokens `--z-*` em `src/ui/styles/tokens.css`, aplicados em `HudBar`, `GlobalModals`, `DeckModal`, `MythRouletteOverlay`, `ShopScreen`, `EventScreen` e `PreparationScreen` (incluindo `zIndex: 45` no wrapper de `Cancelar`/`Voltar`) e adicionado `tests/core/uiIntegrity.test.ts`. Verificado com `npx tsc --noEmit`, `npx vitest run` (`11/11` arquivos, `40/40` testes) e `npm run build`.
+- **#4 (`high`) — Resolvida:** Confirmado que `orochi_kushinada_ward`, `volsung_sigmund_toast` e `typhon_phoenix_ember` não possuíam `exhaust: true`, permitindo cura infinita. Adicionado `exhaust: true` + `Exaure.` (e calibrado valor de `volsung_sigmund_toast` para `7+CON` e `typhon_phoenix_ember` para `8+CON`) em `src/data/cards.ts`, além de asserção global em `tests/core/dataIntegrity.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`11/11` arquivos, `40/40` testes).
