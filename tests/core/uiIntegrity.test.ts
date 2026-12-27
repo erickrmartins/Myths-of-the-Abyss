@@ -138,4 +138,11 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(barSrc).toContain('dot-lethal');
     expect(barSrc).toContain('Letal DoT');
   });
+
+  it('displays explicit 5-battle escort warning and highlights active unlocked route edges in MapScreen (#7)', () => {
+    const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
+    expect(mapSrc).toContain('boss-escort-warning');
+    expect(mapSrc).toContain('&lt; 5 batalhas');
+    expect(mapSrc).toContain('isActiveRoute');
+  });
 });

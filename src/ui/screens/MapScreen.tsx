@@ -74,6 +74,14 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
             >
               Batalhas: {state.battlesInCurrentMyth}/5 mín.
             </span>
+            {state.battlesInCurrentMyth < 5 && (
+              <span
+                style={{ fontSize: '0.72rem', color: '#d4ab73', opacity: 0.92 }}
+                data-testid={readOnly ? undefined : 'boss-escort-warning'}
+              >
+                ⚠ &lt; 5 batalhas: o Chefe virá com 2 guardas (Elites)
+              </span>
+            )}
 
             {bypassAvailable && (
               <button
@@ -110,6 +118,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                 return node.nextNodeIds.map((nextId) => {
                   const to = coordByNodeId.get(nextId);
                   if (!to) return null;
+                  const toNode = state.currentMapNodes.find((n) => n.id === nextId);
+                  const isActiveRoute = Boolean(
+                    node.completed && toNode && toNode.unlocked && !toNode.completed
+                  );
                   return (
                     <line
                       key={`${node.id}->${nextId}`}
@@ -117,10 +129,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                       y1={from.y}
                       x2={to.x}
                       y2={to.y}
-                      stroke="#898f92"
-                      strokeWidth="0.65"
-                      strokeDasharray="1.8 1.4"
-                      opacity={node.completed ? 0.85 : 0.45}
+                      stroke={isActiveRoute ? '#e4e7e8' : '#898f92'}
+                      strokeWidth={isActiveRoute ? '1' : '0.65'}
+                      strokeDasharray={isActiveRoute ? undefined : '1.8 1.4'}
+                      opacity={isActiveRoute ? 0.95 : node.completed ? 0.85 : 0.45}
                     />
                   );
                 });
