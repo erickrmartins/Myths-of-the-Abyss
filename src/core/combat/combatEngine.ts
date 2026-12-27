@@ -666,15 +666,17 @@ function applySingleCardEffect(
         ...nextCombat,
         log: [...nextCombat.log, `Recuperou ${healed} de HP.`],
       };
-      const healHook = applyRelicHooks('ON_HEAL', {
-        character: nextChar,
-        combat: nextCombat,
-        relicEffects,
-        rng: nextRng,
-      });
-      nextChar = healHook.character;
-      nextCombat = healHook.combat;
-      nextRng = healHook.rng ?? nextRng;
+      if (healed > 0) {
+        const healHook = applyRelicHooks('ON_HEAL', {
+          character: nextChar,
+          combat: nextCombat,
+          relicEffects,
+          rng: nextRng,
+        });
+        nextChar = healHook.character;
+        nextCombat = healHook.combat;
+        nextRng = healHook.rng ?? nextRng;
+      }
       break;
     }
 

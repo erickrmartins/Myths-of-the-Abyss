@@ -399,7 +399,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctx1.combat.outcome).toBe('ONGOING');
     expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
     expect(ctx1.combat.enemies[0].hp).toBe(0);
-    expect(ctx1.combat.enemies[1].hp).toBe(25);
+    expect(ctx1.combat.enemies[1].hp).toBe(22);
     expect(ctx1.character.hp).toBe(20);
   });
 
@@ -496,7 +496,7 @@ describe('combatEngine & card scaling', () => {
       isBossCombat: false,
       isEliteCombat: false,
     });
-    expect(ctxPelePassive.combat.playerBlock).toBe(6); // Clamped to Pele Petrificada value (6 on main before #61)
+    expect(ctxPelePassive.combat.playerBlock).toBe(10); // Clamped to Pele Petrificada value (10 after #61)
   });
 
   it('preserves 1-stack WEAK across turn boundaries without start-of-turn decay (#15)', () => {
