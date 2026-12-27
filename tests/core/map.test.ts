@@ -168,4 +168,16 @@ describe('mapEngine', () => {
       }
     }
   });
+
+  it('propagates narrativeText cleanly into procedural MapNodes across all 6 myths (#30)', () => {
+    for (const myth of Object.values(MYTHS)) {
+      const nodes = buildMythMapNodes(myth, createRng(42));
+      const f1Nodes = nodes.filter((n) => n.hexNumber === 1);
+      expect(f1Nodes.every((n) => Boolean(n.narrativeText)), `${myth.id} F1 narrativeText`).toBe(true);
+      const boss = nodes.find((n) => n.type === 'BOSS')!;
+      expect(Boolean(boss.narrativeText), `${myth.id} BOSS narrativeText`).toBe(true);
+      const prep = nodes.find((n) => n.type === 'PREPARATION')!;
+      expect(Boolean(prep.narrativeText), `${myth.id} PREP narrativeText`).toBe(true);
+    }
+  });
 });

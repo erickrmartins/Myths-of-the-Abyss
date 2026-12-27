@@ -8,6 +8,7 @@ interface MapNodeViewProps {
   canBypassToNode: boolean;
   readOnly?: boolean;
   onSelect: (useBypass: boolean) => void;
+  onInspect?: (node: MapNode | null) => void;
 }
 
 const NODE_TYPE_LABELS: Record<MapNode['type'], string> = {
@@ -67,6 +68,7 @@ export function MapNodeView({
   canBypassToNode,
   readOnly = false,
   onSelect,
+  onInspect,
 }: MapNodeViewProps) {
   const { state, catalogs } = useGame();
   const isAvailableNormal = node.unlocked && !node.completed;
@@ -108,20 +110,25 @@ export function MapNodeView({
   const escortNote = hasBossEscort
     ? ' • Escolta ativa (< 5 batalhas: +2× Elite!)'
     : '';
+  const narrativeSuffix = node.narrativeText ? ` — "${node.narrativeText}"` : '';
   const tooltipText =
     previewEnemies.length > 0
       ? `Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label} | ${enemyPreviewLabel} • ${
           enemyActsFirst
             ? `Inimigo age primeiro (Sua AGI ${playerAgility})`
             : `A Sombra age primeiro (Sua AGI ${playerAgility})`
-        }${escortNote}`
-      : `Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label}`;
+        }${escortNote}${narrativeSuffix}`
+      : `Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label}${narrativeSuffix}`;
 
   return (
     <button
       type="button"
       disabled={!clickable}
       onClick={() => clickable && onSelect(Boolean(isAvailableBypass && !isAvailableNormal))}
+      onMouseEnter={() => onInspect?.(node)}
+      onMouseLeave={() => onInspect?.(null)}
+      onFocus={() => onInspect?.(node)}
+      onBlur={() => onInspect?.(null)}
       data-testid={readOnly ? undefined : `map-hex-${node.hexNumber}`}
       title={tooltipText}
       style={{

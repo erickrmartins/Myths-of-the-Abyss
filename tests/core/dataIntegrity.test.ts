@@ -180,6 +180,14 @@ describe('GAME_CATALOGS integrity', () => {
         expect(validTags.has(tag)).toBe(true);
       }
     }
+
+    // #30: All 6 myths populate atmospheric narrativeText on entry, Elite, Preparation, and Boss hexes
+    for (const myth of Object.values(MYTHS)) {
+      expect(myth.hexes.some((h) => h.hexNumber === 1 && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'ELITE' && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'PREPARATION' && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'BOSS' && Boolean(h.narrativeText))).toBe(true);
+    }
   });
 
   it('ensures every SVG asset referenced in catalogs exists under public/', () => {

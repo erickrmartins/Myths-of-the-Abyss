@@ -179,9 +179,13 @@ function buildProceduralMythMapNodes(
   const combatTemplates = myth.hexes.filter((h) => h.type === 'COMBAT' && h.enemyIds?.length);
   const soloTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) === 1);
   const doubleTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) > 1);
+  const entryTemplate = myth.hexes.find((h) => h.hexNumber === 1);
   const eliteTemplate = myth.hexes.find((h) => h.type === 'ELITE');
+  const shopTemplate = myth.hexes.find((h) => h.type === 'SHOP');
   const eventTemplate = myth.hexes.find((h) => h.type === 'EVENT');
-  const prepTemplate = myth.hexes.find((h) => h.type === 'PREPARATION');
+  const prepTemplate =
+    myth.hexes.find((h) => h.type === 'PREPARATION' && h.hexNumber === 9) ??
+    myth.hexes.find((h) => h.type === 'PREPARATION');
   const bossTemplate = myth.hexes.find((h) => h.type === 'BOSS');
 
   const nodes: MapNode[] = [];
@@ -242,6 +246,14 @@ function buildProceduralMythMapNodes(
               : undefined
             : undefined,
         eventId: type === 'EVENT' ? eventTemplate?.eventId : undefined,
+        narrativeText:
+          type === 'COMBAT'
+            ? (f === 1 ? entryTemplate?.narrativeText : undefined) ?? combatPick?.narrativeText
+            : type === 'ELITE'
+            ? eliteTemplate?.narrativeText
+            : type === 'SHOP'
+            ? shopTemplate?.narrativeText
+            : eventTemplate?.narrativeText,
       });
     }
   }
@@ -256,6 +268,7 @@ function buildProceduralMythMapNodes(
     completed: false,
     unlocked: false,
     nextNodeIds: [`${myth.id}-boss`],
+    narrativeText: prepTemplate?.narrativeText,
   });
 
   nodes.push({
@@ -269,6 +282,7 @@ function buildProceduralMythMapNodes(
     unlocked: false,
     nextNodeIds: [],
     enemyIds: bossTemplate?.enemyIds ? [...bossTemplate.enemyIds] : undefined,
+    narrativeText: bossTemplate?.narrativeText,
   });
 
   return { nodes, nextRng: currentRng };

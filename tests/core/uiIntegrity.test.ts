@@ -423,4 +423,14 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(endSrc).toContain('end-run-victory-key-echo');
     expect(endSrc).toContain('AncestralKeyIcon');
   });
+
+  it('surfaces environmental map narrativeText in MapScreen header whisper and MapNodeView tooltips (#30)', () => {
+    const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
+    expect(mapSrc).toContain('map-narrative-whisper');
+    expect(mapSrc).toContain('narrativeText');
+
+    const nodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
+    expect(nodeSrc).toContain('node.narrativeText');
+    expect(nodeSrc).toContain('onInspect');
+  });
 });

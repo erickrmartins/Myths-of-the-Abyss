@@ -38,10 +38,16 @@ function getNodeCoord(node: MapNode): { x: number; y: number } {
 export function MapParchmentContent({ readOnly = false }: MapParchmentContentProps) {
   const { state, catalogs, dispatch } = useGame();
   const [bypassMode, setBypassMode] = useState(false);
+  const [inspectedNode, setInspectedNode] = useState<MapNode | null>(null);
 
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const bypassAvailable = !readOnly && hasAvailableMapBypass(state.character);
   const effectiveBypass = bypassMode && bypassAvailable;
+  const activeNarrative =
+    inspectedNode?.narrativeText ??
+    state.currentMapNodes.find((n) => n.unlocked && !n.completed && n.narrativeText)
+      ?.narrativeText ??
+    currentMyth?.description;
 
   const coordByNodeId = new Map<string, { x: number; y: number }>();
   state.currentMapNodes.forEach((node) => {
@@ -57,6 +63,21 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
               {currentMyth?.name}
             </div>
             <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{currentMyth?.culture}</div>
+            {activeNarrative && (
+              <div
+                data-testid={readOnly ? undefined : 'map-narrative-whisper'}
+                style={{
+                  fontSize: '0.74rem',
+                  fontStyle: 'italic',
+                  color: 'var(--text-bone)',
+                  opacity: 0.9,
+                  marginTop: 2,
+                  maxWidth: 540,
+                }}
+              >
+                {activeNarrative}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
@@ -168,6 +189,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                     bypassActive={effectiveBypass}
                     canBypassToNode={allowBypass}
                     readOnly={readOnly}
+                    onInspect={setInspectedNode}
                     onSelect={(useBypass) => {
                       playUiSfx('CLICK');
                       setBypassMode(false);
