@@ -46,6 +46,12 @@ const BASIC_GOLD_MAX = 25;
 const ELITE_GOLD_MIN = 25;
 const ELITE_GOLD_MAX = 35;
 const BOSS_GOLD_REWARD = 35;
+const MULTI_ENEMY_GOLD_BONUS = 6;
+const MYTH_GOLD_BONUS: Record<MythCategory, number> = {
+  MINOR: 0,
+  EPIC: 8,
+  APOCALYPTIC: 14,
+};
 const REWARD_CARD_CHOICES_COUNT = 3;
 
 /**
@@ -197,6 +203,7 @@ function buildCombatReward(
   usedRelicEffectIds: readonly string[],
   isElite: boolean,
   isBoss: boolean,
+  enemyCount: number,
   catalogs: GameCatalogs,
   rng: RngState
 ): { reward: PendingReward; nextRng: RngState } {
@@ -209,6 +216,10 @@ function buildCombatReward(
       : nextInt(nextRng, BASIC_GOLD_MIN, BASIC_GOLD_MAX);
     gold = goldRoll.value;
     nextRng = goldRoll.nextRng;
+  }
+  gold += MYTH_GOLD_BONUS[myth.category] ?? 0;
+  if (!isBoss && enemyCount > 1) {
+    gold += MULTI_ENEMY_GOLD_BONUS;
   }
 
   const mythCards = myth.cardPoolIds
@@ -362,6 +373,7 @@ function handleCombatOutcome(
     state.usedRelicEffectIds,
     nextCombat.isEliteCombat,
     nextCombat.isBossCombat,
+    nextCombat.enemies.length,
     catalogs,
     nextRng
   );

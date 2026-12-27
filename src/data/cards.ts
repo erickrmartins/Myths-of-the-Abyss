@@ -1074,7 +1074,7 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
-    price: 56,
+    price: 55,
     description: 'Causa 17 + 2.5×Força de dano.',
     effects: [
       { type: 'DAMAGE', baseValue: 17, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },

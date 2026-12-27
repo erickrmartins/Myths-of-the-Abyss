@@ -158,6 +158,10 @@ describe('GAME_CATALOGS integrity', () => {
       if (card.effects.some((ef) => ef.type === 'HEAL')) {
         expect(card.exhaust, `${card.id} HEAL card must exhaust (#4)`).toBe(true);
       }
+      if (card.price !== undefined) {
+        expect(card.price, `${card.id} price >= 25 (#60)`).toBeGreaterThanOrEqual(25);
+        expect(card.price, `${card.id} price <= 55 (#60)`).toBeLessThanOrEqual(55);
+      }
     }
   });
 
