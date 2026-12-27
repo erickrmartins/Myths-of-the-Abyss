@@ -2,6 +2,7 @@ import type { RngState } from '../rng/seededRng';
 import { shuffle } from '../rng/seededRng';
 import type {
   CardEffect,
+  ChallengePactId,
   CharacterState,
   CombatCardInstance,
   CombatEnemyState,
@@ -369,22 +370,37 @@ export function initCombat(
   enemyDefs: readonly EnemyDefinition[],
   rng: RngState,
   relicEffects: Record<string, RelicEffectDefinition>,
-  flags: { isBossCombat: boolean; isEliteCombat: boolean }
+  flags: {
+    isBossCombat: boolean;
+    isEliteCombat: boolean;
+    challengePactIds?: readonly ChallengePactId[];
+  }
 ): CombatContext {
-  const enemies: CombatEnemyState[] = enemyDefs.map((def, index) => ({
-    instanceId: `enemy-${index}-${def.id}`,
-    definitionId: def.id,
-    name: def.name,
-    category: def.category,
-    hp: def.maxHp,
-    maxHp: def.maxHp,
-    agility: def.agility,
-    block: 0,
-    spritePath: def.spritePath,
-    statuses: createEmptyStatuses(),
-    intents: def.intents,
-    currentIntentIndex: 0,
-  }));
+  const pacts = new Set(flags.challengePactIds ?? []);
+  const escortActive = flags.isBossCombat && pacts.has('PACT_ESCORT');
+  const hasteBonus = pacts.has('PACT_HASTE') ? 1 : 0;
+
+  const enemies: CombatEnemyState[] = enemyDefs.map((def, index) => {
+    const scaledMaxHp = escortActive ? Math.ceil(def.maxHp * 1.25) : def.maxHp;
+    const baseStatuses = createEmptyStatuses();
+    if (escortActive) {
+      baseStatuses.STRENGTH = 1;
+    }
+    return {
+      instanceId: `enemy-${index}-${def.id}`,
+      definitionId: def.id,
+      name: def.name,
+      category: def.category,
+      hp: scaledMaxHp,
+      maxHp: scaledMaxHp,
+      agility: def.agility + hasteBonus,
+      block: 0,
+      spritePath: def.spritePath,
+      statuses: baseStatuses,
+      intents: def.intents,
+      currentIntentIndex: 0,
+    };
+  });
 
   const deckInstances: CombatCardInstance[] = character.deck.map((def, idx) => ({
     instanceId: `card-${idx}-${def.id}`,
@@ -408,6 +424,7 @@ export function initCombat(
     hand: [],
     discardPile: [],
     exhaustPile: [],
+    activePowers: [],
     enemies,
     isBossCombat: flags.isBossCombat,
     isEliteCombat: flags.isEliteCombat,
@@ -700,20 +717,27 @@ export function playCard(
   }
 
   const nextHand = ctx.combat.hand.filter((_, i) => i !== cardIdx);
-  const sendsToExhaust = Boolean(card.definition.exhaust);
+  const isPowerCard = card.definition.type === 'POWER';
+  const sendsToExhaust = !isPowerCard && Boolean(card.definition.exhaust);
   let nextCombat: CombatState = {
     ...ctx.combat,
     energy: ctx.combat.energy - card.definition.cost,
     hand: nextHand,
-    discardPile: sendsToExhaust
-      ? ctx.combat.discardPile
-      : [...ctx.combat.discardPile, card],
+    discardPile:
+      isPowerCard || sendsToExhaust
+        ? ctx.combat.discardPile
+        : [...ctx.combat.discardPile, card],
     exhaustPile: sendsToExhaust
       ? [...(ctx.combat.exhaustPile ?? []), card]
       : ctx.combat.exhaustPile ?? [],
+    activePowers: isPowerCard
+      ? [...(ctx.combat.activePowers ?? []), card]
+      : ctx.combat.activePowers ?? [],
     log: [
       ...ctx.combat.log,
-      `Jogou ${card.definition.name}${sendsToExhaust ? ' (Exaurida)' : ''}.`,
+      `Jogou ${card.definition.name}${
+        isPowerCard ? ' (Poder ativo)' : sendsToExhaust ? ' (Exaurida)' : ''
+      }.`,
     ],
   };
 

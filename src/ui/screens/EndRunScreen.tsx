@@ -1,5 +1,6 @@
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
+import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -10,7 +11,7 @@ import { useGame } from '../context/GameContext';
  * - Myth progression bar + beveled HexActionBtn (`Voltar ao Início`) centered below.
  */
 export function EndRunScreen() {
-  const { state, catalogs, dispatch } = useGame();
+  const { state, catalogs, dispatch, runHistory } = useGame();
   const summary = state.runSummary;
   const isVictory = state.phase === 'VICTORY';
 
@@ -29,6 +30,16 @@ export function EndRunScreen() {
         ['Chefes Derrotados', summary.bossWins],
         ['Ouro Acumulado', summary.goldEarned],
         ['Tamanho do Baralho', summary.deckSize],
+        ...(summary.challengePactIds && summary.challengePactIds.length > 0
+          ? [
+              [
+                'Pactos Ativos',
+                summary.challengePactIds
+                  .map((id) => CHALLENGE_PACTS[id]?.name ?? id)
+                  .join(', '),
+              ] as [string, string],
+            ]
+          : []),
       ]
     : [];
 
@@ -54,7 +65,7 @@ export function EndRunScreen() {
 
       <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 580 }}>
         {isVictory
-          ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}.`
+          ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}. Crônica: ${runHistory.victories} vitória(s) • ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} mitos vencidos.`
           : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}. ${
               currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
                 ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas.'

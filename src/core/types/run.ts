@@ -17,7 +17,7 @@ import type {
 import type { ModifierDefinition, RaceDefinition } from './stats';
 
 /**
- * Top-level Run state machine, catalogs bundle, and 17 discriminated RunActions.
+ * Top-level Run state machine, catalogs bundle, and discriminated RunActions.
  */
 export type RunPhase =
   | 'START'
@@ -30,6 +30,8 @@ export type RunPhase =
   | 'EVENT'
   | 'VICTORY'
   | 'DEFEAT';
+
+export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
 
 export interface RunSummary {
   seed: number;
@@ -44,6 +46,9 @@ export interface RunSummary {
   divineElementsChosen: string[];
   deckSize: number;
   victory: boolean;
+  mythOrder?: string[];
+  clearedMythIds?: string[];
+  challengePactIds?: ChallengePactId[];
 }
 
 export interface RunState {
@@ -68,6 +73,7 @@ export interface RunState {
   eventState: EventState | null;
   divineChoices: DivineElementDefinition[];
   modifierIds: string[];
+  challengePactIds?: ChallengePactId[];
   runSummary: RunSummary | null;
 }
 
@@ -89,11 +95,13 @@ export type RunAction =
       raceId?: string;
       seed?: number;
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
+      challengePactIds?: ChallengePactId[];
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
   | { type: 'END_PLAYER_TURN' }
+  | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
   | { type: 'CLAIM_REWARD_GOLD' }
   | { type: 'CLAIM_REWARD_CARD'; cardId: string }
   | { type: 'CLAIM_REWARD_RELIC' }

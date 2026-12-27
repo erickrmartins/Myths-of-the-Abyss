@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { playCombatSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
-import { EnemyStageView } from '../components/EnemyStageView';
+import { EnemyStageView, type FloatingPopup } from '../components/EnemyStageView';
 import { EntityHealthBar } from '../components/EntityHealthBar';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
@@ -37,23 +37,40 @@ export function CombatScreen() {
   const [stageShake, setStageShake] = useState(false);
   const [hurtEnemyIds, setHurtEnemyIds] = useState<Record<string, boolean>>({});
   const [lungingEnemyIds, setLungingEnemyIds] = useState<Record<string, boolean>>({});
-  const [playerPopup, setPlayerPopup] = useState<{ id: number; text: string; color: string } | null>(null);
-  const [enemyPopups, setEnemyPopups] = useState<Record<string, { id: number; text: string; color: string }>>({});
+  const [playerPopups, setPlayerPopups] = useState<FloatingPopup[]>([]);
+  const [enemyPopups, setEnemyPopups] = useState<Record<string, FloatingPopup[]>>({});
 
   const popupCounterRef = useRef(0);
   const ambushShownKeyRef = useRef<string | null>(null);
+  const ambushLungeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const playerLungeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const visualResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPopupsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const secondarySfxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevSnapshotRef = useRef<{
     hp: number;
     block: number;
+    playerStatusesSum: number;
     enemies: Record<string, { hp: number; statusesSum: number }>;
     turn: number;
     outcome: string;
   } | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (ambushLungeTimerRef.current) clearTimeout(ambushLungeTimerRef.current);
+      if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
+      if (visualResetTimerRef.current) clearTimeout(visualResetTimerRef.current);
+      if (clearPopupsTimerRef.current) clearTimeout(clearPopupsTimerRef.current);
+      if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!combat) {
       prevSnapshotRef.current = null;
       ambushShownKeyRef.current = null;
+      setLungingEnemyIds({});
       return;
     }
     const stillAlive = combat.enemies.some(
@@ -72,23 +89,37 @@ export function CombatScreen() {
       const sum = e.statuses.BURN + e.statuses.POISON + e.statuses.WEAK + e.statuses.STRENGTH;
       nextEnemiesMap[e.instanceId] = { hp: e.hp, statusesSum: sum };
     }
+    const playerStatusesSum =
+      combat.playerStatuses.BURN +
+      combat.playerStatuses.POISON +
+      combat.playerStatuses.WEAK +
+      combat.playerStatuses.STRENGTH;
 
     const ambushKey = `${state.currentNodeId}-${combat.enemies.map((e) => e.instanceId).join(',')}`;
     if (
       combat.turn === 1 &&
       combat.openingAmbush &&
-      combat.openingAmbush.totalHpLost > 0 &&
+      (combat.openingAmbush.totalHpLost > 0 || playerStatusesSum > 0 || combat.outcome === 'DEFEAT') &&
       ambushShownKeyRef.current !== ambushKey
     ) {
       ambushShownKeyRef.current = ambushKey;
-      const pid = ++popupCounterRef.current;
+      const ambushPopups: FloatingPopup[] = [];
+      if (combat.openingAmbush.totalHpLost > 0) {
+        ambushPopups.push({
+          id: ++popupCounterRef.current,
+          text: `-${combat.openingAmbush.totalHpLost} HP (Emboscada!)`,
+          color: '#f2958b',
+        });
+      } else {
+        ambushPopups.push({
+          id: ++popupCounterRef.current,
+          text: 'Emboscada!',
+          color: '#d4ab73',
+        });
+      }
       setPlayerHurt(true);
       setStageShake(true);
-      setPlayerPopup({
-        id: pid,
-        text: `-${combat.openingAmbush.totalHpLost} HP (Emboscada!)`,
-        color: '#f2958b',
-      });
+      setPlayerPopups(ambushPopups);
       const attackersSet: Record<string, boolean> = {};
       combat.enemies.forEach((e) => {
         if (combat.openingAmbush?.attackers.includes(e.name)) {
@@ -97,48 +128,82 @@ export function CombatScreen() {
       });
       setLungingEnemyIds(attackersSet);
       playCombatSfx('HIT_PLAYER');
-      const timer = setTimeout(() => {
+      if (combat.outcome === 'DEFEAT') {
+        if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
+        secondarySfxTimerRef.current = setTimeout(() => playCombatSfx('DEFEAT'), 180);
+      }
+      if (ambushLungeTimerRef.current) clearTimeout(ambushLungeTimerRef.current);
+      ambushLungeTimerRef.current = setTimeout(() => {
         setPlayerHurt(false);
         setStageShake(false);
         setLungingEnemyIds({});
       }, 320);
+      if (clearPopupsTimerRef.current) clearTimeout(clearPopupsTimerRef.current);
+      clearPopupsTimerRef.current = setTimeout(() => {
+        setPlayerPopups([]);
+        setEnemyPopups({});
+      }, 1100);
       prevSnapshotRef.current = {
         hp: state.character.hp,
         block: combat.playerBlock,
+        playerStatusesSum,
         enemies: nextEnemiesMap,
         turn: combat.turn,
         outcome: combat.outcome,
       };
-      return () => clearTimeout(timer);
+      return;
     }
 
     const prev = prevSnapshotRef.current;
     if (prev) {
       const hpDiff = state.character.hp - prev.hp;
       const blockDiff = combat.playerBlock - prev.block;
-      let playedSound = false;
+      const playerStatusGain = playerStatusesSum - prev.playerStatusesSum;
+      const nextPlayerPopups: FloatingPopup[] = [];
+      const sfxQueue: Array<Parameters<typeof playCombatSfx>[0]> = [];
 
       if (hpDiff < 0) {
-        const pid = ++popupCounterRef.current;
         setPlayerHurt(true);
         setStageShake(true);
-        setPlayerPopup({ id: pid, text: `${hpDiff} HP`, color: '#f2958b' });
-        playCombatSfx('HIT_PLAYER');
-        playedSound = true;
+        nextPlayerPopups.push({
+          id: ++popupCounterRef.current,
+          text: `${hpDiff} HP`,
+          color: '#f2958b',
+        });
+        sfxQueue.push('HIT_PLAYER');
       } else if (hpDiff > 0) {
-        const pid = ++popupCounterRef.current;
-        setPlayerPopup({ id: pid, text: `+${hpDiff} HP`, color: '#9ea882' });
-        playCombatSfx('HEAL');
-        playedSound = true;
-      } else if (blockDiff > 0) {
-        const pid = ++popupCounterRef.current;
-        setPlayerPopup({ id: pid, text: `+${blockDiff} Escudo`, color: '#9ab4b8' });
-        playCombatSfx('BLOCK');
-        playedSound = true;
+        nextPlayerPopups.push({
+          id: ++popupCounterRef.current,
+          text: `+${hpDiff} HP`,
+          color: '#9ea882',
+        });
+        sfxQueue.push('HEAL');
+      }
+
+      if (blockDiff > 0) {
+        nextPlayerPopups.push({
+          id: ++popupCounterRef.current,
+          text: `+${blockDiff} Defesa`,
+          color: '#9ab4b8',
+        });
+        sfxQueue.push('BLOCK');
+      }
+
+      if (playerStatusGain > 0 && hpDiff >= 0) {
+        nextPlayerPopups.push({
+          id: ++popupCounterRef.current,
+          text: `+${playerStatusGain} Efeito`,
+          color: '#d4ab73',
+        });
+        if (!sfxQueue.includes('STATUS')) sfxQueue.push('STATUS');
+      }
+
+      if (nextPlayerPopups.length > 0) {
+        setPlayerPopups(nextPlayerPopups);
       }
 
       const newlyHurt: Record<string, boolean> = {};
-      const newPopups: Record<string, { id: number; text: string; color: string }> = {};
+      const newPopups: Record<string, FloatingPopup[]> = {};
       let anyEnemyDamaged = false;
       let anyStatusApplied = false;
 
@@ -147,74 +212,76 @@ export function CombatScreen() {
         if (!prevE) continue;
         const dmgTaken = prevE.hp - e.hp;
         const statusGain = nextEnemiesMap[e.instanceId].statusesSum - prevE.statusesSum;
+        const list: FloatingPopup[] = [];
         if (dmgTaken > 0) {
           newlyHurt[e.instanceId] = true;
-          newPopups[e.instanceId] = {
+          list.push({
             id: ++popupCounterRef.current,
             text: `-${dmgTaken}`,
             color: '#f2958b',
-          };
+          });
           anyEnemyDamaged = true;
-        } else if (statusGain > 0) {
-          newPopups[e.instanceId] = {
+        }
+        if (statusGain > 0) {
+          list.push({
             id: ++popupCounterRef.current,
             text: `+${statusGain} Efeito`,
             color: '#d4ab73',
-          };
+          });
           anyStatusApplied = true;
+        }
+        if (list.length > 0) {
+          newPopups[e.instanceId] = list;
         }
       }
 
       if (anyEnemyDamaged) {
         setHurtEnemyIds(newlyHurt);
+        sfxQueue.push('ATTACK');
+      }
+      if (anyStatusApplied) {
+        sfxQueue.push('STATUS');
+      }
+      if (Object.keys(newPopups).length > 0) {
         setEnemyPopups((curr) => ({ ...curr, ...newPopups }));
-        if (!playedSound) {
-          playCombatSfx('ATTACK');
-          playedSound = true;
-        }
-      } else if (anyStatusApplied) {
-        setEnemyPopups((curr) => ({ ...curr, ...newPopups }));
-        if (!playedSound) {
-          playCombatSfx('STATUS');
-        }
       }
 
-      if (combat.turn > prev.turn && !playedSound) {
-        playCombatSfx('TURN_END');
+      if (combat.turn > prev.turn && sfxQueue.length === 0) {
+        sfxQueue.push('TURN_END');
       }
 
       if (combat.outcome !== prev.outcome) {
-        if (combat.outcome === 'VICTORY') playCombatSfx('VICTORY');
-        if (combat.outcome === 'DEFEAT') playCombatSfx('DEFEAT');
+        if (combat.outcome === 'VICTORY') sfxQueue.push('VICTORY');
+        if (combat.outcome === 'DEFEAT') sfxQueue.push('DEFEAT');
       }
 
-      const resetTimer = setTimeout(() => {
+      if (sfxQueue.length > 0) {
+        playCombatSfx(sfxQueue[0]);
+        if (sfxQueue.length > 1) {
+          if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
+          const secondTone = sfxQueue[1];
+          secondarySfxTimerRef.current = setTimeout(() => playCombatSfx(secondTone), 75);
+        }
+      }
+
+      if (visualResetTimerRef.current) clearTimeout(visualResetTimerRef.current);
+      visualResetTimerRef.current = setTimeout(() => {
         setPlayerHurt(false);
         setStageShake(false);
         setHurtEnemyIds({});
       }, 260);
 
-      const clearPopupsTimer = setTimeout(() => {
-        setPlayerPopup(null);
+      if (clearPopupsTimerRef.current) clearTimeout(clearPopupsTimerRef.current);
+      clearPopupsTimerRef.current = setTimeout(() => {
+        setPlayerPopups([]);
         setEnemyPopups({});
       }, 880);
-
-      prevSnapshotRef.current = {
-        hp: state.character.hp,
-        block: combat.playerBlock,
-        enemies: nextEnemiesMap,
-        turn: combat.turn,
-        outcome: combat.outcome,
-      };
-      return () => {
-        clearTimeout(resetTimer);
-        clearTimeout(clearPopupsTimer);
-      };
     }
 
     prevSnapshotRef.current = {
       hp: state.character.hp,
       block: combat.playerBlock,
+      playerStatusesSum,
       enemies: nextEnemiesMap,
       turn: combat.turn,
       outcome: combat.outcome,
@@ -230,9 +297,9 @@ export function CombatScreen() {
     (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
     0
   );
-  const anyPlayableCard = combat.hand.some(
-    (card) => card.definition.cost <= combat.energy
-  );
+  const isDefeated = combat.outcome === 'DEFEAT';
+  const anyPlayableCard =
+    !isDefeated && combat.hand.some((card) => card.definition.cost <= combat.energy);
   const midIndex = (combat.hand.length - 1) / 2;
   const fanOverlap =
     combat.hand.length >= 6
@@ -290,7 +357,8 @@ export function CombatScreen() {
 
       {combat.turn === 1 && combat.openingAmbush && combat.openingAmbush.totalHpLost > 0 && (
         <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
-          Emboscada inicial: {combat.openingAmbush.attackers.join(', ')} (AGI{' '}
+          {isDefeated ? 'Emboscada fatal: ' : 'Emboscada inicial: '}
+          {combat.openingAmbush.attackers.join(', ')} (AGI{' '}
           {combat.openingAmbush.highestEnemyAgility} &gt; Sombra AGI{' '}
           {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (-
           {combat.openingAmbush.totalHpLost} HP).
@@ -397,14 +465,18 @@ export function CombatScreen() {
             } ${playerHurt ? styles.playerHurt : ''}`}
             style={{ filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.85))' }}
           >
-            {playerPopup && (
-              <span
-                key={playerPopup.id}
-                className={styles.floatingPopup}
-                style={{ color: playerPopup.color }}
-              >
-                {playerPopup.text}
-              </span>
+            {playerPopups.length > 0 && (
+              <div className={styles.popupStack}>
+                {playerPopups.map((popup) => (
+                  <span
+                    key={popup.id}
+                    className={styles.floatingPopup}
+                    style={{ color: popup.color }}
+                  >
+                    {popup.text}
+                  </span>
+                ))}
+              </div>
             )}
             <ShadowLayeredSprite
               baseSpritePath={catalogs.races[state.character.raceId].baseSpritePath}
@@ -450,7 +522,7 @@ export function CombatScreen() {
               showTargetHint={livingEnemiesCount > 1}
               hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
               lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
-              popup={enemyPopups[enemy.instanceId]}
+              popups={enemyPopups[enemy.instanceId]}
               onSelect={() => setSelectedEnemyId(enemy.instanceId)}
             />
           ))}
@@ -486,83 +558,109 @@ export function CombatScreen() {
         </div>
 
         <div className={styles.handZone}>
-          <div className={styles.handFan}>
-            {combat.hand.map((cardInstance, idx) => {
-              const canPlay = cardInstance.definition.cost <= combat.energy;
-              const targetsEnemy = cardInstance.definition.effects.some(
-                (ef) => ef.target === 'ENEMY'
-              );
-              const offset = idx - midIndex;
-              const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
-              const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
+          {isDefeated ? (
+            <div className={styles.defeatOverlayDock} data-testid="combat-defeat-panel">
+              <strong style={{ color: '#f2958b', fontSize: '0.96rem', letterSpacing: '0.04em' }}>
+                A Sombra sucumbiu antes de poder agir
+              </strong>
+              <span style={{ color: 'var(--text-bone)', fontSize: '0.8rem' }}>
+                Consulte o Registro acima para revisar o ataque inicial ou prossiga para o resumo da jornada.
+              </span>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => dispatch({ type: 'ACKNOWLEDGE_COMBAT_DEFEAT' })}
+                data-testid="confirm-combat-defeat-btn"
+              >
+                Fim da Jornada
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className={styles.handFan}>
+                {combat.hand.map((cardInstance, idx) => {
+                  const canPlay = cardInstance.definition.cost <= combat.energy;
+                  const targetsEnemy = cardInstance.definition.effects.some(
+                    (ef) => ef.target === 'ENEMY'
+                  );
+                  const offset = idx - midIndex;
+                  const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
+                  const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
 
-              return (
-                <CardView
-                  key={cardInstance.instanceId}
-                  card={cardInstance.definition}
-                  stats={state.character.stats}
-                  statuses={combat.playerStatuses}
-                  disabled={!canPlay}
-                  playable={canPlay}
-                  style={{
-                    marginLeft: idx === 0 ? 0 : `${fanOverlap}px`,
-                    transform: `translateY(${arcDrop}px) rotate(${angle}deg)`,
-                    zIndex: idx + 1,
-                  }}
-                  onMouseEnter={(e) => {
-                    if (canPlay && targetsEnemy && selectedEnemyId) {
-                      const cardRect = e.currentTarget.getBoundingClientRect();
-                      const enemyEl = document.querySelector(
-                        `[data-testid="enemy-${selectedEnemyId}"]`
-                      );
-                      const enemyRect = enemyEl?.getBoundingClientRect();
-                      setTargetArc({
-                        x1: cardRect.left + cardRect.width / 2,
-                        y1: cardRect.top + 8,
-                        x2: enemyRect
-                          ? enemyRect.left + enemyRect.width * 0.35
-                          : window.innerWidth * 0.78,
-                        y2: enemyRect
-                          ? enemyRect.top + enemyRect.height * 0.45
-                          : window.innerHeight * 0.42,
-                      });
-                    }
-                  }}
-                  onMouseLeave={() => setTargetArc(null)}
-                  onClick={() => {
-                    setTargetArc(null);
-                    if (cardInstance.definition.type === 'ATTACK') {
-                      setPlayerLunge(true);
-                      setTimeout(() => setPlayerLunge(false), 200);
-                    }
-                    dispatch({
-                      type: 'PLAY_CARD',
-                      cardInstanceId: cardInstance.instanceId,
-                      targetEnemyInstanceId: selectedEnemyId,
-                    });
-                  }}
-                />
-              );
-            })}
-          </div>
-          <span
-            style={{
-              fontSize: '0.7rem',
-              color: 'var(--muted-moss)',
-              letterSpacing: '0.04em',
-            }}
-          >
-            Mão: {combat.hand.length}/10
-            {combat.exhaustPile.length > 0
-              ? ` • Exauridas: ${combat.exhaustPile.length}`
-              : ''}
-          </span>
+                  return (
+                    <CardView
+                      key={cardInstance.instanceId}
+                      card={cardInstance.definition}
+                      stats={state.character.stats}
+                      statuses={combat.playerStatuses}
+                      disabled={!canPlay}
+                      playable={canPlay}
+                      style={{
+                        marginLeft: idx === 0 ? 0 : `${fanOverlap}px`,
+                        transform: `translateY(${arcDrop}px) rotate(${angle}deg)`,
+                        zIndex: idx + 1,
+                      }}
+                      onMouseEnter={(e) => {
+                        if (canPlay && targetsEnemy && selectedEnemyId) {
+                          const cardRect = e.currentTarget.getBoundingClientRect();
+                          const enemyEl = document.querySelector(
+                            `[data-testid="enemy-${selectedEnemyId}"]`
+                          );
+                          const enemyRect = enemyEl?.getBoundingClientRect();
+                          setTargetArc({
+                            x1: cardRect.left + cardRect.width / 2,
+                            y1: cardRect.top + 8,
+                            x2: enemyRect
+                              ? enemyRect.left + enemyRect.width * 0.35
+                              : window.innerWidth * 0.78,
+                            y2: enemyRect
+                              ? enemyRect.top + enemyRect.height * 0.45
+                              : window.innerHeight * 0.42,
+                          });
+                        }
+                      }}
+                      onMouseLeave={() => setTargetArc(null)}
+                      onClick={() => {
+                        setTargetArc(null);
+                        if (cardInstance.definition.type === 'ATTACK') {
+                          setPlayerLunge(true);
+                          if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
+                          playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
+                        }
+                        dispatch({
+                          type: 'PLAY_CARD',
+                          cardInstanceId: cardInstance.instanceId,
+                          targetEnemyInstanceId: selectedEnemyId,
+                        });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  color: 'var(--muted-moss)',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Mão: {combat.hand.length}/10
+                {combat.exhaustPile.length > 0
+                  ? ` • Exauridas: ${combat.exhaustPile.length}`
+                  : ''}
+                {(combat.activePowers?.length ?? 0) > 0
+                  ? ` • Poderes: ${combat.activePowers!.length}`
+                  : ''}
+              </span>
+            </>
+          )}
         </div>
 
         <div className={styles.cornerControls}>
           <HexActionBtn
             label="Encerrar Turno"
-            highlighted={!anyPlayableCard}
+            highlighted={!anyPlayableCard && !isDefeated}
+            disabled={isDefeated}
             onClick={() => dispatch({ type: 'END_PLAYER_TURN' })}
             testId="end-turn-btn"
           />

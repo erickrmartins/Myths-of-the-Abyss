@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMythMapNodes,
+  buildMythMapWithRng,
   canSelectMapNode,
   completeMapNode,
   consumeMapBypassUse,
   hasAvailableMapBypass,
 } from '../../src/core/map/mapEngine';
 import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
+import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState } from '../../src/core/types';
 import { GAME_CATALOGS, MYTHS } from '../../src/data';
 
@@ -95,5 +97,68 @@ describe('mapEngine', () => {
     char = consumeMapBypassUse(char);
     expect(hasAvailableMapBypass(char)).toBe(false);
     expect(canSelectMapNode(nodes, nodes[7].id, char, true)).toBe(false);
+  });
+
+  it('enforces procedural map invariants across 200 seeds × all 6 myths (0 non-combat sibling collisions, 0 dropped specials)', () => {
+    const myths = Object.values(MYTHS);
+    for (const myth of myths) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const { nodes } = buildMythMapWithRng(myth, createRng(seed * 31 + myth.id.length));
+        const byId = new Map(nodes.map((n) => [n.id, n]));
+        const middleNodes = nodes.filter((n) => n.hexNumber >= 2 && n.hexNumber <= 8);
+
+        const expectedShop = Math.max(1, Math.round(middleNodes.length * 0.1));
+        const expectedElite = Math.max(1, Math.round(middleNodes.length * 0.14));
+        const shops = middleNodes.filter((n) => n.type === 'SHOP');
+        const elites = middleNodes.filter((n) => n.type === 'ELITE');
+        const events = middleNodes.filter((n) => n.type === 'EVENT');
+
+        expect(shops.length).toBe(expectedShop);
+        expect(elites.length).toBe(expectedElite);
+        expect(events.length).toBe(1);
+
+        // ELITE strictly floor >= 4
+        expect(elites.every((n) => n.hexNumber >= 4)).toBe(true);
+
+        // Hex 9 Preparation & Hex 10 Boss exist cleanly
+        expect(nodes.find((n) => n.type === 'PREPARATION')?.hexNumber).toBe(9);
+        expect(nodes.find((n) => n.type === 'BOSS')?.hexNumber).toBe(10);
+
+        // No non-COMBAT sibling collisions (shared parent -> identical non-COMBAT type)
+        for (const parent of nodes) {
+          const specialSiblings = parent.nextNodeIds
+            .map((id) => byId.get(id)!)
+            .filter((child) => child.type !== 'COMBAT')
+            .map((child) => child.type);
+          expect(new Set(specialSiblings).size).toBe(specialSiblings.length);
+
+          if (parent.type === 'ELITE' || parent.type === 'SHOP') {
+            for (const cid of parent.nextNodeIds) {
+              expect(byId.get(cid)?.type).not.toBe(parent.type);
+            }
+          }
+        }
+
+        // Every Floor 1 start node reaches Boss (Hex 10)
+        const starts = nodes.filter((n) => n.hexNumber === 1);
+        expect(starts.length).toBeGreaterThanOrEqual(1);
+        for (const s of starts) {
+          const seen = new Set<string>([s.id]);
+          const q = [s.id];
+          let reachesBoss = false;
+          while (q.length > 0) {
+            const cur = byId.get(q.shift()!)!;
+            if (cur.type === 'BOSS') reachesBoss = true;
+            for (const nxt of cur.nextNodeIds) {
+              if (!seen.has(nxt)) {
+                seen.add(nxt);
+                q.push(nxt);
+              }
+            }
+          }
+          expect(reachesBoss).toBe(true);
+        }
+      }
+    }
   });
 });

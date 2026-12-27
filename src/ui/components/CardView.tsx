@@ -175,6 +175,9 @@ export function CardView({
           {card.exhaust && stats && (
             <span style={{ color: '#898F92', fontStyle: 'italic' }}> Exaure.</span>
           )}
+          {card.type === 'POWER' && stats && (
+            <span style={{ color: '#9ab4b8', fontStyle: 'italic' }}> Poder.</span>
+          )}
         </div>
         {footerLabel && <div className={styles.footerAction}>{footerLabel}</div>}
       </div>

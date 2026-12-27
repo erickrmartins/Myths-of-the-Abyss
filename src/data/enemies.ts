@@ -47,6 +47,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
       { type: 'DEBUFF', value: 3, statusId: 'BURN', description: 'Vapor escaldante (Queimadura 3)' },
       { type: 'ATTACK', value: 5, description: 'Esmagar de engrenagem (5)' },
       { type: 'BUFF', value: 1, statusId: 'STRENGTH', description: 'Calibração de bronze (+1 Força)' },
+      { type: 'ATTACK', value: 6, description: 'Martelo de vapor (6)' },
     ],
   },
   ave_bronze: {
@@ -179,6 +180,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
       { type: 'ATTACK', value: 6, hits: 3, description: 'Seis Cabeças (6×3)' },
       { type: 'DEBUFF', value: 3, statusId: 'POISON', description: 'Névoa do estreito (Veneno 3)' },
       { type: 'ATTACK', value: 18, description: 'Bote abissal (18)' },
+      { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Grito de Caríbdis (Fraqueza 2)' },
     ],
   },
 
@@ -264,9 +266,11 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/loki.svg',
     loreText: 'Comandante de Naglfar e arauto final do crepúsculo dos deuses.',
     intents: [
-      { type: 'DEBUFF', value: 3, statusId: 'WEAK', description: 'Ilusão pérfida (Fraqueza 3)' },
+      { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Ilusão pérfida (Fraqueza 2)' },
       { type: 'ATTACK', value: 10, hits: 2, description: 'Adagas gêmeas (10×2)' },
+      { type: 'DEBUFF', value: 4, statusId: 'POISON', description: 'Peçonha de Naglfar (Veneno 4)' },
       { type: 'BUFF', value: 4, statusId: 'STRENGTH', blockValue: 16, description: 'Chama de Engano (+4 Força, +16 Def)' },
+      { type: 'DEBUFF', value: 4, statusId: 'BURN', description: 'Chamas de Muspel (Queimadura 4)' },
       { type: 'ATTACK', value: 24, description: 'Golpe do Crepúsculo (24)' },
     ],
   },
@@ -442,6 +446,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     loreText: 'O anão corrompido pelo ouro de Andvari, transformado em dragão sobre Gnitaheiðr.',
     intents: [
       { type: 'BUFF', value: 3, statusId: 'STRENGTH', blockValue: 14, description: 'Escamas de Ouro (+3 Força, +14 Def)' },
+      { type: 'ATTACK', value: 16, description: 'Investida de Escamas (16)' },
       { type: 'DEBUFF', value: 4, statusId: 'POISON', description: 'Bafo venenoso da vala (Veneno 4)' },
       { type: 'ATTACK', value: 19, description: 'Esmagamento do Dragão (19)' },
     ],

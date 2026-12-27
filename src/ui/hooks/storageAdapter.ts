@@ -1,6 +1,40 @@
-import type { RunPhase, RunState } from '../../core/types';
+import type {
+  ChallengePactId,
+  RunPhase,
+  RunState,
+  RunSummary,
+} from '../../core/types';
 
 export const SAVE_STORAGE_KEY = 'shadow_myths_run_v1';
+export const HISTORY_STORAGE_KEY = 'shadow_myths_history_v1';
+
+export interface RunHistoryEntry {
+  seed: number;
+  victory: boolean;
+  mythOrder: string[];
+  clearedMythIds: string[];
+  challengePactIds: ChallengePactId[];
+  mythsCleared: number;
+  battlesWon: number;
+}
+
+export interface RunHistoryState {
+  victories: number;
+  defeats: number;
+  clearedMythIds: string[];
+  wonMythIds: string[];
+  recentRuns: RunHistoryEntry[];
+}
+
+export function createEmptyRunHistory(): RunHistoryState {
+  return {
+    victories: 0,
+    defeats: 0,
+    clearedMythIds: [],
+    wonMythIds: [],
+    recentRuns: [],
+  };
+}
 
 const PERSISTABLE_PHASES: ReadonlySet<RunPhase> = new Set<RunPhase>([
   'MAP',
@@ -27,7 +61,8 @@ export function syncRunPersistence(state: RunState): void {
     if (
       state.phase === 'START' ||
       state.phase === 'VICTORY' ||
-      state.phase === 'DEFEAT'
+      state.phase === 'DEFEAT' ||
+      (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
     ) {
       storage.removeItem(SAVE_STORAGE_KEY);
       return;
@@ -76,12 +111,99 @@ export function loadSavedRun(): RunState | null {
  * Clears saved run explicitly (e.g., on abandoning an active checkpoint).
  */
 export function clearSavedRun(): void {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  if (typeof window === 'undefined') {
     return;
   }
   try {
-    window.localStorage.removeItem(SAVE_STORAGE_KEY);
+    const storage = window.localStorage;
+    if (!storage) {
+      return;
+    }
+    storage.removeItem(SAVE_STORAGE_KEY);
   } catch {
     // Ignore cleanly
   }
+}
+
+/**
+ * Loads persistent victory and cleared-myths chronicle safely (#36).
+ */
+export function loadRunHistory(): RunHistoryState {
+  if (typeof window === 'undefined') {
+    return createEmptyRunHistory();
+  }
+  try {
+    const storage = window.localStorage;
+    if (!storage) {
+      return createEmptyRunHistory();
+    }
+    const raw = storage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) {
+      return createEmptyRunHistory();
+    }
+    const parsed = JSON.parse(raw) as Partial<RunHistoryState>;
+    if (
+      !parsed ||
+      typeof parsed.victories !== 'number' ||
+      typeof parsed.defeats !== 'number' ||
+      !Array.isArray(parsed.clearedMythIds) ||
+      !Array.isArray(parsed.wonMythIds) ||
+      !Array.isArray(parsed.recentRuns)
+    ) {
+      return createEmptyRunHistory();
+    }
+    return {
+      victories: Math.max(0, parsed.victories),
+      defeats: Math.max(0, parsed.defeats),
+      clearedMythIds: parsed.clearedMythIds.filter((id): id is string => typeof id === 'string'),
+      wonMythIds: parsed.wonMythIds.filter((id): id is string => typeof id === 'string'),
+      recentRuns: parsed.recentRuns.slice(0, 8),
+    };
+  } catch {
+    return createEmptyRunHistory();
+  }
+}
+
+/**
+ * Appends a completed run summary to persistent chronicle without storing any power progression.
+ */
+export function recordCompletedRun(summary: RunSummary): RunHistoryState {
+  const current = loadRunHistory();
+  const clearedSet = new Set(current.clearedMythIds);
+  const wonSet = new Set(current.wonMythIds);
+
+  for (const mythId of summary.clearedMythIds ?? []) {
+    clearedSet.add(mythId);
+    if (summary.victory) {
+      wonSet.add(mythId);
+    }
+  }
+
+  const nextEntry: RunHistoryEntry = {
+    seed: summary.seed,
+    victory: summary.victory,
+    mythOrder: summary.mythOrder ?? [],
+    clearedMythIds: summary.clearedMythIds ?? [],
+    challengePactIds: summary.challengePactIds ?? [],
+    mythsCleared: summary.mythsCleared,
+    battlesWon: summary.battlesWon,
+  };
+
+  const nextHistory: RunHistoryState = {
+    victories: current.victories + (summary.victory ? 1 : 0),
+    defeats: current.defeats + (summary.victory ? 0 : 1),
+    clearedMythIds: Array.from(clearedSet),
+    wonMythIds: Array.from(wonSet),
+    recentRuns: [nextEntry, ...current.recentRuns].slice(0, 8),
+  };
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage?.setItem(HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
+    } catch {
+      // Ignore quota or sandbox errors cleanly
+    }
+  }
+
+  return nextHistory;
 }

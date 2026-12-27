@@ -15,6 +15,7 @@ import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState, EnemyDefinition } from '../../src/core/types';
 import {
   CARDS,
+  ENEMIES,
   RELIC_EFFECTS,
   RELIC_VISUALS,
 } from '../../src/data';
@@ -204,7 +205,7 @@ describe('combatEngine & card scaling', () => {
     const player = makeChar({
       deck: [
         CARDS.daedalus_serpent_bite, // 3+Agi dmg + 2 Poison
-        CARDS.daedalus_oil_flask, // 4+Int Burn
+        CARDS.daedalus_oil_flask, // 5+1.5*Int Burn AoE
         CARDS.starter_defend,
         CARDS.starter_defend,
         CARDS.starter_defend,
@@ -223,20 +224,20 @@ describe('combatEngine & card scaling', () => {
     ctx = playCard(ctx, serpent.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
     ctx = playCard(ctx, oil.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
 
-    // Enemy has 40 - 5 (3+Agi 2) = 35 HP; Poison 2, Burn 6 (4+Int 2)
+    // Enemy has 40 - 5 (3+Agi 2) = 35 HP; Poison 2, Burn 8 (5+1.5*Int 2)
     expect(ctx.combat.enemies[0].hp).toBe(35);
     expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
-    expect(ctx.combat.enemies[0].statuses.BURN).toBe(6);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(8);
 
-    // End turn 1 -> enemy ticks Poison (2) + Burn (6) = 8 HP => 27 HP, Burn resets to 0, Poison stays 2
+    // End turn 1 -> enemy ticks Poison (2) + Burn (8) = 10 HP => 25 HP, Burn resets to 0, Poison stays 2
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
-    expect(ctx.combat.enemies[0].hp).toBe(27);
+    expect(ctx.combat.enemies[0].hp).toBe(25);
     expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
     expect(ctx.combat.enemies[0].statuses.BURN).toBe(0);
 
-    // End turn 2 -> enemy ticks Poison (2) again => 25 HP
+    // End turn 2 -> enemy ticks Poison (2) again => 23 HP
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
-    expect(ctx.combat.enemies[0].hp).toBe(25);
+    expect(ctx.combat.enemies[0].hp).toBe(23);
     expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
   });
 
@@ -263,5 +264,39 @@ describe('combatEngine & card scaling', () => {
     // Ending turn resets player block at start of next player turn
     ctx = endPlayerTurn({ ...ctx, combat: drawn.combat, rng: drawn.rng }, RELIC_EFFECTS);
     expect(ctx.combat.playerBlock).toBe(0);
+  });
+
+  it('activates POWER cards once without discarding or exhausting them and verifies Fafnir attacks by Turn 2 (#63)', () => {
+    const player = makeChar({
+      stats: { strength: 2, agility: 3, intellect: 2, constitution: 2 },
+      deck: [
+        CARDS.volsung_dragon_blood, // type: POWER (draw 2 + 2 STR)
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+      ],
+    });
+    let ctx = initCombat(player, [ENEMIES.fafnir], createRng(33), RELIC_EFFECTS, {
+      isBossCombat: true,
+      isEliteCombat: false,
+    });
+
+    const powerCard = ctx.combat.hand.find((c) => c.definition.id === 'volsung_dragon_blood')!;
+    expect(powerCard).toBeDefined();
+    ctx = playCard(ctx, powerCard.instanceId, undefined, RELIC_EFFECTS);
+
+    expect(ctx.combat.playerStatuses.STRENGTH).toBe(2);
+    expect(ctx.combat.activePowers?.map((c) => c.definition.id)).toEqual(['volsung_dragon_blood']);
+    expect(ctx.combat.discardPile.map((c) => c.definition.id)).not.toContain('volsung_dragon_blood');
+    expect(ctx.combat.exhaustPile.map((c) => c.definition.id)).not.toContain('volsung_dragon_blood');
+
+    // Fafnir Turn 1 BUFF, then Turn 2 ATTACK intent
+    expect(ENEMIES.fafnir.intents[0].type).toBe('BUFF');
+    expect(ENEMIES.fafnir.intents[1].type).toBe('ATTACK');
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    expect(ctx.combat.enemies[0].currentIntentIndex).toBe(1);
   });
 });

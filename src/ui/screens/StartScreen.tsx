@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ChallengePactId } from '../../core/types';
+import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
 import { clearRevealedMyths } from './MapScreen';
 
@@ -12,16 +14,39 @@ import { clearRevealedMyths } from './MapScreen';
 const TITLE_SCREEN_IMAGE = './assets/ui/title_screen.jpg';
 
 export function StartScreen() {
-  const { dispatch, savedRun, resumeFromMenu } = useGame();
+  const { catalogs, dispatch, savedRun, runHistory, resumeFromMenu } = useGame();
   const [seedInput, setSeedInput] = useState('');
   const [showSeed, setShowSeed] = useState(false);
+  const [showChronicle, setShowChronicle] = useState(false);
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
+  const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
+
+  useEffect(() => {
+    if (!showChronicle) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowChronicle(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showChronicle]);
+
+  const togglePact = (id: ChallengePactId) => {
+    setSelectedPacts((curr) =>
+      curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id]
+    );
+  };
 
   const handleStartNew = () => {
     clearRevealedMyths();
     const parsedSeed = parseInt(seedInput, 10);
     const seed = Number.isFinite(parsedSeed) && parsedSeed > 0 ? parsedSeed : Date.now();
-    dispatch({ type: 'START_RUN', raceId: 'shadow', seed, openingBonus });
+    dispatch({
+      type: 'START_RUN',
+      raceId: 'shadow',
+      seed,
+      openingBonus,
+      challengePactIds: runHistory.victories > 0 ? selectedPacts : [],
+    });
   };
 
   const handleContinue = () => {
@@ -131,6 +156,7 @@ export function StartScreen() {
               <button
                 key={key}
                 type="button"
+                aria-pressed={openingBonus === key}
                 onClick={() => setOpeningBonus(key)}
                 style={{
                   padding: '3px 10px',
@@ -151,6 +177,46 @@ export function StartScreen() {
               </button>
             ))}
           </div>
+
+          {runHistory.victories > 0 && (
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '2px 0 6px 6px' }}
+              data-testid="post-victory-pacts"
+            >
+              <span style={{ fontSize: '0.72rem', color: '#9e7d4a', letterSpacing: '0.04em' }}>
+                Pactos Pós-Vitória (Desafio Opcional)
+              </span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {Object.values(CHALLENGE_PACTS).map((pact) => {
+                  const active = selectedPacts.includes(pact.id);
+                  return (
+                    <button
+                      key={pact.id}
+                      type="button"
+                      aria-pressed={active}
+                      title={pact.description}
+                      onClick={() => togglePact(pact.id)}
+                      data-testid={`pact-toggle-${pact.id}`}
+                      style={{
+                        padding: '3px 10px',
+                        fontSize: '0.74rem',
+                        borderRadius: 4,
+                        border: active
+                          ? '1px solid #b84f43'
+                          : '1px solid rgba(207, 212, 214, 0.24)',
+                        background: active
+                          ? 'rgba(163, 73, 66, 0.25)'
+                          : 'rgba(12, 15, 18, 0.72)',
+                        color: active ? '#f0beb9' : '#9ea4a7',
+                      }}
+                    >
+                      {active ? `✓ ${pact.name}` : pact.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <button
             type="button"
@@ -174,6 +240,18 @@ export function StartScreen() {
           >
             Seed Personalizada {seedInput ? `(${seedInput})` : ''}
           </button>
+
+          {(runHistory.victories > 0 || runHistory.defeats > 0) && (
+            <button
+              type="button"
+              onClick={() => setShowChronicle(true)}
+              data-testid="open-chronicle-btn"
+              style={{ ...menuItemStyle, fontSize: '1.12rem', color: '#c8ccce' }}
+            >
+              Crônica Abissal ({runHistory.victories}V · {runHistory.wonMythIds.length}/
+              {Object.keys(catalogs.myths).length} Mitos)
+            </button>
+          )}
 
           {showSeed && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0 6px 6px' }}>
@@ -203,6 +281,136 @@ export function StartScreen() {
           </span>
         </nav>
       </div>
+
+      {showChronicle && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="chronicle-title"
+          data-testid="chronicle-modal"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 58,
+            background: 'rgba(5, 6, 8, 0.9)',
+            backdropFilter: 'blur(5px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            className="panel"
+            style={{
+              width: '100%',
+              maxWidth: 640,
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 id="chronicle-title" style={{ fontSize: '1.15rem', color: '#e4e7e8' }}>
+                Crônica Abissal
+              </h2>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowChronicle(false)}
+                data-testid="close-chronicle-btn"
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <span className="badge">Vitórias Totais: {runHistory.victories}</span>
+              <span className="badge">Derrotas: {runHistory.defeats}</span>
+              <span className="badge">
+                Mitos Vencidos: {runHistory.wonMythIds.length}/{Object.keys(catalogs.myths).length}
+              </span>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-bone)', marginBottom: 8 }}>
+                Progresso pelos Mitos
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                  gap: 8,
+                }}
+              >
+                {Object.values(catalogs.myths).map((myth) => {
+                  const won = runHistory.wonMythIds.includes(myth.id);
+                  const bossSlain = runHistory.clearedMythIds.includes(myth.id);
+                  return (
+                    <div
+                      key={myth.id}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 4,
+                        background: 'rgba(12, 15, 18, 0.86)',
+                        border: won
+                          ? '1px solid rgba(158, 125, 74, 0.7)'
+                          : '1px solid rgba(207, 212, 214, 0.16)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.82rem', color: won ? '#e4e7e8' : '#898f92' }}>
+                        {myth.name}
+                      </strong>
+                      <span style={{ fontSize: '0.72rem', color: won ? '#9e7d4a' : '#6c7377' }}>
+                        {won ? 'Vitória Completa' : bossSlain ? 'Chefe Abatido' : 'Não Superado'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {runHistory.recentRuns.length > 0 && (
+              <div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-bone)', marginBottom: 6 }}>
+                  Jornadas Recentes
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  {runHistory.recentRuns.slice(0, 5).map((entry, idx) => (
+                    <div
+                      key={`${entry.seed}-${idx}`}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '0.78rem',
+                        padding: '5px 8px',
+                        background: 'rgba(8, 10, 12, 0.7)',
+                        borderRadius: 3,
+                        color: '#b2b8ba',
+                      }}
+                    >
+                      <span>
+                        {entry.victory ? 'Vitória' : 'Derrota'} • Seed {entry.seed}
+                        {entry.challengePactIds.length > 0
+                          ? ` • ${entry.challengePactIds.length} Pacto(s)`
+                          : ''}
+                      </span>
+                      <span>
+                        Mitos {entry.mythsCleared}/3 • {entry.battlesWon} batalhas
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
