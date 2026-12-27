@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
+import { ModalDialog } from '../components/ModalDialog';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
 
@@ -295,22 +296,15 @@ export function PreparationScreen() {
 
       {/* 5-Column Modal for Choosing Card to Discard into Gacha */}
       {choosingGachaCard && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 'var(--z-inline-modal, 45)',
-            overflowY: 'auto',
-            padding: '24px 20px 80px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
+        <ModalDialog
+          onClose={() => setChoosingGachaCard(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(8, 10, 12, 0.9)"
+          padding="24px 20px 104px"
+          ariaLabel="Escolha 1 Carta para Sacrificar"
+          testId="prep-gacha-modal"
+          contentStyle={{ maxWidth: 920 }}
         >
           <RibbonTitle title="Escolha 1 Carta para Sacrificar" />
           <div
@@ -346,7 +340,7 @@ export function PreparationScreen() {
               onClick={() => setChoosingGachaCard(false)}
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </main>
   );

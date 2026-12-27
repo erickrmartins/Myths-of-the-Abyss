@@ -1,15 +1,5 @@
 .backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-roulette-modal, 80);
-  background: rgba(5, 7, 9, 0.9);
   backdrop-filter: blur(6px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  gap: 22px;
 }
 
 .header {

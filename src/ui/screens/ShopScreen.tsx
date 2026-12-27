@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -303,22 +304,15 @@ export function ShopScreen() {
 
       {/* Modal 5-column Deck Selector for Card Removal */}
       {selectingRemoval && !shop.cardRemoved && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 'var(--z-inline-modal, 45)',
-            overflowY: 'auto',
-            padding: '24px 20px 104px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
+        <ModalDialog
+          onClose={() => setSelectingRemoval(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(8, 10, 12, 0.9)"
+          padding="24px 20px 104px"
+          ariaLabel="Escolha uma Carta para Expurgar"
+          testId="shop-removal-modal"
+          contentStyle={{ maxWidth: 920 }}
         >
           <RibbonTitle title="Escolha uma Carta para Expurgar" />
           <div
@@ -352,7 +346,7 @@ export function ShopScreen() {
               onClick={() => setSelectingRemoval(false)}
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </main>
   );

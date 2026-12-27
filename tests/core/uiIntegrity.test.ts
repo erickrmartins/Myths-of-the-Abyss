@@ -82,4 +82,26 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(barSrc).toContain('aria-pressed={isOpen}');
     expect(barSrc).toContain('setInspectedStatus');
   });
+
+  it('provides accessible ModalDialog with focus trap, Escape stack, focus restore, and unified usage (#65)', () => {
+    const dialogSrc = readSrc('src/ui/components/ModalDialog.tsx');
+    expect(dialogSrc).toContain('role="dialog"');
+    expect(dialogSrc).toContain('aria-modal="true"');
+    expect(dialogSrc).toContain('openDialogStack');
+    expect(dialogSrc).toContain("event.key === 'Escape'");
+    expect(dialogSrc).toContain("event.key === 'Tab'");
+    expect(dialogSrc).toContain('previouslyFocused.focus');
+    expect(dialogSrc).toContain("overflowY: 'auto'");
+
+    for (const rel of [
+      'src/ui/components/GlobalModals.tsx',
+      'src/ui/components/DeckModal.tsx',
+      'src/ui/components/MythRouletteOverlay.tsx',
+      'src/ui/screens/ShopScreen.tsx',
+      'src/ui/screens/EventScreen.tsx',
+      'src/ui/screens/PreparationScreen.tsx',
+    ]) {
+      expect(readSrc(rel), `${rel} should render ModalDialog (#65)`).toContain('<ModalDialog');
+    }
+  });
 });

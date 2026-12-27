@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MapParchmentContent } from '../screens/MapScreen';
 import { useGame } from '../context/GameContext';
 import { CornerBannerBtn } from './DiegeticUi';
+import { ModalDialog } from './ModalDialog';
 
 /**
  * Global non-combat overlays accessible from the top HUD bar:
@@ -24,52 +25,39 @@ export function GlobalModals() {
 
   if (activeOverlay === 'MAP_PEEK') {
     return (
-      <div
-        style={{
-          position: 'fixed',
-          top: 44,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(10, 13, 16, 0.84)',
-          zIndex: 'var(--z-overlay-peek, 55)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          padding: 16,
-        }}
-        onClick={closeOverlay}
-        data-testid="map-peek-modal"
+      <ModalDialog
+        key="map-peek"
+        onClose={closeOverlay}
+        topOffset={44}
+        zIndex="var(--z-overlay-peek, 55)"
+        background="rgba(10, 13, 16, 0.84)"
+        padding="16px 16px 84px"
+        ariaLabel="Mapa da Jornada"
+        testId="map-peek-modal"
+        contentStyle={{ margin: 'auto 0', alignItems: 'center' }}
       >
-        <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-          <MapParchmentContent readOnly />
-        </div>
-
+        <MapParchmentContent readOnly />
         <div style={{ position: 'fixed', bottom: 20, left: 0, zIndex: 45 }}>
           <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
         </div>
-      </div>
+      </ModalDialog>
     );
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(8, 10, 12, 0.86)',
-        zIndex: 'var(--z-pause-modal, 65)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
-      }}
-      onClick={() => {
+    <ModalDialog
+      key="pause"
+      onClose={() => {
         setConfirmAbandon(false);
         closeOverlay();
       }}
-      data-testid="pause-modal"
+      topOffset={0}
+      zIndex="var(--z-pause-modal, 65)"
+      background="rgba(8, 10, 12, 0.86)"
+      padding="20px"
+      ariaLabelledBy="pause-modal-title"
+      testId="pause-modal"
+      contentStyle={{ margin: 'auto 0', maxWidth: 440 }}
     >
       <div
         className="panel"
@@ -81,9 +69,8 @@ export function GlobalModals() {
           gap: 14,
           textAlign: 'center',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
-        <h2>Menu da Jornada</h2>
+        <h2 id="pause-modal-title">Menu da Jornada</h2>
         <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-bone)' }}>
           {state.phase === 'COMBAT'
             ? 'Sair durante o combate preserva apenas o último ponto seguro salvo antes da batalha.'
@@ -148,6 +135,6 @@ export function GlobalModals() {
           </div>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 }
