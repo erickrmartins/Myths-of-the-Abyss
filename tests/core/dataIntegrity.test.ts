@@ -134,6 +134,16 @@ describe('GAME_CATALOGS integrity', () => {
       }
     }
 
+    for (const card of Object.values(CARDS)) {
+      if (card.effects.some((ef) => ef.type === 'HEAL')) {
+        expect(card.exhaust, `${card.id} HEAL card must exhaust (#4)`).toBe(true);
+      }
+      if (card.price !== undefined) {
+        expect(card.price, `${card.id} price >= 25 (#60)`).toBeGreaterThanOrEqual(25);
+        expect(card.price, `${card.id} price <= 55 (#60)`).toBeLessThanOrEqual(55);
+      }
+    }
+
     // #59: myth_orochi vs myth_daedalus ATTACK power per Energy at base 1/1/1/1 within ±15%
     const starterStats = { strength: 1, agility: 1, intellect: 1, constitution: 1 };
     const avgAttackPerEnergy = (poolId: string) => {

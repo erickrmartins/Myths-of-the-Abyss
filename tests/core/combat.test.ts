@@ -94,8 +94,8 @@ describe('combatEngine & card scaling', () => {
     );
 
     expect(ctx.combat.activeTurnOrder).toBe('ENEMY_FIRST');
-    expect(ctx.character.hp).toBe(14); // Took 6 damage at Turn 1 start!
-    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(6);
+    expect(ctx.character.hp).toBe(16); // Took 6 - Con(2) = 4 damage at Turn-0 ambush (#5/#72)
+    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(4);
     expect(ctx.combat.hand.length).toBe(5);
   });
 
@@ -453,7 +453,7 @@ describe('combatEngine & card scaling', () => {
       isBossCombat: false,
       isEliteCombat: false,
     });
-    expect(ctxB.character.hp).toBe(18); // Only fast ambushed (-2 HP)
+    expect(ctxB.character.hp).toBe(20); // Turn-0 ambush (2 dmg) fully blocked by Con(2) reflex guard
     expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
 
     const strike = ctxB.combat.hand[0];
@@ -461,8 +461,8 @@ describe('combatEngine & card scaling', () => {
     expect(ctxB.combat.enemies[0].hp).toBe(0);
 
     ctxB = endPlayerTurn(ctxB, RELIC_EFFECTS);
-    // Slow brute (unacted in Turn 0) executed its Turn-1 attack (-5 HP -> 13 HP) cleanly and Turn 2 is now PLAYER_FIRST
-    expect(ctxB.character.hp).toBe(13);
+    // Slow brute (unacted in Turn 0) executed its Turn-1 attack (-5 HP -> 15 HP) cleanly and Turn 2 is now PLAYER_FIRST
+    expect(ctxB.character.hp).toBe(15);
     expect(ctxB.combat.activeTurnOrder).toBe('PLAYER_FIRST');
     expect(ctxB.combat.enemies[1].currentIntentIndex).toBe(1);
   });
@@ -495,7 +495,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctx1.combat.outcome).toBe('ONGOING');
     expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
     expect(ctx1.combat.enemies[0].hp).toBe(0);
-    expect(ctx1.combat.enemies[1].hp).toBe(25);
+    expect(ctx1.combat.enemies[1].hp).toBe(22);
     expect(ctx1.character.hp).toBe(20); // No phantom ambush by dead enemy!
 
     // Case 2: Cinza Viva burns fast ambusher to 0 HP on Turn 0 while slow ally survives => ONGOING (not VICTORY!), then slow ally catches up at endPlayerTurn
@@ -512,7 +512,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctx2.combat.enemies[0].hp).toBe(0);
     expect(ctx2.combat.enemies[1].hp).toBe(30); // Did not take Turn-0 burn or attack yet!
     ctx2 = endPlayerTurn(ctx2, RELIC_EFFECTS);
-    expect(ctx2.combat.enemies[1].hp).toBe(25); // Burn ticked at end of Turn 1 and slow ally attacked once
+    expect(ctx2.combat.enemies[1].hp).toBe(22); // Cinza Viva (8 Burn #61) ticked at end of Turn 1 and slow ally attacked once
     expect(ctx2.character.hp).toBe(15);
     expect(ctx2.combat.activeTurnOrder).toBe('PLAYER_FIRST');
   });
@@ -548,5 +548,113 @@ describe('combatEngine & card scaling', () => {
       );
       expect(staleClick).toBe(afterTurn1);
     }
+  });
+
+  it('grants Turn-0 Constitution reflex block and avoids instant Burn/Poison cascade tick on ENEMY_FIRST (#5/#72)', () => {
+    const burner = makeDummy({
+      id: 'ambush_burner',
+      maxHp: 30,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 5, statusId: 'BURN' },
+        { type: 'ATTACK', value: 10 },
+      ],
+    });
+    const striker = makeDummy({
+      id: 'ambush_striker',
+      maxHp: 30,
+      agility: 4,
+      intents: [{ type: 'ATTACK', value: 8 }],
+    });
+
+    // Case 1: Turn-0 BURN ambush leaves BURN 5 visible cleanly on Turn 1 without instant -5 HP cascade
+    const char1 = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+    });
+    let ctxBurn = initCombat(char1, [burner], createRng(5), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxBurn.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    expect(ctxBurn.character.hp).toBe(20);
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(5);
+    expect(ctxBurn.combat.playerBlock).toBe(0); // Unspent Turn-0 reflex guard expires before Turn 1
+
+    // When Turn 1 ends -> BURN 5 ticks once cleanly at Turn 2 start
+    ctxBurn = endPlayerTurn(ctxBurn, RELIC_EFFECTS);
+    // enemy attacks for 10 (-2 wait: no ambush guard in Turn 2!) + Burn 5 -> 20 - 10 - 5 = 5 HP, Burn decayed to 0
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(0);
+    expect(ctxBurn.character.hp).toBe(5);
+
+    // Case 2: Turn-0 ATTACK 8 is mitigated by Constitution (2) reflex guard -> only 6 HP lost
+    const ctxHit = initCombat(char1, [striker], createRng(6), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxHit.character.hp).toBe(14);
+    expect(ctxHit.combat.playerBlock).toBe(0);
+
+    // Case 3: Pele Petrificada (+10 ON_COMBAT_START) + Con(2) reflex guard on Turn-0 ambush caps leftover at <= 10 (#5/#72)
+    const makeRelic = (effectId: keyof typeof RELIC_EFFECTS) => ({
+      id: `test-${effectId}`,
+      effectId,
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS[effectId].name,
+      description: RELIC_EFFECTS[effectId].description,
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS[effectId].hookType,
+    });
+
+    const peleChar = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [makeRelic('relic_effect_start_block')],
+    });
+    const ctxPeleHit = initCombat(peleChar, [striker], createRng(7), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxPeleHit.character.hp).toBe(20);
+    // 10 (Pele) + 2 (Con reflex) - 8 (hit) = 4 remaining Block (not 2, Pele absorbed 6 after reflex)
+    expect(ctxPeleHit.combat.playerBlock).toBe(4);
+
+    const ctxPeleNonAttack = initCombat(peleChar, [burner], createRng(8), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    // Non-attacking ambush caps leftover Block at Pele's 10 (never leaks +2 reflex guard to Turn 1)
+    expect(ctxPeleNonAttack.combat.playerBlock).toBe(10);
+
+    // Case 4: Turn >= 2 ENEMY_FIRST adds POISON/BURN without double-ticking the newly added stacks (#72)
+    const multiStatusFoe = makeDummy({
+      id: 'multi_status_foe',
+      maxHp: 40,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 2, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 3, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 4, statusId: 'BURN' },
+      ],
+    });
+    let ctxMulti = initCombat(char1, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxMulti.character.hp).toBe(20); // Turn-0 Poison 2 visible, not ticked yet
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(2);
+
+    // End Turn 1 -> Turn 2 starts ENEMY_FIRST: pre-existing Poison 2 ticks (-2 -> 18 HP), enemy adds +3 Poison (visible 5)
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(18);
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(5);
+
+    // End Turn 2 -> Turn 3 starts ENEMY_FIRST: Poison 5 ticks (-5 -> 13 HP), enemy adds BURN 4 (visible 4, not ticked yet)
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(13);
+    expect(ctxMulti.combat.playerStatuses.BURN).toBe(4);
   });
 });

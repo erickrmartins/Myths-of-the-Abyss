@@ -440,4 +440,88 @@ describe('runReducer full lifecycle', () => {
     expect(afterEventDefeat.eventState?.event.id).toBe('event_jormungandr');
     expect(afterEventDefeat.eventState?.selectedChoiceId).toBe(fatalChoice.id);
   });
+
+  it('scales combat gold rewards across Myth categories and grants multi-enemy bonus (#60)', () => {
+    const start = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+
+    const resolveSoloRewardGold = (
+      mythId: 'myth_daedalus' | 'myth_odyssey' | 'myth_ragnarok',
+      enemyCount: number
+    ) => {
+      const myth = GAME_CATALOGS.myths[mythId];
+      const oneHpEnemy = {
+        ...GAME_CATALOGS.enemies[myth.basicEnemyIds[0]],
+        id: 'weak_test_enemy',
+        maxHp: 1,
+        agility: 1,
+      };
+      const modifiedCatalogs = {
+        ...GAME_CATALOGS,
+        enemies: {
+          ...GAME_CATALOGS.enemies,
+          weak_test_enemy: oneHpEnemy,
+        },
+      };
+      const hex = start.currentMapNodes[0];
+      const setupState = {
+        ...start,
+        mythOrder: [myth.id, 'myth_ragnarok'],
+        currentMythIndex: 0,
+        character: {
+          ...start.character,
+          deck: Array.from({ length: 5 }, () => GAME_CATALOGS.cards.starter_strike),
+        },
+        currentMapNodes: start.currentMapNodes.map((n) =>
+          n.id === hex.id
+            ? {
+                ...n,
+                unlocked: true,
+                enemyIds: Array.from({ length: enemyCount }, () => 'weak_test_enemy'),
+              }
+            : n
+        ),
+      };
+      let st = runReducer(
+        setupState,
+        { type: 'SELECT_MAP_NODE', nodeId: hex.id },
+        modifiedCatalogs
+      );
+      st = runReducer(
+        st,
+        {
+          type: 'PLAY_CARD',
+          cardInstanceId: st.activeCombat!.hand[0].instanceId,
+          targetEnemyInstanceId: st.activeCombat!.enemies[0].instanceId,
+        },
+        modifiedCatalogs
+      );
+      if (enemyCount > 1 && st.phase === 'COMBAT') {
+        st = runReducer(
+          st,
+          {
+            type: 'PLAY_CARD',
+            cardInstanceId: st.activeCombat!.hand[0].instanceId,
+            targetEnemyInstanceId: st.activeCombat!.enemies.find((e) => e.hp > 0)!.instanceId,
+          },
+          modifiedCatalogs
+        );
+      }
+      return st.pendingReward?.gold ?? 0;
+    };
+
+    const minorSolo = resolveSoloRewardGold('myth_daedalus', 1);
+    const minorDouble = resolveSoloRewardGold('myth_daedalus', 2);
+    const epicSolo = resolveSoloRewardGold('myth_odyssey', 1);
+    const apocalypticSolo = resolveSoloRewardGold('myth_ragnarok', 1);
+
+    expect(minorSolo).toBeGreaterThanOrEqual(15);
+    expect(minorSolo).toBeLessThanOrEqual(25);
+    expect(minorDouble).toBe(minorSolo + 6); // Exact +6 multi-enemy bonus
+    expect(epicSolo).toBe(minorSolo + 8); // Exact +8 EPIC tier bonus
+    expect(apocalypticSolo).toBe(minorSolo + 14); // Exact +14 APOCALYPTIC tier bonus
+  });
 });
