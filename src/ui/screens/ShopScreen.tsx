@@ -124,7 +124,11 @@ export function ShopScreen() {
                   }}
                 >
                   <GoldIcon size={15} />
-                  {offer.sold ? 'Vendido' : offer.price}
+                  {offer.sold
+                    ? 'Vendido'
+                    : affordable
+                    ? offer.price
+                    : `${offer.price} (Insuf.)`}
                 </span>
               </div>
             );
@@ -201,7 +205,11 @@ export function ShopScreen() {
                     }}
                   >
                     <GoldIcon size={15} />
-                    {offer.sold ? 'Adquirida' : offer.price}
+                    {offer.sold
+                      ? 'Adquirida'
+                      : affordable
+                      ? offer.price
+                      : `${offer.price} (Insuf.)`}
                   </span>
                 </button>
               );
@@ -292,7 +300,11 @@ export function ShopScreen() {
               }}
             >
               <GoldIcon size={15} />
-              {shop.cardRemoved ? 'Esgotado' : shop.cardRemovalPrice}
+              {shop.cardRemoved
+                ? 'Esgotado'
+                : state.character.gold >= shop.cardRemovalPrice
+                ? shop.cardRemovalPrice
+                : `${shop.cardRemovalPrice} (Insuf.)`}
             </span>
           </div>
         </div>

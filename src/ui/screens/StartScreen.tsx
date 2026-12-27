@@ -219,7 +219,7 @@ export function StartScreen() {
                   color: openingBonus === key ? '#efe7d6' : '#9ea4a7',
                 }}
               >
-                {label}
+                {openingBonus === key ? `✓ ${label}` : label}
               </button>
             ))}
           </div>

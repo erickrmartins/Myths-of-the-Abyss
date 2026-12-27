@@ -24,6 +24,7 @@ import styles from './HudBar.module.css';
 export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
+  const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeAudioSettings(() => {
@@ -186,19 +187,45 @@ export function HudBar() {
 
       <div className={styles.subStrip}>
         {relics.length > 0 && (
-          <div className={styles.relicRow} data-testid="hud-relics-tray">
-            {relics.map((relic) => (
-              <span
-                key={relic.id}
-                className={styles.relicItem}
-                title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
-              >
-                <img src={relic.iconPath} alt={relic.name} />
-                {relic.remainingUses !== undefined && (
-                  <span className={styles.relicCounter}>{relic.remainingUses}</span>
-                )}
-              </span>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+            <div className={styles.relicRow} data-testid="hud-relics-tray">
+              {relics.map((relic) => {
+                const isOpen = inspectedRelicId === relic.id;
+                return (
+                  <button
+                    key={relic.id}
+                    type="button"
+                    aria-pressed={isOpen}
+                    aria-label={`${relic.name}: ${relic.description}`}
+                    className={`${styles.relicItem} ${isOpen ? styles.relicItemActive : ''}`}
+                    title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
+                    onClick={() => {
+                      playUiSfx('CLICK');
+                      setInspectedRelicId((prev) => (prev === relic.id ? null : relic.id));
+                    }}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
+                        setInspectedRelicId(null);
+                      }
+                    }}
+                  >
+                    <img src={relic.iconPath} alt="" aria-hidden="true" />
+                    {relic.remainingUses !== undefined && (
+                      <span className={styles.relicCounter}>{relic.remainingUses}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {(() => {
+              const activeRelic = relics.find((r) => r.id === inspectedRelicId);
+              if (!activeRelic) return null;
+              return (
+                <div className={styles.relicTooltipCard} role="status" data-testid="hud-relic-popover">
+                  <strong>{activeRelic.name}</strong>: {activeRelic.description}
+                </div>
+              );
+            })()}
           </div>
         )}
 

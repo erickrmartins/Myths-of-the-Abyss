@@ -196,4 +196,23 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(hudSrc).toContain('isEffectivelyMuted');
     expect(hudSrc).toContain('subscribeAudioSettings');
   });
+
+  it('enforces focus-visible, prefers-reduced-motion, touch relic popover, and non-color state indicators (#66)', () => {
+    const globalCss = readSrc('src/ui/styles/global.css');
+    expect(globalCss).toContain(':focus-visible');
+    expect(globalCss).toContain('@media (prefers-reduced-motion: reduce)');
+
+    const hudCss = readSrc('src/ui/components/HudBar.module.css');
+    expect(hudCss).toContain('@media (max-width: 920px)');
+    expect(hudCss).toContain('.relicTooltipCard');
+
+    const hudSrc = readSrc('src/ui/components/HudBar.tsx');
+    expect(hudSrc).toContain('hud-relic-popover');
+
+    const shopSrc = readSrc('src/ui/screens/ShopScreen.tsx');
+    expect(shopSrc).toContain('(Insuf.)');
+
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('`✓ ${label}`');
+  });
 });
