@@ -302,4 +302,14 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(eventSrc).toContain('(choice.requiresDeckCard || choice.outcome.removeCard)');
     expect(eventSrc).toContain('state.character.deck.length <= 1');
   });
+
+  it('guards saved runs with overwrite confirmation and exposes accessible How to Play modal on StartScreen (#9)', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('confirm-overwrite-panel');
+    expect(startSrc).toContain('confirm-new-run-btn');
+    expect(startSrc).toContain('cancel-new-run-btn');
+    expect(startSrc).toContain('how-to-play-btn');
+    expect(startSrc).toContain('how-to-play-modal');
+    expect(startSrc).toContain('ModalDialog');
+  });
 });

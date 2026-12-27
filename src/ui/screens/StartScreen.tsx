@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChallengePactId, RunPhase } from '../../core/types';
 import { CHALLENGE_PACTS } from '../../data';
 import { playUiSfx } from '../audio/soundEngine';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 import { clearRevealedMyths } from './MapScreen';
 
@@ -51,6 +52,8 @@ export function StartScreen() {
   const [showChronicle, setShowChronicle] = useState(false);
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
+  const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(false);
 
   const continueStrategy = resolveContinueStrategy(
     pausedToStart,
@@ -79,6 +82,12 @@ export function StartScreen() {
   };
 
   const handleStartNew = () => {
+    if (canContinue && !confirmOverwrite) {
+      playUiSfx('CLICK');
+      setConfirmOverwrite(true);
+      return;
+    }
+    setConfirmOverwrite(false);
     playUiSfx('CLICK');
     clearRevealedMyths();
     const parsedSeed = parseInt(seedInput, 10);
@@ -264,19 +273,74 @@ export function StartScreen() {
             </div>
           )}
 
+          {confirmOverwrite ? (
+            <div
+              role="alertdialog"
+              aria-label="Confirmar nova jornada"
+              data-testid="confirm-overwrite-panel"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                padding: '8px 10px',
+                maxWidth: 340,
+                borderRadius: 4,
+                background: 'rgba(8, 10, 12, 0.88)',
+                border: '1px solid rgba(163, 73, 66, 0.6)',
+              }}
+            >
+              <span style={{ fontSize: '0.86rem', color: '#e8c7c4' }}>
+                Iniciar uma nova jornada apaga o progresso salvo. Continuar?
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={handleStartNew}
+                  data-testid="confirm-new-run-btn"
+                >
+                  Apagar e começar
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    setConfirmOverwrite(false);
+                  }}
+                  data-testid="cancel-new-run-btn"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleStartNew}
+              data-testid="new-run-btn"
+              style={{
+                ...menuItemStyle,
+                background: !canContinue
+                  ? 'linear-gradient(90deg, rgba(207, 212, 214, 0.18) 0%, transparent 95%)'
+                  : 'transparent',
+                color: !canContinue ? '#edf0f1' : '#b2b8ba',
+              }}
+            >
+              Nova Jornada
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={handleStartNew}
-            data-testid="new-run-btn"
-            style={{
-              ...menuItemStyle,
-              background: !canContinue
-                ? 'linear-gradient(90deg, rgba(207, 212, 214, 0.18) 0%, transparent 95%)'
-                : 'transparent',
-              color: !canContinue ? '#edf0f1' : '#b2b8ba',
+            onClick={() => {
+              playUiSfx('CLICK');
+              setShowHowTo(true);
             }}
+            data-testid="how-to-play-btn"
+            style={menuItemStyle}
           >
-            Nova Jornada
+            Como Jogar
           </button>
 
           <button
@@ -327,6 +391,44 @@ export function StartScreen() {
           </span>
         </nav>
       </div>
+
+      {showHowTo && (
+        <ModalDialog
+          onClose={() => setShowHowTo(false)}
+          topOffset={0}
+          zIndex="var(--z-pause-modal, 65)"
+          background="rgba(5, 6, 8, 0.9)"
+          padding="20px"
+          ariaLabelledBy="howto-title"
+          testId="how-to-play-modal"
+          contentStyle={{ margin: 'auto 0', maxWidth: 560, alignItems: 'center' }}
+        >
+          <div className="panel" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h2 id="howto-title" style={{ fontSize: '1.15rem', color: '#e4e7e8' }}>
+              Como Jogar
+            </h2>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.9rem', color: '#cfd4d6', lineHeight: 1.5 }}>
+              <li>Cada turno você tem Energia para jogar cartas; as intenções dos inimigos aparecem antes da sua ação.</li>
+              <li>Atributos F/A/I/C: Força e Intelecto escalam cartas, Agilidade decide quem age primeiro, Constituição define o HP máximo (C × 10).</li>
+              <li>Veneno dura o combate todo; Queimadura causa dano uma vez e passa. Defesa zera no início do turno.</li>
+              <li>Cada mito pede pelo menos 5 batalhas antes do Chefe; com menos, o Chefe vem com 2 guardas.</li>
+              <li>Você pode pausar a qualquer momento (Esc) ou inspecionar o Baralho e Mapa na barra superior.</li>
+            </ul>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-autofocus
+              onClick={() => {
+                playUiSfx('CLICK');
+                setShowHowTo(false);
+              }}
+              data-testid="close-how-to-btn"
+            >
+              Fechar
+            </button>
+          </div>
+        </ModalDialog>
+      )}
 
       {showChronicle && (
         <div
