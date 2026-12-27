@@ -197,6 +197,9 @@ function runEnemyPhase(
       const killRes = triggerKillRelics(1, nextChar, nextCombat, relicEffects);
       nextChar = killRes.character;
       nextCombat = killRes.combat;
+      for (let idx = 0; idx < nextEnemies.length; idx++) {
+        nextEnemies[idx] = nextCombat.enemies[idx];
+      }
       continue;
     }
 
@@ -221,6 +224,11 @@ function runEnemyPhase(
           ],
         };
         if (totalDealtToHp > 0) {
+          nextEnemies[i] = enemy;
+          nextCombat = {
+            ...nextCombat,
+            enemies: [...nextEnemies],
+          };
           const dmgHook = applyRelicHooks('ON_DAMAGE_TAKEN', {
             character: nextChar,
             combat: nextCombat,
@@ -228,8 +236,26 @@ function runEnemyPhase(
           });
           nextChar = dmgHook.character;
           nextCombat = dmgHook.combat;
+          for (let idx = 0; idx < nextEnemies.length; idx++) {
+            nextEnemies[idx] = nextCombat.enemies[idx];
+          }
+          enemy = nextEnemies[i];
+          if (dmgHook.killsTriggered > 0) {
+            const killRes = triggerKillRelics(
+              dmgHook.killsTriggered,
+              nextChar,
+              nextCombat,
+              relicEffects
+            );
+            nextChar = killRes.character;
+            nextCombat = killRes.combat;
+            for (let idx = 0; idx < nextEnemies.length; idx++) {
+              nextEnemies[idx] = nextCombat.enemies[idx];
+            }
+            enemy = nextEnemies[i];
+          }
         }
-        if (intent.statusId && intent.blockValue && intent.blockValue > 0) {
+        if (enemy.hp > 0 && intent.statusId && intent.blockValue && intent.blockValue > 0) {
           enemy = { ...enemy, block: enemy.block + intent.blockValue };
         }
       } else if (intent.type === 'DEFEND') {

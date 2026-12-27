@@ -526,4 +526,40 @@ describe('combatEngine & card scaling', () => {
     expect(ctx.character.hp).toBe(27); // 4 - 1 WEAK = 3 damage (1-stack WEAK not nullified!)
     expect(ctx.combat.enemies[0].statuses.WEAK).toBe(1);
   });
+
+  it('syncs ON_DAMAGE_TAKEN (Espinhos da Sombra) mutations across 2 attackers in runEnemyPhase (#14)', () => {
+    const player = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+      relics: [
+        {
+          id: 'test-retaliate',
+          effectId: 'relic_effect_retaliate_status',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_retaliate_status.name,
+          description: RELIC_EFFECTS.relic_effect_retaliate_status.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_retaliate_status.hookType,
+        },
+      ],
+    });
+    const attacker1 = makeDummy({ id: 'e1', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+    const attacker2 = makeDummy({ id: 'e2', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+
+    let ctx = initCombat(player, [attacker1, attacker2], createRng(14), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+
+    // attacker1 deals 4 (retaliate puts +1 WEAK, +2 BURN onto ALL); attacker2 burns 2 -> 48 HP and deals 3 (4 - 1 WEAK), triggering 2nd retaliate!
+    expect(ctx.character.hp).toBe(23);
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(2);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(4);
+    expect(ctx.combat.enemies[1].hp).toBe(48);
+    expect(ctx.combat.enemies[1].statuses.WEAK).toBe(2);
+    expect(ctx.combat.enemies[1].statuses.BURN).toBe(2);
+  });
 });
