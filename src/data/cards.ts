@@ -747,10 +747,10 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
-    price: 38,
-    description: 'Causa 6 + 1.5×Força de dano.',
+    price: 34,
+    description: 'Causa 5 + Força de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 6, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1, target: 'ENEMY' },
     ],
   },
   orochi_eight_gates_guard: {
@@ -759,10 +759,10 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
-    price: 36,
-    description: 'Concede 6 + Constituição de Defesa.',
+    price: 32,
+    description: 'Concede 5 + Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 5, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
   },
   orochi_mist_fang: {
@@ -771,10 +771,10 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
-    price: 40,
-    description: 'Causa 4 + Agilidade de dano e aplica 3 de Veneno.',
+    price: 36,
+    description: 'Causa 3 + Agilidade de dano e aplica 3 de Veneno.',
     effects: [
-      { type: 'DAMAGE', baseValue: 4, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 3, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
       { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ENEMY' },
     ],
   },
@@ -797,11 +797,11 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
-    price: 42,
-    description: 'Cura 3 + Constituição de HP e concede 4 de Defesa.',
+    price: 38,
+    description: 'Cura 3 + Constituição de HP e concede 3 de Defesa.',
     effects: [
       { type: 'HEAL', baseValue: 3, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
-      { type: 'BLOCK', baseValue: 4, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 3, target: 'SELF' },
     ],
   },
   orochi_tengu_gust: {
@@ -810,10 +810,10 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
-    price: 42,
-    description: 'Causa 3 + Agilidade de dano 2 vezes.',
+    price: 36,
+    description: 'Causa 2 + Agilidade de dano 2 vezes.',
     effects: [
-      { type: 'DAMAGE', baseValue: 3, scaleStat: 'agility', scaleRatio: 1, hits: 2, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 2, scaleStat: 'agility', scaleRatio: 1, hits: 2, target: 'ENEMY' },
     ],
   },
   orochi_izumo_thunder: {
@@ -846,10 +846,10 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
-    price: 50,
-    description: 'Causa 12 + 2×Força de dano.',
+    price: 44,
+    description: 'Causa 8 + 1.5×Força de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 12, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 8, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
     ],
   },
   orochi_oni_stance: {
@@ -858,13 +858,13 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
-    price: 40,
-    description: 'Concede 2 de Força e 4 + Constituição de Defesa.',
+    price: 38,
+    description: 'Concede 2 de Força e 3 + Constituição de Defesa.',
     effects: [
       { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
       {
         type: 'BLOCK',
-        baseValue: 4,
+        baseValue: 3,
         scaleStat: 'constitution',
         scaleRatio: 1,
         target: 'SELF',

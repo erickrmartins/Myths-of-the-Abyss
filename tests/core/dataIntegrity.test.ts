@@ -75,6 +75,11 @@ describe('GAME_CATALOGS integrity', () => {
       const eventNodes = myth.hexes.filter((h) => h.type === 'EVENT');
       expect(eventNodes.length).toBeLessThanOrEqual(1);
 
+      if (myth.category === 'MINOR') {
+        const doubleEncounters = myth.hexes.filter((h) => (h.enemyIds?.length ?? 0) > 1);
+        expect(doubleEncounters.length, `${myth.id} double encounters`).toBeLessThanOrEqual(2);
+      }
+
       for (const eid of [...myth.basicEnemyIds, ...myth.eliteEnemyIds, myth.bossEnemyId]) {
         expect(ENEMIES[eid]).toBeDefined();
       }
@@ -98,6 +103,40 @@ describe('GAME_CATALOGS integrity', () => {
     expect(MYTHS.myth_orochi.divineElementIds.length).toBe(4);
     expect(MYTHS.myth_volsung.divineElementIds.length).toBe(4);
     expect(MYTHS.myth_typhon.divineElementIds.length).toBe(0);
+
+    // #59: MINOR Turn-0 ambushes (AGI >= 2) must deal <= 5 damage (50% of starter 10 HP)
+    for (const enemy of Object.values(ENEMIES)) {
+      const myth = MYTHS[enemy.mythId];
+      if (myth?.category === 'MINOR' && enemy.agility >= 2) {
+        const opener = enemy.intents[0];
+        const openerDmg =
+          opener.type === 'ATTACK'
+            ? opener.value * (opener.hits ?? 1)
+            : opener.type === 'DEBUFF' && (opener.statusId === 'BURN' || opener.statusId === 'POISON')
+            ? opener.value
+            : 0;
+        expect(openerDmg, `${enemy.id} Turn-0 ambush <= 5`).toBeLessThanOrEqual(5);
+      }
+    }
+
+    // #59: myth_orochi vs myth_daedalus ATTACK power per Energy at base 1/1/1/1 within ±15%
+    const starterStats = { strength: 1, agility: 1, intellect: 1, constitution: 1 };
+    const avgAttackPerEnergy = (poolId: string) => {
+      const atkCards = Object.values(CARDS).filter(
+        (c) => c.mythPoolId === poolId && c.type === 'ATTACK'
+      );
+      const totalPerEnergy = atkCards.reduce((sum, card) => {
+        const dmgEff = card.effects.find((ef) => ef.type === 'DAMAGE');
+        if (!dmgEff) return sum;
+        const statVal = dmgEff.scaleStat ? starterStats[dmgEff.scaleStat] : 0;
+        const raw = Math.ceil(dmgEff.baseValue + statVal * (dmgEff.scaleRatio ?? 1));
+        return sum + (raw * (dmgEff.hits ?? 1)) / Math.max(1, card.cost);
+      }, 0);
+      return totalPerEnergy / atkCards.length;
+    };
+    const daedalusAvg = avgAttackPerEnergy('myth_daedalus');
+    const orochiAvg = avgAttackPerEnergy('myth_orochi');
+    expect(Math.abs(orochiAvg - daedalusAvg) / daedalusAvg).toBeLessThanOrEqual(0.15);
   });
 
   it('ensures every SVG asset referenced in catalogs exists under public/', () => {
