@@ -402,4 +402,44 @@ describe('combatEngine & card scaling', () => {
     expect(ctx1.combat.enemies[1].hp).toBe(25);
     expect(ctx1.character.hp).toBe(20);
   });
+
+  it('prevents playCard from redrawing itself on empty drawPile (#51)', () => {
+    const player = makeChar({
+      deck: [
+        CARDS.daedalus_thread_pull,
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_potion,
+      ],
+    });
+    const enemy = makeDummy({ agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
+    let ctx = initCombat(player, [enemy], createRng(51), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+
+    const threadCard =
+      ctx.combat.hand.find((c) => c.definition.id === 'daedalus_thread_pull') ??
+      ctx.combat.drawPile.find((c) => c.definition.id === 'daedalus_thread_pull')!;
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        hand: [threadCard],
+        drawPile: [],
+        discardPile: [
+          {
+            instanceId: 'older-strike',
+            definition: CARDS.starter_strike,
+          },
+        ],
+      },
+    };
+
+    ctx = playCard(ctx, threadCard.instanceId, undefined, RELIC_EFFECTS);
+    expect(ctx.combat.hand.map((c) => c.instanceId)).toEqual(['older-strike']);
+    expect(ctx.combat.discardPile.map((c) => c.instanceId)).toEqual([threadCard.instanceId]);
+  });
 });

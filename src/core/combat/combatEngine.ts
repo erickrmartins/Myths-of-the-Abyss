@@ -732,6 +732,7 @@ export function playCard(
     return ctx;
   }
 
+  // Hold played card outside piles while effects/hooks resolve so DRAW never reshuffles it into hand (#51).
   const nextHand = ctx.combat.hand.filter((_, i) => i !== cardIdx);
   const isPowerCard = card.definition.type === 'POWER';
   const sendsToExhaust = !isPowerCard && Boolean(card.definition.exhaust);
@@ -739,16 +740,6 @@ export function playCard(
     ...ctx.combat,
     energy: ctx.combat.energy - card.definition.cost,
     hand: nextHand,
-    discardPile:
-      isPowerCard || sendsToExhaust
-        ? ctx.combat.discardPile
-        : [...ctx.combat.discardPile, card],
-    exhaustPile: sendsToExhaust
-      ? [...(ctx.combat.exhaustPile ?? []), card]
-      : ctx.combat.exhaustPile ?? [],
-    activePowers: isPowerCard
-      ? [...(ctx.combat.activePowers ?? []), card]
-      : ctx.combat.activePowers ?? [],
     log: [
       ...ctx.combat.log,
       `Jogou ${card.definition.name}${
@@ -807,6 +798,20 @@ export function playCard(
     nextCombat = skillHook.combat;
     nextRng = skillHook.rng ?? nextRng;
   }
+
+  nextCombat = {
+    ...nextCombat,
+    discardPile:
+      isPowerCard || sendsToExhaust
+        ? nextCombat.discardPile
+        : [...nextCombat.discardPile, card],
+    exhaustPile: sendsToExhaust
+      ? [...(nextCombat.exhaustPile ?? []), card]
+      : nextCombat.exhaustPile ?? [],
+    activePowers: isPowerCard
+      ? [...(nextCombat.activePowers ?? []), card]
+      : nextCombat.activePowers ?? [],
+  };
 
   nextCombat = updateCombatOutcome(nextChar, nextCombat);
 
