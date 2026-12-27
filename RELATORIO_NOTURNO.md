@@ -1,8 +1,8 @@
 # RELATÓRIO NOTURNO — Myths of the Abyss
 
 **Branch de correções (Fase 1):** `fix/issues-noturnas` (criada a partir de `main` @ `2d6abab`) — **PR #92:** https://github.com/erickrmartins/Myths-of-the-Abyss/pull/92  
-**Branch do simulador (Fase 2):** `simulador/combate` (a criar a partir de `fix/issues-noturnas`)  
-**Última atualização:** 2026-12-27 (Fase 1 concluída: `56` resolvidas, `8` puladas por decisão de design/validação, `0` pendentes)
+**Branch do simulador (Fase 2):** `simulador/combate` (criada a partir de `fix/issues-noturnas` @ `c239fa8`) — concluída  
+**Última atualização:** 2026-12-27 (Fases 1 e 2 concluídas: `56` issues resolvidas, `8` puladas, simulador e relatório em `/simulador/RELATORIO.md`)
 
 ---
 
@@ -83,10 +83,12 @@
 - **Build de produção:** `npm run build` (`tsc -p tsconfig.app.json && tsc -b && vite build`)
 - **Rodar localmente:** `npm run dev`
 - **Auditoria de dependências:** `npm audit` (`found 0 vulnerabilities`)
+- **Executar simulador (paridade + 108.000 lutas + 3.000 campanhas):** `node simulador/run.mjs`
 
 ### Estado da Simulação (Fase 2)
-- **Status:** Iniciando após abertura do Pull Request da Fase 1 em `fix/issues-noturnas`.
-- **Relatório previsto:** `/simulador/RELATORIO.md` (branch `simulador/combate`).
+- **Status:** Concluída na branch `simulador/combate` (`108.000` combates isolados + `3.000` campanhas completas em 8 ordens de mitos + sonda Yamata cabeças + sonda `#71` + simulação comparativa Antes vs Depois sem alterar valores de `src/`).
+- **Achados principais:** Ver relatório detalhado em [`simulador/RELATORIO.md`](simulador/RELATORIO.md) (paridade `PASS`, `defensivo` `46.5%` / `agressivo` `2.6%` / `aleatorio` `0.0%`, `99.6%` dos sobreviventes do Ato 2 vencem o Ato 3, Yamata em 8 cabeças colapsa para `99.7%–100.0%` sem compensação).
+- **Arquivos:** `simulador/{README.md,profiles.ts,engine.ts,parity.ts,benchmarks.ts,experiments.ts,generateReport.ts,main.ts,run.mjs,results.json,RELATORIO.md}`.
 
 ---
 
