@@ -465,4 +465,13 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(startSrc).toContain('Fraqueza reduz 20%/pilha (máx. -50%)');
     expect(startSrc).toContain('teto na Sombra: 20% HP máx.');
   });
+
+  it('displays history-1 prologue overlay on New Journey before dispatching START_RUN', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain("HISTORY_INTRO_IMAGE = './assets/ui/history-1.jpg'");
+    expect(startSrc).toContain('testId="history-intro-overlay"');
+    expect(startSrc).toContain('data-testid="history-continue-btn"');
+    expect(startSrc).toContain('setShowHistoryIntro(true)');
+    expect(startSrc).toContain('handleContinueFromHistory');
+  });
 });

@@ -14,14 +14,14 @@ jogo/
 │   └── architecture/          # Documentação arquitetural e SSOTs
 ├── public/
 │   └── assets/
-│       ├── audio/             # 15 arquivos .mp3 (7 trilhas BGM de menu/mitos/chefes + 8 SFX)
+│       ├── audio/             # 18 arquivos .mp3 (7 trilhas BGM de menu/mitos/chefes + 8 SFX + 3 sons de seleção de mito)
 │       ├── backdrops/         # Cenários dos mitos
-│       ├── characters/        # shadow.png + 4 frames shadow_wisps_01..04.png
-│       ├── enemies/           # Sprites dos inimigos, elites e chefes
+│       ├── characters/        # shadow.png (sprite estático de A Sombra)
+│       ├── enemies/           # Sprites PNG estáticos dos 36 inimigos, elites e chefes
 │       ├── events/            # Artes dos eventos narrativos
 │       ├── items/             # 16 camadas SVG modulares dos Elementos Divinos sobre A Sombra
 │       ├── relics/            # Ícones SVG das relíquias
-│       └── ui/                # Arte de tela inicial, molduras e HUD monocromática
+│       └── ui/                # Arte de tela inicial (title_screen.jpg), prólogo (history-1.jpg) e HUD monocromática
 ├── src/
 │   ├── core/                  # Motor puro de regras (zero dependência de React/DOM/localStorage)
 │   │   ├── types/             # Contratos TypeScript (cards, combat, events, map, relics, run, stats)

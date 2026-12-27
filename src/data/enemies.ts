@@ -103,7 +103,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 48,
     agility: 2,
-    spritePath: './assets/enemies/lestrigao.svg',
+    spritePath: './assets/enemies/lestrigao.png',
     loreText: 'Gigante canibal dos penhascos nevoentos.',
     intents: [
       { type: 'ATTACK', value: 11, description: 'Arremesso de rochedo (11)' },
@@ -117,7 +117,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 40,
     agility: 3,
-    spritePath: './assets/enemies/fera_eeia.svg',
+    spritePath: './assets/enemies/fera_eeia.png',
     loreText: 'Antigo viajante transformado pelo feitiço de Circe.',
     intents: [
       { type: 'ATTACK', value: 8, description: 'Investida bestial (8)' },
@@ -131,7 +131,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 34,
     agility: 4,
-    spritePath: './assets/enemies/sombra_nekyia.svg',
+    spritePath: './assets/enemies/sombra_nekyia.png',
     loreText: 'Espectro atraído pelo cheiro de sangue no limiar do Hades.',
     intents: [
       { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Toque gelado (Fraqueza 2)' },
@@ -145,7 +145,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 36,
     agility: 3,
-    spritePath: './assets/enemies/sereia_homerica.svg',
+    spritePath: './assets/enemies/sereia_homerica.png',
     loreText: 'Criatura emplumada cujo canto paralisa navios inteiros.',
     intents: [
       { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Canto hipnótico (Fraqueza 2)' },
@@ -159,7 +159,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 110,
     agility: 2,
-    spritePath: './assets/enemies/polifemo.svg',
+    spritePath: './assets/enemies/polifemo.png',
     loreText: 'Ciclope solitário cujo olho único reluz na caverna escura.',
     intents: [
       { type: 'ATTACK', value: 14, description: 'Clava colossal (14)' },
@@ -174,7 +174,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 165,
     agility: 3,
-    spritePath: './assets/enemies/cila.svg',
+    spritePath: './assets/enemies/cila.png',
     loreText: 'Horror de múltiplas cabeças que devora seis marinheiros por passagem.',
     intents: [
       { type: 'ATTACK', value: 4, hits: 3, description: 'Seis Cabeças (4×3)' },
@@ -192,7 +192,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 78,
     agility: 3,
-    spritePath: './assets/enemies/jotun.svg',
+    spritePath: './assets/enemies/jotun.png',
     loreText: 'Gigante de gelo ancestral marchando sob o inverno sem fim.',
     intents: [
       { type: 'ATTACK', value: 14, description: 'Martelo glacial (14)' },
@@ -206,7 +206,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 62,
     agility: 4,
-    spritePath: './assets/enemies/vargr.svg',
+    spritePath: './assets/enemies/vargr.png',
     loreText: 'Lobo de ferro faminto da floresta escura.',
     intents: [
       { type: 'ATTACK', value: 7, hits: 2, description: 'Dilacerar duplo (7×2)' },
@@ -220,7 +220,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 68,
     agility: 3,
-    spritePath: './assets/enemies/draugr.svg',
+    spritePath: './assets/enemies/draugr.png',
     loreText: 'Morto-vivo jurado de Helheim guiado pelo crepúsculo.',
     intents: [
       { type: 'ATTACK', value: 13, description: 'Machado rúnico (13)' },
@@ -234,7 +234,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 54,
     agility: 5,
-    spritePath: './assets/enemies/batedor_muspelheim.svg',
+    spritePath: './assets/enemies/batedor_muspelheim.png',
     loreText: 'Espírito ígneo veloz que anuncia a espada de Surtr.',
     intents: [
       { type: 'ATTACK', value: 11, description: 'Corte de brasa (11)' },
@@ -248,7 +248,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 165,
     agility: 4,
-    spritePath: './assets/enemies/fenrir.svg',
+    spritePath: './assets/enemies/fenrir.png',
     loreText: 'O lobo gigantesco recém-liberto de Gleipnir.',
     intents: [
       { type: 'ATTACK', value: 8, hits: 2, description: 'Mandíbulas do Fim (8×2)' },
@@ -263,7 +263,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 240,
     agility: 4,
-    spritePath: './assets/enemies/loki.svg',
+    spritePath: './assets/enemies/loki.png',
     loreText: 'Comandante de Naglfar e arauto final do crepúsculo dos deuses.',
     intents: [
       { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Ilusão pérfida (Fraqueza 2)' },
@@ -283,7 +283,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 17,
     agility: 1,
-    spritePath: './assets/enemies/serpente_orochi.svg',
+    spritePath: './assets/enemies/serpente_orochi.png',
     loreText: 'Cria peçonhenta que rasteja pelas colinas enevoadas de Izumo.',
     intents: [
       { type: 'ATTACK', value: 4, description: 'Bote peçonhento (4)' },
@@ -297,7 +297,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 24,
     agility: 1,
-    spritePath: './assets/enemies/oni_nevoa.svg',
+    spritePath: './assets/enemies/oni_nevoa.png',
     loreText: 'Demônio chifrudo que ronda os portões de cedro partido.',
     intents: [
       { type: 'ATTACK', value: 6, description: 'Porrete de ferro (6)' },
@@ -311,7 +311,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 20,
     agility: 1,
-    spritePath: './assets/enemies/kappa_rio_hi.svg',
+    spritePath: './assets/enemies/kappa_rio_hi.png',
     loreText: 'Criatura anfíbia que arrasta viajantes para as águas turvas.',
     intents: [
       { type: 'DEBUFF', value: 1, statusId: 'WEAK', description: 'Olhar submerso (Fraqueza 1)' },
@@ -325,7 +325,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 17,
     agility: 2,
-    spritePath: './assets/enemies/tengu_corvo.svg',
+    spritePath: './assets/enemies/tengu_corvo.png',
     loreText: 'Espírito alado das montanhas que corta a neblina em rasantes.',
     intents: [
       { type: 'ATTACK', value: 4, description: 'Rasante de penas (4)' },
@@ -340,7 +340,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 44,
     agility: 2,
-    spritePath: './assets/enemies/cabeca_desgarrada.svg',
+    spritePath: './assets/enemies/cabeca_desgarrada.png',
     loreText: 'Um dos pescoços colossais da serpente avançando entre os vales.',
     intents: [
       { type: 'DEBUFF', value: 3, statusId: 'BURN', description: 'Sopro sulfuroso (Queimadura 3)' },
@@ -355,7 +355,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 72,
     agility: 1,
-    spritePath: './assets/enemies/yamata_no_orochi.svg',
+    spritePath: './assets/enemies/yamata_no_orochi.png',
     loreText: 'A serpente colossal de oito cabeças e oito caudas que assola o vale de Izumo.',
     intents: [
       { type: 'ATTACK', value: 4, hits: 2, description: 'Bote das Oito Cabeças (4×2)' },
@@ -372,7 +372,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 42,
     agility: 3,
-    spritePath: './assets/enemies/ulfhedinn.svg',
+    spritePath: './assets/enemies/ulfhedinn.png',
     loreText: 'Guerreiro envolvido em pele de lobo amaldiçoada.',
     intents: [
       { type: 'ATTACK', value: 9, description: 'Garra selvagem (9)' },
@@ -386,7 +386,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 36,
     agility: 4,
-    spritePath: './assets/enemies/loba_siggeir.svg',
+    spritePath: './assets/enemies/loba_siggeir.png',
     loreText: 'Fera noctívaga que caça os descendentes dos Völsungos na floresta.',
     intents: [
       { type: 'ATTACK', value: 5, hits: 2, description: 'Mordida dupla (5×2)' },
@@ -400,7 +400,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 46,
     agility: 2,
-    spritePath: './assets/enemies/anao_andvari.svg',
+    spritePath: './assets/enemies/anao_andvari.png',
     loreText: 'Ferreiro corroído pela ganância do ouro amaldiçoado.',
     intents: [
       { type: 'DEFEND', value: 10, description: 'Escudo de ouro (+10 Defesa)' },
@@ -414,7 +414,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 38,
     agility: 3,
-    spritePath: './assets/enemies/serpente_gnitaheidr.svg',
+    spritePath: './assets/enemies/serpente_gnitaheidr.png',
     loreText: 'Cria venenosa que desliza pelo rastro fumegante de Fafnir.',
     intents: [
       { type: 'DEBUFF', value: 4, statusId: 'POISON', description: 'Veneno da charneca (Veneno 4)' },
@@ -428,7 +428,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 112,
     agility: 3,
-    spritePath: './assets/enemies/regin_ferreiro.svg',
+    spritePath: './assets/enemies/regin_ferreiro.png',
     loreText: 'Irmão de Fafnir que forjou Gram para reivindicar o tesouro para si.',
     intents: [
       { type: 'ATTACK', value: 15, description: 'Golpe de bigorna (15)' },
@@ -443,7 +443,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 170,
     agility: 3,
-    spritePath: './assets/enemies/fafnir.svg',
+    spritePath: './assets/enemies/fafnir.png',
     loreText: 'O anão corrompido pelo ouro de Andvari, transformado em dragão sobre Gnitaheiðr.',
     intents: [
       { type: 'BUFF', value: 3, statusId: 'STRENGTH', blockValue: 14, description: 'Escamas de Ouro (+3 Força, +14 Def)' },
@@ -461,7 +461,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 64,
     agility: 4,
-    spritePath: './assets/enemies/cria_equidna.svg',
+    spritePath: './assets/enemies/cria_equidna.png',
     loreText: 'Aberração rastejante gerada nas cavernas vulcânicas da Cilícia.',
     intents: [
       { type: 'ATTACK', value: 12, description: 'Espiral constritora (12)' },
@@ -475,7 +475,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 74,
     agility: 3,
-    spritePath: './assets/enemies/hidra_menor.svg',
+    spritePath: './assets/enemies/hidra_menor.png',
     loreText: 'Serpente pantanosa de múltiplas cabeças que se regeneram na cinza.',
     intents: [
       { type: 'ATTACK', value: 7, hits: 2, description: 'Mordida múltipla (7×2)' },
@@ -489,7 +489,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 60,
     agility: 4,
-    spritePath: './assets/enemies/cao_ortro.svg',
+    spritePath: './assets/enemies/cao_ortro.png',
     loreText: 'Cão bicéfalo irmão de Cérbero, implacável nas encostas do Etna.',
     intents: [
       { type: 'ATTACK', value: 6, hits: 2, description: 'Duas cabeças (6×2)' },
@@ -503,7 +503,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BASIC',
     maxHp: 56,
     agility: 5,
-    spritePath: './assets/enemies/harpia_tempestade.svg',
+    spritePath: './assets/enemies/harpia_tempestade.png',
     loreText: 'Espírito dos ventos negros que acompanha o rugido de Tífon.',
     intents: [
       { type: 'DEBUFF', value: 3, statusId: 'WEAK', description: 'Vendaval cegante (Fraqueza 3)' },
@@ -517,7 +517,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 170,
     agility: 4,
-    spritePath: './assets/enemies/equidna.svg',
+    spritePath: './assets/enemies/equidna.png',
     loreText: 'Metade ninfa, metade serpente colossal, genitora de todas as pragas.',
     intents: [
       { type: 'ATTACK', value: 8, hits: 2, description: 'Chicote de cauda (8×2)' },
@@ -532,7 +532,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 250,
     agility: 4,
-    spritePath: './assets/enemies/tifon.svg',
+    spritePath: './assets/enemies/tifon.png',
     loreText: 'O terror de cem cabeças de serpente e olhos de fogo que quase derrubou o Olimpo.',
     intents: [
       { type: 'DEBUFF', value: 5, statusId: 'BURN', description: 'Sopro do Monte Etna (Queimadura 5)' },

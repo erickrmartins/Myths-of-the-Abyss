@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChallengePactId, RunPhase } from '../../core/types';
 import { CHALLENGE_PACTS } from '../../data';
 import { playUiSfx } from '../audio/soundEngine';
@@ -36,6 +36,8 @@ export function resolveContinueStrategy(
  */
 /** Title-screen key art (Main Menu only — never used as a myth backdrop). */
 const TITLE_SCREEN_IMAGE = './assets/ui/title_screen.jpg';
+/** Prologue comic strip displayed when starting a New Journey before opening the myth portal. */
+const HISTORY_INTRO_IMAGE = './assets/ui/history-1.jpg';
 
 export function StartScreen() {
   const {
@@ -54,6 +56,8 @@ export function StartScreen() {
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
+  const [showHistoryIntro, setShowHistoryIntro] = useState(false);
+  const historyOpenedAtRef = useRef(0);
 
   const continueStrategy = resolveContinueStrategy(
     pausedToStart,
@@ -89,6 +93,16 @@ export function StartScreen() {
     }
     setConfirmOverwrite(false);
     playUiSfx('CLICK');
+    historyOpenedAtRef.current = Date.now();
+    setShowHistoryIntro(true);
+  };
+
+  const handleContinueFromHistory = () => {
+    if (Date.now() - historyOpenedAtRef.current < 80) {
+      return;
+    }
+    playUiSfx('CLICK');
+    setShowHistoryIntro(false);
     clearRevealedMyths();
     const parsedSeed = parseInt(seedInput, 10);
     const seed = Number.isFinite(parsedSeed) && parsedSeed > 0 ? parsedSeed : Date.now();
@@ -391,6 +405,80 @@ export function StartScreen() {
           </span>
         </nav>
       </div>
+
+      {showHistoryIntro && (
+        <ModalDialog
+          onClose={() => setShowHistoryIntro(false)}
+          closeOnBackdropClick={false}
+          topOffset={0}
+          zIndex="var(--z-roulette-modal, 80)"
+          background="#000000"
+          padding="0"
+          ariaLabel="Prólogo — A Descoberta da Chave"
+          testId="history-intro-overlay"
+          contentStyle={{
+            width: '100%',
+            height: '100%',
+            maxWidth: 'none',
+            margin: 0,
+            gap: 0,
+            alignItems: 'stretch',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            onClick={handleContinueFromHistory}
+            style={{
+              width: '100%',
+              height: '100%',
+              padding: '14px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+              cursor: 'pointer',
+            }}
+          >
+            <img
+              src={HISTORY_INTRO_IMAGE}
+              alt="A Sombra sobe as ruínas antigas, toca a Chave brilhante e é tragada pelo portal para o Abismo."
+              style={{
+                flex: '1 1 auto',
+                minHeight: 0,
+                maxWidth: '100%',
+                maxHeight: '100%',
+                width: 'auto',
+                height: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+                borderRadius: 4,
+              }}
+            />
+            <div
+              style={{
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+              }}
+            >
+              <button
+                type="button"
+                className="btn-primary"
+                data-autofocus
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleContinueFromHistory();
+                }}
+                data-testid="history-continue-btn"
+              >
+                Continuar para o Portal →
+              </button>
+            </div>
+          </div>
+        </ModalDialog>
+      )}
 
       {showHowTo && (
         <ModalDialog

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MythCategory, MythDefinition } from '../../core/types';
-import { playUiSfx } from '../audio/soundEngine';
+import { playMythSelectedSfx, playUiSfx } from '../audio/soundEngine';
 import { AncestralKeyIcon } from './GameIcons';
 import { ModalDialog } from './ModalDialog';
 import styles from './MythRouletteOverlay.module.css';
@@ -52,10 +52,19 @@ export function MythRouletteOverlay({
     return { strip: items, targetSlotIndex: targetIdx };
   }, [categoryPool, selectedMyth]);
 
+  const settledSoundMythIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     const viewportWidth = viewportRef.current?.clientWidth ?? 820;
     const centerOffset = viewportWidth / 2 - CARD_WIDTH / 2;
     const finalX = -(targetSlotIndex * STEP) + centerOffset;
+
+    const triggerSettleAudio = () => {
+      if (settledSoundMythIdRef.current !== selectedMyth.id) {
+        settledSoundMythIdRef.current = selectedMyth.id;
+        playMythSelectedSfx(selectedMyth.id);
+      }
+    };
 
     const rafId = requestAnimationFrame(() => {
       setAnimate(true);
@@ -64,14 +73,14 @@ export function MythRouletteOverlay({
 
     const settleTimer = window.setTimeout(() => {
       setSettled(true);
-      playUiSfx('ROULETTE_SETTLE');
+      triggerSettleAudio();
     }, 2400);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(settleTimer);
     };
-  }, [targetSlotIndex]);
+  }, [targetSlotIndex, selectedMyth.id]);
 
   useEffect(() => {
     if (settled) {

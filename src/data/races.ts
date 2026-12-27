@@ -28,11 +28,5 @@ export const RACES: Record<string, RaceDefinition> = {
       'starter_arcane_bolt',
     ],
     baseSpritePath: './assets/characters/shadow.png',
-    shadowWispFrames: [
-      './assets/characters/shadow_wisps_01.png',
-      './assets/characters/shadow_wisps_02.png',
-      './assets/characters/shadow_wisps_03.png',
-      './assets/characters/shadow_wisps_04.png',
-    ],
   },
 };
