@@ -6,6 +6,10 @@ import {
   playCard,
 } from '../../src/core/combat/combatEngine';
 import { applyRelicHooks } from '../../src/core/combat/hooks';
+import {
+  hasRelicAffinityMatch,
+  rollUniqueRelic,
+} from '../../src/core/events/relicPool';
 import { createRng } from '../../src/core/rng/seededRng';
 import type {
   CharacterState,
@@ -13,7 +17,13 @@ import type {
   RelicEffectDefinition,
   RelicInstance,
 } from '../../src/core/types';
-import { CARDS, RELIC_EFFECTS } from '../../src/data';
+import {
+  CARDS,
+  GAME_CATALOGS,
+  MYTHS,
+  RELIC_EFFECTS,
+  RELIC_VISUALS,
+} from '../../src/data';
 
 function makeRelic(effectId: keyof typeof RELIC_EFFECTS): RelicInstance {
   const def = RELIC_EFFECTS[effectId];
@@ -67,8 +77,10 @@ function makeDummy(overrides?: Partial<EnemyDefinition>): EnemyDefinition {
 }
 
 describe('relics complete coverage & deck reshuffle', () => {
-  it('triggers all ON_COMBAT_START, ON_TURN_START, ON_ATTACK_PLAYED, and ON_ENEMY_KILLED relics', () => {
+  it('triggers all ON_COMBAT_START, ON_TURN_START, ON_ATTACK_PLAYED, ON_ENEMY_KILLED, and ON_HEAL relics (and skips ON_HEAL when full HP)', () => {
     const char = makeChar({
+      hp: 25,
+      maxHp: 30,
       relics: [
         makeRelic('relic_effect_start_block'),
         makeRelic('relic_effect_start_strength'),
@@ -78,11 +90,12 @@ describe('relics complete coverage & deck reshuffle', () => {
         makeRelic('relic_effect_ambush_damage'),
         makeRelic('relic_effect_turn_block'),
         makeRelic('relic_effect_attack_burn'),
+        makeRelic('relic_effect_kill_heal'),
         makeRelic('relic_effect_kill_energy'),
       ],
     });
 
-    const minion = makeDummy({ id: 'minion', maxHp: 7 });
+    const minion = makeDummy({ id: 'minion', maxHp: 10 });
     const tank = makeDummy({ id: 'tank', maxHp: 50 });
 
     let ctx = initCombat(char, [minion, tank], createRng(14), RELIC_EFFECTS, {
@@ -90,24 +103,44 @@ describe('relics complete coverage & deck reshuffle', () => {
       isEliteCombat: false,
     });
 
-    // ON_COMBAT_START (+6) + ON_TURN_START (+3)
-    expect(ctx.combat.playerBlock).toBe(9);
+    // ON_COMBAT_START (+10 Pele Petrificada) + ON_TURN_START (+3 Guarda Persistente)
+    expect(ctx.combat.playerBlock).toBe(13);
     expect(ctx.combat.playerStatuses.STRENGTH).toBe(1);
-    expect(ctx.combat.enemies[0].hp).toBe(2); // 7 - 5 ambush damage
+    expect(ctx.combat.enemies[0].hp).toBe(2); // 10 - 8 Lâmina Oculta ambush damage
     expect(ctx.combat.enemies[0].statuses.POISON).toBe(3);
-    expect(ctx.combat.enemies[0].statuses.BURN).toBe(5);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(8);
     expect(ctx.combat.enemies[0].statuses.WEAK).toBe(2);
 
-    // Play Attack on minion -> kills minion (triggers kill_energy +1) & applies attack_burn (+1 BURN AoE)
+    // Play Attack on minion -> kills minion (ON_ENEMY_KILLED -> +3 HP capped at 28) & applies attack_burn (+2 BURN AoE #61)
     const strike = ctx.combat.hand.find((c) => c.definition.id === 'starter_strike')!;
-    const energyBefore = ctx.combat.energy;
     const tankBurnBefore = ctx.combat.enemies[1].statuses.BURN;
     ctx = playCard(ctx, strike.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
 
     expect(ctx.combat.enemies[0].hp).toBe(0);
-    // cost 1 - 1 + kill_energy (+1) = same energy
-    expect(ctx.combat.energy).toBe(energyBefore);
-    expect(ctx.combat.enemies[1].statuses.BURN).toBe(tankBurnBefore + 1);
+    expect(ctx.character.hp).toBe(28);
+    expect(ctx.combat.enemies[1].statuses.BURN).toBe(tankBurnBefore + 2);
+
+    // Play starter_potion while damaged (28/30 -> 30/30, healed = 2 > 0) -> triggers Adrenalina Abissal (+1 Energy #61)
+    const potion = ctx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
+    const energyBeforeHeal = ctx.combat.energy;
+    ctx = playCard(ctx, potion.instanceId, undefined, RELIC_EFFECTS);
+    expect(ctx.character.hp).toBe(30);
+    expect(ctx.combat.energy).toBe(energyBeforeHeal); // 1 cost - 1 + ON_HEAL (+1) = same energy!
+
+    // Playing a HEAL card at full HP (30/30 -> healed === 0) must NOT grant free Energy (#61)
+    const fullChar = makeChar({
+      hp: 30,
+      maxHp: 30,
+      relics: [makeRelic('relic_effect_kill_energy')],
+    });
+    let fullCtx = initCombat(fullChar, [tank], createRng(19), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    const fullPotion = fullCtx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
+    const fullEnergyBefore = fullCtx.combat.energy;
+    fullCtx = playCard(fullCtx, fullPotion.instanceId, undefined, RELIC_EFFECTS);
+    expect(fullCtx.combat.energy).toBe(fullEnergyBefore - fullPotion.definition.cost);
 
     // Next player turn re-applies turn_block (+3)
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
@@ -179,5 +212,84 @@ describe('relics complete coverage & deck reshuffle', () => {
     expect(redrawn.combat.discardPile.length).toBe(0);
     expect(redrawn.combat.hand.length).toBe(ctx.combat.hand.length + 2);
     expect(redrawn.combat.log.some((l) => l.includes('Descarte reembaralhado'))).toBe(true);
+  });
+
+  it('prefers matching thematic affinity visuals/effects without ever locking out global abilities (#73)', () => {
+    const usedIds: string[] = [];
+    const ownedVisuals: string[] = [];
+    let rng = createRng(101);
+
+    // Must still drain all 18 global effects across any myth without returning null prematurely
+    for (let i = 0; i < 18; i++) {
+      const rolled = rollUniqueRelic(
+        MYTHS.myth_odyssey,
+        usedIds,
+        ownedVisuals,
+        GAME_CATALOGS,
+        rng
+      );
+      expect(rolled).not.toBeNull();
+      usedIds.push(rolled!.relic.effectId);
+      ownedVisuals.push(rolled!.relic.visualId);
+      rng = rolled!.nextRng;
+    }
+    expect(new Set(usedIds).size).toBe(18);
+    expect(
+      rollUniqueRelic(MYTHS.myth_odyssey, usedIds, ownedVisuals, GAME_CATALOGS, rng)
+    ).toBeNull();
+
+    // Affinity weighting increases thematic pair frequency significantly over 200 rolls
+    let affinityMatches = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rolled = rollUniqueRelic(
+        MYTHS.myth_typhon,
+        [],
+        [],
+        GAME_CATALOGS,
+        createRng(seed)
+      )!;
+      const vis = RELIC_VISUALS[rolled.relic.visualId];
+      const eff = RELIC_EFFECTS[rolled.relic.effectId];
+      if (hasRelicAffinityMatch(vis, eff)) {
+        affinityMatches += 1;
+      }
+    }
+    expect(affinityMatches).toBeGreaterThan(100);
+  });
+
+  it('uses shared drawCards in relic hooks and emits overflow discard logs identically (#16)', () => {
+    const fullHandDeck = Array.from({ length: 12 }, () => CARDS.starter_strike);
+    const char = makeChar({
+      deck: fullHandDeck,
+      relics: [makeRelic('relic_effect_start_draw')],
+    });
+    const ctx = initCombat(char, [makeDummy()], createRng(15), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx.combat.hand.length).toBe(7);
+
+    // Trigger ON_COMBAT_START hook when hand already holds 9 cards so +2 overflows MAX_HAND_SIZE (10)
+    const hookWithNine = applyRelicHooks('ON_COMBAT_START', {
+      character: char,
+      combat: {
+        ...ctx.combat,
+        hand: Array.from({ length: 9 }, (_, i) => ({
+          instanceId: `h-${i}`,
+          definition: CARDS.starter_strike,
+        })),
+        drawPile: [
+          { instanceId: 'd-1', definition: CARDS.starter_strike },
+          { instanceId: 'd-2', definition: CARDS.starter_defend },
+        ],
+        log: [],
+      },
+      relicEffects: RELIC_EFFECTS,
+      rng: ctx.rng,
+    });
+    expect(hookWithNine.combat.hand.length).toBe(10);
+    expect(
+      hookWithNine.combat.log.some((entry) => entry.includes('Mão cheia (10):'))
+    ).toBe(true);
   });
 });

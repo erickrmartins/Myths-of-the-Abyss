@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import { isSoundMuted, setSoundMuted } from '../audio/soundEngine';
+import { useEffect, useState } from 'react';
+import {
+  isEffectivelyMuted,
+  playUiSfx,
+  setSoundMuted,
+  subscribeAudioSettings,
+} from '../audio/soundEngine';
 import { useGame } from '../context/GameContext';
 import {
   DeckCardsIcon,
@@ -18,12 +23,23 @@ import styles from './HudBar.module.css';
  */
 export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
+  const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
+  const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
+  const [showStatsGuide, setShowStatsGuide] = useState(false);
+
+  useEffect(() => {
+    return subscribeAudioSettings(() => {
+      setMuted(isEffectivelyMuted());
+    });
+  }, []);
 
   const handleToggleSound = () => {
     const next = !muted;
     setMuted(next);
     setSoundMuted(next);
+    if (!next) {
+      playUiSfx('CLICK');
+    }
   };
 
   if (
@@ -81,12 +97,21 @@ export function HudBar() {
             Dádivas {divineElementIds.length}/{maxDivineSlots}
           </span>
 
-          <span
-            className={styles.statsInline}
-            title="Força / Agilidade / Intelecto / Constituição"
+          <button
+            type="button"
+            className={styles.statsInlineBtn}
+            aria-expanded={showStatsGuide}
+            aria-label={`Atributos: Força ${stats.strength}, Agilidade ${stats.agility}, Intelecto ${stats.intellect}, Constituição ${stats.constitution}. Clique para detalhes.`}
+            title="Força / Agilidade / Intelecto / Constituição — clique para guia rápido"
+            onClick={() => {
+              playUiSfx('CLICK');
+              setShowStatsGuide((prev) => !prev);
+            }}
+            onBlur={() => setShowStatsGuide(false)}
+            data-testid="hud-stats-btn"
           >
             F{stats.strength} · A{stats.agility} · I{stats.intellect} · C{stats.constitution}
-          </span>
+          </button>
         </div>
 
         <div className={styles.centerGroup}>
@@ -104,7 +129,10 @@ export function HudBar() {
             type="button"
             className={styles.topIconBtn}
             disabled={state.phase === 'MAP'}
-            onClick={() => openOverlay('MAP_PEEK')}
+            onClick={() => {
+              playUiSfx('CLICK');
+              openOverlay('MAP_PEEK');
+            }}
             data-testid="open-map-peek-btn"
             title={state.phase === 'MAP' ? 'Mapa atual' : 'Ver Mapa do Mito'}
             aria-label="Ver Mapa"
@@ -115,9 +143,12 @@ export function HudBar() {
           <button
             type="button"
             className={styles.topIconBtn}
-            onClick={() => openOverlay('DECK')}
+            onClick={() => {
+              playUiSfx('CLICK');
+              openOverlay('DECK');
+            }}
             data-testid="open-deck-btn"
-            title={`Grimório (${state.character.deck.length} cartas)`}
+            title={`Baralho (${state.character.deck.length} cartas)`}
             aria-label={`Baralho (${state.character.deck.length})`}
           >
             <DeckCardsIcon size={25} />
@@ -129,7 +160,7 @@ export function HudBar() {
             className={styles.topIconBtn}
             onClick={handleToggleSound}
             data-testid="toggle-sound-btn"
-            title={muted ? 'Ativar áudio de combate' : 'Silenciar áudio'}
+            title={muted ? 'Ativar áudio' : 'Silenciar áudio'}
             aria-label={muted ? 'Ativar áudio' : 'Silenciar áudio'}
           >
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#cfd4d6" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -151,7 +182,10 @@ export function HudBar() {
           <button
             type="button"
             className={styles.topIconBtn}
-            onClick={() => openOverlay('PAUSE')}
+            onClick={() => {
+              playUiSfx('CLICK');
+              openOverlay('PAUSE');
+            }}
             data-testid="open-pause-btn"
             title="Menu da Jornada"
             aria-label="Menu da Jornada"
@@ -163,19 +197,45 @@ export function HudBar() {
 
       <div className={styles.subStrip}>
         {relics.length > 0 && (
-          <div className={styles.relicRow} data-testid="hud-relics-tray">
-            {relics.map((relic) => (
-              <span
-                key={relic.id}
-                className={styles.relicItem}
-                title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
-              >
-                <img src={relic.iconPath} alt={relic.name} />
-                {relic.remainingUses !== undefined && (
-                  <span className={styles.relicCounter}>{relic.remainingUses}</span>
-                )}
-              </span>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+            <div className={styles.relicRow} data-testid="hud-relics-tray">
+              {relics.map((relic) => {
+                const isOpen = inspectedRelicId === relic.id;
+                return (
+                  <button
+                    key={relic.id}
+                    type="button"
+                    aria-pressed={isOpen}
+                    aria-label={`${relic.name}: ${relic.description}`}
+                    className={`${styles.relicItem} ${isOpen ? styles.relicItemActive : ''}`}
+                    title={`${relic.name}: ${relic.description} — "${relic.loreText}"`}
+                    onClick={() => {
+                      playUiSfx('CLICK');
+                      setInspectedRelicId((prev) => (prev === relic.id ? null : relic.id));
+                    }}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
+                        setInspectedRelicId(null);
+                      }
+                    }}
+                  >
+                    <img src={relic.iconPath} alt="" aria-hidden="true" />
+                    {relic.remainingUses !== undefined && (
+                      <span className={styles.relicCounter}>{relic.remainingUses}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {(() => {
+              const activeRelic = relics.find((r) => r.id === inspectedRelicId);
+              if (!activeRelic) return null;
+              return (
+                <div className={styles.relicTooltipCard} role="status" data-testid="hud-relic-popover">
+                  <strong>{activeRelic.name}</strong>: {activeRelic.description}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -184,6 +244,19 @@ export function HudBar() {
           <div>SEED-{state.seed}</div>
         </div>
       </div>
+
+      {showStatsGuide && (
+        <div
+          className={styles.statsGuideCard}
+          role="status"
+          data-testid="hud-stats-guide"
+          style={{ marginTop: 4 }}
+        >
+          <strong>Força</strong>: dano físico · <strong>Agilidade</strong>: iniciativa/ágeis ·{' '}
+          <strong>Intelecto</strong>: magia/status · <strong>Constituição</strong>: HP Máx (C×10)
+          /Defesa
+        </div>
+      )}
     </div>
   );
 }

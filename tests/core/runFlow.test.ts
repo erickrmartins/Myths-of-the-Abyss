@@ -337,5 +337,279 @@ describe('runReducer full lifecycle', () => {
     expect(enemy.maxHp).toBe(Math.ceil(bossDef.maxHp * 1.25));
     expect(enemy.statuses.STRENGTH).toBe(1);
     expect(enemy.agility).toBe(bossDef.agility + 1);
+    expect(
+      inBoss.activeCombat!.log.some((entry) => entry.includes('guardam a passagem'))
+    ).toBe(false);
+
+    // #31: Entering Boss with < 5 battles spawns 2 Elite escorts and logs diegetic narrative
+    const unlockedEscortBoss = { ...unlockedBoss, battlesInCurrentMyth: 2 };
+    const inEscortBoss = runReducer(
+      unlockedEscortBoss,
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(inEscortBoss.activeCombat!.enemies.length).toBe(3);
+    expect(
+      inEscortBoss.activeCombat!.log.some(
+        (entry) =>
+          entry.includes('2/5 batalhas') && entry.includes('guardam a passagem')
+      )
+    ).toBe(true);
+
+    // #22: Defeat RunSummary stores actual culprit defeatContext instead of always defaulting to Boss
+    const ackDefeat = runReducer(
+      {
+        ...inEscortBoss,
+        activeCombat: {
+          ...inEscortBoss.activeCombat!,
+          outcome: 'DEFEAT',
+          defeatedByEnemyInstanceId: inEscortBoss.activeCombat!.enemies[1].instanceId,
+        },
+      },
+      { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' },
+      GAME_CATALOGS
+    );
+    expect(ackDefeat.phase).toBe('DEFEAT');
+    expect(ackDefeat.runSummary?.defeatContext?.enemyId).toBe(
+      inEscortBoss.activeCombat!.enemies[1].definitionId
+    );
+    expect(ackDefeat.runSummary?.defeatContext?.mythId).toBeTruthy();
+  });
+
+  it('transitions directly to REWARD when ON_COMBAT_START defeats all enemies on Turn 0 (#51)', () => {
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    const bladeRelic = {
+      id: 'rel-blade',
+      effectId: 'relic_effect_ambush_damage',
+      visualId: 'visual_daedalus_gear',
+      name: 'Lâmina Oculta',
+      description: '5 AoE start',
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: 'COMBAT_HOOK' as const,
+    };
+    const hex1 = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    state = {
+      ...state,
+      character: {
+        ...state.character,
+        relics: [
+          bladeRelic,
+          { ...bladeRelic, id: 'rel-blade-2' },
+          { ...bladeRelic, id: 'rel-blade-3' },
+          { ...bladeRelic, id: 'rel-blade-4' },
+          { ...bladeRelic, id: 'rel-blade-5' },
+        ],
+      },
+      currentMapNodes: state.currentMapNodes.map((n) =>
+        n.id === hex1.id ? { ...n, enemyIds: ['tributo_perdido'] } : n
+      ),
+    };
+
+    const entered = runReducer(
+      state,
+      { type: 'SELECT_MAP_NODE', nodeId: hex1.id },
+      GAME_CATALOGS
+    );
+    expect(entered.phase).toBe('REWARD');
+    expect(entered.pendingReward).not.toBeNull();
+    expect(entered.totalBattlesWon).toBe(1);
+  });
+
+  it('tracks defeatedByEnemyInstanceId on non-boss combat defeat and preserves eventState on lethal events (#47)', () => {
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 42),
+      { type: 'START_RUN', raceId: 'shadow', seed: 42 },
+      GAME_CATALOGS
+    );
+    const hex1 = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    state = {
+      ...state,
+      character: { ...state.character, hp: 1 },
+      currentMapNodes: state.currentMapNodes.map((n) =>
+        n.id === hex1.id ? { ...n, enemyIds: ['guarda_cretense'] } : n
+      ),
+    };
+    state = runReducer(state, { type: 'SELECT_MAP_NODE', nodeId: hex1.id }, GAME_CATALOGS);
+    expect(state.phase).toBe('COMBAT');
+
+    let guard = 0;
+    while (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'ONGOING' && guard < 5) {
+      guard++;
+      state = runReducer(state, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+    }
+    expect(state.phase).toBe('DEFEAT');
+    const culprit = state.activeCombat?.enemies.find(
+      (e) => e.instanceId === state.activeCombat?.defeatedByEnemyInstanceId
+    );
+    expect(culprit?.definitionId).toBe('guarda_cretense');
+    expect(culprit?.name).toBe('Guarda Cretense');
+
+    const eventRun = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 55),
+      { type: 'START_RUN', raceId: 'shadow', seed: 55 },
+      GAME_CATALOGS
+    );
+    const ragnarok = GAME_CATALOGS.myths.myth_ragnarok;
+    const jormungandr = GAME_CATALOGS.events.event_jormungandr;
+    const fatalChoice = jormungandr.choices[0];
+    const inEventState = {
+      ...eventRun,
+      mythOrder: [ragnarok.id],
+      currentMythIndex: 0,
+      phase: 'EVENT' as const,
+      character: { ...eventRun.character, hp: 1 },
+      eventState: { event: jormungandr },
+    };
+    const afterEventDefeat = runReducer(
+      inEventState,
+      { type: 'CHOOSE_EVENT_OPTION', choiceId: fatalChoice.id },
+      GAME_CATALOGS
+    );
+    expect(afterEventDefeat.phase).toBe('DEFEAT');
+    expect(afterEventDefeat.eventState?.event.id).toBe('event_jormungandr');
+    expect(afterEventDefeat.eventState?.selectedChoiceId).toBe(fatalChoice.id);
+  });
+
+  it('scales combat gold rewards across Myth categories and grants multi-enemy bonus (#60)', () => {
+    const start = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+
+    const resolveSoloRewardGold = (
+      mythId: 'myth_daedalus' | 'myth_odyssey' | 'myth_ragnarok',
+      enemyCount: number
+    ) => {
+      const myth = GAME_CATALOGS.myths[mythId];
+      const oneHpEnemy = {
+        ...GAME_CATALOGS.enemies[myth.basicEnemyIds[0]],
+        id: 'weak_test_enemy',
+        maxHp: 1,
+        agility: 1,
+      };
+      const modifiedCatalogs = {
+        ...GAME_CATALOGS,
+        enemies: {
+          ...GAME_CATALOGS.enemies,
+          weak_test_enemy: oneHpEnemy,
+        },
+      };
+      const hex = start.currentMapNodes[0];
+      const setupState = {
+        ...start,
+        mythOrder: [myth.id, 'myth_ragnarok'],
+        currentMythIndex: 0,
+        character: {
+          ...start.character,
+          deck: Array.from({ length: 5 }, () => GAME_CATALOGS.cards.starter_strike),
+        },
+        currentMapNodes: start.currentMapNodes.map((n) =>
+          n.id === hex.id
+            ? {
+                ...n,
+                unlocked: true,
+                enemyIds: Array.from({ length: enemyCount }, () => 'weak_test_enemy'),
+              }
+            : n
+        ),
+      };
+      let st = runReducer(
+        setupState,
+        { type: 'SELECT_MAP_NODE', nodeId: hex.id },
+        modifiedCatalogs
+      );
+      st = runReducer(
+        st,
+        {
+          type: 'PLAY_CARD',
+          cardInstanceId: st.activeCombat!.hand[0].instanceId,
+          targetEnemyInstanceId: st.activeCombat!.enemies[0].instanceId,
+        },
+        modifiedCatalogs
+      );
+      if (enemyCount > 1 && st.phase === 'COMBAT') {
+        st = runReducer(
+          st,
+          {
+            type: 'PLAY_CARD',
+            cardInstanceId: st.activeCombat!.hand[0].instanceId,
+            targetEnemyInstanceId: st.activeCombat!.enemies.find((e) => e.hp > 0)!.instanceId,
+          },
+          modifiedCatalogs
+        );
+      }
+      return st.pendingReward?.gold ?? 0;
+    };
+
+    const minorSolo = resolveSoloRewardGold('myth_daedalus', 1);
+    const minorDouble = resolveSoloRewardGold('myth_daedalus', 2);
+    const epicSolo = resolveSoloRewardGold('myth_odyssey', 1);
+    const apocalypticSolo = resolveSoloRewardGold('myth_ragnarok', 1);
+
+    expect(minorSolo).toBeGreaterThanOrEqual(15);
+    expect(minorSolo).toBeLessThanOrEqual(25);
+    expect(minorDouble).toBe(minorSolo + 6);
+    expect(epicSolo).toBe(minorSolo + 8);
+    expect(apocalypticSolo).toBe(minorSolo + 14);
+  });
+
+  it('rejects duplicate/stale END_PLAYER_TURN and PLAY_CARD dispatches via expectedTurn guard (#41)', () => {
+    const base = createInitialRunState(GAME_CATALOGS, 'shadow', 321);
+    const start = runReducer(
+      base,
+      { type: 'START_RUN', raceId: 'shadow', seed: 321 },
+      GAME_CATALOGS
+    );
+    const combatHex = start.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    const inCombat = runReducer(
+      start,
+      { type: 'SELECT_MAP_NODE', nodeId: combatHex.id },
+      GAME_CATALOGS
+    );
+    const currentTurn = inCombat.activeCombat!.turn;
+    const firstCardId = inCombat.activeCombat!.hand[0].instanceId;
+
+    // Duplicate PLAY_CARD on same cardInstanceId leaves second call as no-op
+    const afterPlay1 = runReducer(
+      inCombat,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: firstCardId,
+        targetEnemyInstanceId: inCombat.activeCombat!.enemies[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    const afterPlay2 = runReducer(
+      afterPlay1,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: firstCardId,
+        targetEnemyInstanceId: afterPlay1.activeCombat!.enemies[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    expect(afterPlay2).toBe(afterPlay1);
+
+    // Valid END_PLAYER_TURN advances once; stale expectedTurn from previous turn is ignored
+    const afterEndTurn = runReducer(
+      afterPlay1,
+      { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
+      GAME_CATALOGS
+    );
+    if (afterEndTurn.phase === 'COMBAT' && afterEndTurn.activeCombat?.outcome === 'ONGOING') {
+      expect(afterEndTurn.activeCombat.turn).toBe(currentTurn + 1);
+      const staleRetry = runReducer(
+        afterEndTurn,
+        { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
+        GAME_CATALOGS
+      );
+      expect(staleRetry).toBe(afterEndTurn);
+    }
   });
 });

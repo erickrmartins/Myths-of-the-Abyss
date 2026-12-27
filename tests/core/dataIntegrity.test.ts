@@ -31,6 +31,21 @@ describe('GAME_CATALOGS integrity', () => {
     expect(nonStarterCards.length).toBe(60);
     expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
     expect(Object.keys(DIVINE_ELEMENTS).length).toBe(16);
+
+    // #2: 0-cost cards with GAIN_ENERGY or scaling/multi-card DRAW must exhaust
+    for (const card of Object.values(CARDS)) {
+      if (card.cost === 0) {
+        const grantsEnergy = card.effects.some((ef) => ef.type === 'GAIN_ENERGY');
+        const heavyDraw = card.effects.some(
+          (ef) =>
+            ef.type === 'DRAW' &&
+            (ef.baseValue >= 2 || (ef.scaleStat !== undefined && (ef.scaleRatio ?? 1) > 0))
+        );
+        if (grantsEnergy || heavyDraw) {
+          expect(card.exhaust, `0-cost card ${card.id} must have exhaust: true`).toBe(true);
+        }
+      }
+    }
   });
 
   it('validates all 6 myths have 10 floors, >=5 battle nodes before Prep, Prep at 9, Boss at 10, and at most 1 Event', () => {
@@ -75,6 +90,11 @@ describe('GAME_CATALOGS integrity', () => {
       const eventNodes = myth.hexes.filter((h) => h.type === 'EVENT');
       expect(eventNodes.length).toBeLessThanOrEqual(1);
 
+      if (myth.category === 'MINOR') {
+        const doubleEncounters = myth.hexes.filter((h) => (h.enemyIds?.length ?? 0) > 1);
+        expect(doubleEncounters.length, `${myth.id} double encounters`).toBeLessThanOrEqual(2);
+      }
+
       for (const eid of [...myth.basicEnemyIds, ...myth.eliteEnemyIds, myth.bossEnemyId]) {
         expect(ENEMIES[eid]).toBeDefined();
       }
@@ -98,6 +118,76 @@ describe('GAME_CATALOGS integrity', () => {
     expect(MYTHS.myth_orochi.divineElementIds.length).toBe(4);
     expect(MYTHS.myth_volsung.divineElementIds.length).toBe(4);
     expect(MYTHS.myth_typhon.divineElementIds.length).toBe(0);
+
+    // #59: MINOR Turn-0 ambushes (AGI >= 2) must deal <= 5 damage (50% of starter 10 HP)
+    for (const enemy of Object.values(ENEMIES)) {
+      const myth = MYTHS[enemy.mythId];
+      if (myth?.category === 'MINOR' && enemy.agility >= 2) {
+        const opener = enemy.intents[0];
+        const openerDmg =
+          opener.type === 'ATTACK'
+            ? opener.value * (opener.hits ?? 1)
+            : opener.type === 'DEBUFF' && (opener.statusId === 'BURN' || opener.statusId === 'POISON')
+            ? opener.value
+            : 0;
+        expect(openerDmg, `${enemy.id} Turn-0 ambush <= 5`).toBeLessThanOrEqual(5);
+      }
+    }
+
+    // #59: myth_orochi vs myth_daedalus ATTACK power per Energy at base 1/1/1/1 within ±15%
+    const starterStats = { strength: 1, agility: 1, intellect: 1, constitution: 1 };
+    const avgAttackPerEnergy = (poolId: string) => {
+      const atkCards = Object.values(CARDS).filter(
+        (c) => c.mythPoolId === poolId && c.type === 'ATTACK'
+      );
+      const totalPerEnergy = atkCards.reduce((sum, card) => {
+        const dmgEff = card.effects.find((ef) => ef.type === 'DAMAGE');
+        if (!dmgEff) return sum;
+        const statVal = dmgEff.scaleStat ? starterStats[dmgEff.scaleStat] : 0;
+        const raw = Math.ceil(dmgEff.baseValue + statVal * (dmgEff.scaleRatio ?? 1));
+        return sum + (raw * (dmgEff.hits ?? 1)) / Math.max(1, card.cost);
+      }, 0);
+      return totalPerEnergy / atkCards.length;
+    };
+    const daedalusAvg = avgAttackPerEnergy('myth_daedalus');
+    const orochiAvg = avgAttackPerEnergy('myth_orochi');
+    expect(Math.abs(orochiAvg - daedalusAvg) / daedalusAvg).toBeLessThanOrEqual(0.15);
+
+    // #4: Every card with a HEAL effect must exhaust to avoid infinite combat healing stalls
+    for (const card of Object.values(CARDS)) {
+      if (card.effects.some((ef) => ef.type === 'HEAL')) {
+        expect(card.exhaust, `${card.id} HEAL card must exhaust (#4)`).toBe(true);
+      }
+      if (card.price !== undefined) {
+        expect(card.price, `${card.id} price >= 25 (#60)`).toBeGreaterThanOrEqual(25);
+        expect(card.price, `${card.id} price <= 55 (#60)`).toBeLessThanOrEqual(55);
+      }
+    }
+
+    // #73: 100% of 18 relic effects and 30 relic visuals must carry valid affinity tags
+    const validTags = new Set(['FIRE', 'POISON', 'DEFENSE', 'OFFENSE', 'UTILITY']);
+    expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
+    expect(Object.keys(RELIC_VISUALS).length).toBe(30);
+    for (const eff of Object.values(RELIC_EFFECTS)) {
+      expect(eff.affinityTags && eff.affinityTags.length > 0, `${eff.id} affinityTags`).toBe(true);
+      for (const tag of eff.affinityTags ?? []) {
+        expect(validTags.has(tag)).toBe(true);
+      }
+    }
+    for (const vis of Object.values(RELIC_VISUALS)) {
+      expect(vis.affinityTags && vis.affinityTags.length > 0, `${vis.id} affinityTags`).toBe(true);
+      for (const tag of vis.affinityTags ?? []) {
+        expect(validTags.has(tag)).toBe(true);
+      }
+    }
+
+    // #30: All 6 myths populate atmospheric narrativeText on entry, Elite, Preparation, and Boss hexes
+    for (const myth of Object.values(MYTHS)) {
+      expect(myth.hexes.some((h) => h.hexNumber === 1 && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'ELITE' && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'PREPARATION' && Boolean(h.narrativeText))).toBe(true);
+      expect(myth.hexes.some((h) => h.type === 'BOSS' && Boolean(h.narrativeText))).toBe(true);
+    }
   });
 
   it('ensures every SVG asset referenced in catalogs exists under public/', () => {

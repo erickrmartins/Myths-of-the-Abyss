@@ -4,6 +4,7 @@ import {
   hasAvailableMapBypass,
 } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { MapNodeView } from '../components/MapNodeView';
 import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
 import { useGame } from '../context/GameContext';
@@ -37,10 +38,16 @@ function getNodeCoord(node: MapNode): { x: number; y: number } {
 export function MapParchmentContent({ readOnly = false }: MapParchmentContentProps) {
   const { state, catalogs, dispatch } = useGame();
   const [bypassMode, setBypassMode] = useState(false);
+  const [inspectedNode, setInspectedNode] = useState<MapNode | null>(null);
 
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const bypassAvailable = !readOnly && hasAvailableMapBypass(state.character);
   const effectiveBypass = bypassMode && bypassAvailable;
+  const activeNarrative =
+    inspectedNode?.narrativeText ??
+    state.currentMapNodes.find((n) => n.unlocked && !n.completed && n.narrativeText)
+      ?.narrativeText ??
+    currentMyth?.description;
 
   const coordByNodeId = new Map<string, { x: number; y: number }>();
   state.currentMapNodes.forEach((node) => {
@@ -56,6 +63,21 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
               {currentMyth?.name}
             </div>
             <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{currentMyth?.culture}</div>
+            {activeNarrative && (
+              <div
+                data-testid={readOnly ? undefined : 'map-narrative-whisper'}
+                style={{
+                  fontSize: '0.74rem',
+                  fontStyle: 'italic',
+                  color: 'var(--text-bone)',
+                  opacity: 0.9,
+                  marginTop: 2,
+                  maxWidth: 540,
+                }}
+              >
+                {activeNarrative}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
@@ -74,13 +96,24 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
             >
               Batalhas: {state.battlesInCurrentMyth}/5 mín.
             </span>
+            {state.battlesInCurrentMyth < 5 && (
+              <span
+                style={{ fontSize: '0.72rem', color: '#d4ab73', opacity: 0.92 }}
+                data-testid={readOnly ? undefined : 'boss-escort-warning'}
+              >
+                ⚠ &lt; 5 batalhas: o Chefe virá com 2 guardas (Elites)
+              </span>
+            )}
 
             {bypassAvailable && (
               <button
                 type="button"
                 className={effectiveBypass ? 'btn-primary' : 'btn-secondary'}
                 style={{ padding: '3px 9px', fontSize: '0.74rem' }}
-                onClick={() => setBypassMode((prev) => !prev)}
+                onClick={() => {
+                  playUiSfx('CLICK');
+                  setBypassMode((prev) => !prev);
+                }}
                 data-testid="toggle-bypass-btn"
               >
                 {effectiveBypass ? 'Atalho Ativo (Escolha Hex)' : 'Usar Relíquia de Atalho'}
@@ -89,80 +122,88 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
           </div>
         </div>
 
-        <div className={styles.scrollCanvas}>
-          {/* Faint edge parchment sketches + SVG dashed trail from nextNodeIds[] */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              pointerEvents: 'none',
-            }}
-            aria-hidden="true"
-          >
+        <div className={styles.scrollViewport}>
+          <div className={styles.scrollCanvas}>
+            {/* Faint edge parchment sketches + SVG dashed trail from nextNodeIds[] */}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                pointerEvents: 'none',
+              }}
+              aria-hidden="true"
+            >
+              {state.currentMapNodes.map((node) => {
+                const from = coordByNodeId.get(node.id);
+                if (!from) return null;
+                return node.nextNodeIds.map((nextId) => {
+                  const to = coordByNodeId.get(nextId);
+                  if (!to) return null;
+                  const toNode = state.currentMapNodes.find((n) => n.id === nextId);
+                  const isActiveRoute = Boolean(
+                    node.completed && toNode && toNode.unlocked && !toNode.completed
+                  );
+                  return (
+                    <line
+                      key={`${node.id}->${nextId}`}
+                      x1={from.x}
+                      y1={from.y}
+                      x2={to.x}
+                      y2={to.y}
+                      stroke={isActiveRoute ? '#e4e7e8' : '#898f92'}
+                      strokeWidth={isActiveRoute ? '1' : '0.65'}
+                      strokeDasharray={isActiveRoute ? undefined : '1.8 1.4'}
+                      opacity={isActiveRoute ? 0.95 : node.completed ? 0.85 : 0.45}
+                    />
+                  );
+                });
+              })}
+            </svg>
+
             {state.currentMapNodes.map((node) => {
-              const from = coordByNodeId.get(node.id);
-              if (!from) return null;
-              return node.nextNodeIds.map((nextId) => {
-                const to = coordByNodeId.get(nextId);
-                if (!to) return null;
-                return (
-                  <line
-                    key={`${node.id}->${nextId}`}
-                    x1={from.x}
-                    y1={from.y}
-                    x2={to.x}
-                    y2={to.y}
-                    stroke="#898f92"
-                    strokeWidth="0.65"
-                    strokeDasharray="1.8 1.4"
-                    opacity={node.completed ? 0.85 : 0.45}
-                  />
-                );
-              });
-            })}
-          </svg>
+              const pos = coordByNodeId.get(node.id) ?? { x: 50, y: 50 };
+              const allowBypass = canSelectMapNode(
+                state.currentMapNodes,
+                node.id,
+                state.character,
+                true
+              );
 
-          {state.currentMapNodes.map((node) => {
-            const pos = coordByNodeId.get(node.id) ?? { x: 50, y: 50 };
-            const allowBypass = canSelectMapNode(
-              state.currentMapNodes,
-              node.id,
-              state.character,
-              true
-            );
-
-            return (
-              <div
-                key={node.id}
-                style={{
-                  position: 'absolute',
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  zIndex: 2,
-                }}
-              >
-                <MapNodeView
-                  node={node}
-                  bypassActive={effectiveBypass}
-                  canBypassToNode={allowBypass}
-                  readOnly={readOnly}
-                  onSelect={(useBypass) => {
-                    setBypassMode(false);
-                    dispatch({
-                      type: 'SELECT_MAP_NODE',
-                      nodeId: node.id,
-                      useBypass,
-                    });
+              return (
+                <div
+                  key={node.id}
+                  style={{
+                    position: 'absolute',
+                    left: `${pos.x}%`,
+                    top: `${pos.y}%`,
+                    transform: 'translate(-50%, -50%)',
+                    zIndex: 2,
                   }}
-                />
-              </div>
-            );
-          })}
+                >
+                  <MapNodeView
+                    node={node}
+                    bypassActive={effectiveBypass}
+                    canBypassToNode={allowBypass}
+                    readOnly={readOnly}
+                    onInspect={setInspectedNode}
+                    onSelect={(useBypass) => {
+                      playUiSfx('CLICK');
+                      setBypassMode(false);
+                      dispatch({
+                        type: 'SELECT_MAP_NODE',
+                        nodeId: node.id,
+                        useBypass,
+                      });
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

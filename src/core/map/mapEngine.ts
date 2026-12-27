@@ -103,11 +103,13 @@ function buildProceduralMythMapNodes(
     nodeKey: string,
     candidate: NodeType,
     strictSibling: boolean,
-    strictParentChild: boolean
+    strictParentChild: boolean,
+    enforceShopFloor = true
   ): boolean => {
     const [fStr] = nodeKey.split('-');
     const floor = Number(fStr);
     if (candidate === 'ELITE' && floor < 4) return false;
+    if (candidate === 'SHOP' && enforceShopFloor && floor < 4) return false;
     const parents = parentsOf.get(nodeKey) ?? [];
     const children = childrenOf.get(nodeKey) ?? [];
 
@@ -134,14 +136,35 @@ function buildProceduralMythMapNodes(
   for (const special of orderedSpecials) {
     const chosenSlot =
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, true)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, true, true)
       ) ??
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, false)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, false, true)
       ) ??
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false, true)
+      ) ??
+      candidateSlots.find(
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false, false)
       );
+
+    // Guarantee 100% bucket placement even in tight layouts (#6): if ELITE needs a >=4 floor
+    // slot taken by SHOP/EVENT, relocate that non-ELITE entry to an open <4 slot.
+    if (!chosenSlot && special === 'ELITE') {
+      const lowerFree = candidateSlots.find(
+        (k) => !assignedType.has(k) && Number(k.split('-')[0]) < 4
+      );
+      const upperSwappable = candidateSlots.find((k) => {
+        const existing = assignedType.get(k);
+        return Number(k.split('-')[0]) >= 4 && (existing === 'SHOP' || existing === 'EVENT');
+      });
+      if (lowerFree && upperSwappable) {
+        assignedType.set(lowerFree, assignedType.get(upperSwappable)!);
+        assignedType.set(upperSwappable, 'ELITE');
+        continue;
+      }
+    }
+
     if (chosenSlot) {
       assignedType.set(chosenSlot, special);
     }
@@ -154,13 +177,30 @@ function buildProceduralMythMapNodes(
   }
 
   const combatTemplates = myth.hexes.filter((h) => h.type === 'COMBAT' && h.enemyIds?.length);
+  const soloTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) === 1);
+  const doubleTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) > 1);
+  const entryTemplate = myth.hexes.find((h) => h.hexNumber === 1);
   const eliteTemplate = myth.hexes.find((h) => h.type === 'ELITE');
+  const shopTemplate = myth.hexes.find((h) => h.type === 'SHOP');
   const eventTemplate = myth.hexes.find((h) => h.type === 'EVENT');
-  const prepTemplate = myth.hexes.find((h) => h.type === 'PREPARATION');
+  const prepTemplate =
+    myth.hexes.find((h) => h.type === 'PREPARATION' && h.hexNumber === 9) ??
+    myth.hexes.find((h) => h.type === 'PREPARATION');
   const bossTemplate = myth.hexes.find((h) => h.type === 'BOSS');
 
   const nodes: MapNode[] = [];
   for (let f = 1; f <= 8; f++) {
+    const floorPool =
+      f <= 4
+        ? soloTemplates.length > 0
+          ? soloTemplates
+          : combatTemplates
+        : f >= 7
+        ? doubleTemplates.length > 0
+          ? doubleTemplates
+          : combatTemplates
+        : combatTemplates;
+
     for (const l of LANES) {
       const k = key(f, l);
       if (!activeNodes.has(k)) continue;
@@ -172,8 +212,8 @@ function buildProceduralMythMapNodes(
           : [`${myth.id}-prep`];
 
       let combatPick: (typeof combatTemplates)[number] | undefined;
-      if (combatTemplates.length > 0) {
-        const picked = pickOne(combatTemplates, currentRng);
+      if (type === 'COMBAT' && floorPool.length > 0) {
+        const picked = pickOne(floorPool, currentRng);
         currentRng = picked.nextRng;
         combatPick = picked.item;
       }
@@ -206,6 +246,14 @@ function buildProceduralMythMapNodes(
               : undefined
             : undefined,
         eventId: type === 'EVENT' ? eventTemplate?.eventId : undefined,
+        narrativeText:
+          type === 'COMBAT'
+            ? (f === 1 ? entryTemplate?.narrativeText : undefined) ?? combatPick?.narrativeText
+            : type === 'ELITE'
+            ? eliteTemplate?.narrativeText
+            : type === 'SHOP'
+            ? shopTemplate?.narrativeText
+            : eventTemplate?.narrativeText,
       });
     }
   }
@@ -220,6 +268,7 @@ function buildProceduralMythMapNodes(
     completed: false,
     unlocked: false,
     nextNodeIds: [`${myth.id}-boss`],
+    narrativeText: prepTemplate?.narrativeText,
   });
 
   nodes.push({
@@ -233,6 +282,7 @@ function buildProceduralMythMapNodes(
     unlocked: false,
     nextNodeIds: [],
     enemyIds: bossTemplate?.enemyIds ? [...bossTemplate.enemyIds] : undefined,
+    narrativeText: bossTemplate?.narrativeText,
   });
 
   return { nodes, nextRng: currentRng };
@@ -330,26 +380,24 @@ export function canSelectMapNode(
   if (!useBypass) {
     return target.unlocked;
   }
-  if (!hasAvailableMapBypass(character)) {
+  if (target.unlocked || !hasAvailableMapBypass(character)) {
     return false;
   }
   const highestCompletedHex = nodes.reduce(
     (max, node) => (node.completed ? Math.max(max, node.hexNumber) : max),
     0
   );
-  // Cannot jump backward or skip directly past/over an uncompleted earlier boss restriction if same rules apply;
-  // jumping forward to any uncompleted node strictly ahead of completed hexes is allowed!
+  // Cannot jump backward; jumping forward requires an uncompleted, not-yet-unlocked ahead node (#56).
   return target.hexNumber > highestCompletedHex;
 }
 
 /**
- * Marks the specified node complete and unlocks its `nextNodeIds`.
- * If `bypassed` is true, intermediate uncompleted nodes before it are marked `bypassed: true`.
+ * Marks the specified node complete and unlocks its `nextNodeIds`,
+ * locking parallel/previous unchosen branches.
  */
 export function completeMapNode(
   nodes: readonly MapNode[],
-  completedNodeId: string,
-  bypassedTargetHex?: number
+  completedNodeId: string
 ): MapNode[] {
   const completedNode = nodes.find((n) => n.id === completedNodeId);
   if (!completedNode) {
@@ -361,13 +409,6 @@ export function completeMapNode(
   return nodes.map((node) => {
     if (node.id === completedNodeId) {
       return { ...node, completed: true, unlocked: false };
-    }
-    if (
-      bypassedTargetHex !== undefined &&
-      node.hexNumber < bypassedTargetHex &&
-      !node.completed
-    ) {
-      return { ...node, bypassed: true, unlocked: false };
     }
     if (nextToUnlock.has(node.id)) {
       return { ...node, unlocked: true };

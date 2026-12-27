@@ -1,15 +1,5 @@
 .backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(5, 7, 9, 0.9);
   backdrop-filter: blur(6px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  gap: 22px;
 }
 
 .header {
@@ -23,14 +13,14 @@
   font-size: 0.78rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #c18a4b;
+  color: var(--accent-amber);
   font-weight: 700;
 }
 
 .title {
   font-family: var(--font-display);
   font-size: 1.7rem;
-  color: #efe7d6;
+  color: var(--text-bright);
   margin: 0;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }
@@ -74,9 +64,9 @@
   left: 50%;
   width: 248px;
   transform: translateX(-50%);
-  border-left: 2px solid #c18a4b;
-  border-right: 2px solid #c18a4b;
-  box-shadow: 0 0 26px rgba(193, 138, 75, 0.25);
+  border-left: 2px solid var(--accent-amber);
+  border-right: 2px solid var(--accent-amber);
+  box-shadow: 0 0 26px rgba(158, 125, 74, 0.28);
   z-index: 4;
   pointer-events: none;
 }
@@ -106,8 +96,8 @@
 }
 
 .cardSelected {
-  border-color: #c18a4b;
-  box-shadow: 0 0 24px rgba(193, 138, 75, 0.35);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 24px rgba(158, 125, 74, 0.35);
 }
 
 .cardOverlay {
@@ -128,14 +118,14 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #a69c83;
+  color: var(--text-bone);
 }
 
 .cardName {
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #efe7d6;
+  color: var(--text-bright);
   line-height: 1.2;
 }
 
@@ -154,4 +144,40 @@
   color: #cfd4d6;
   line-height: 1.45;
   margin: 0;
+}
+
+.keyGlyphWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 2px;
+  padding: 4px;
+  opacity: 0.88;
+  transition: transform 320ms ease, opacity 320ms ease;
+}
+
+@keyframes keyTurnSettle {
+  0% {
+    transform: rotate(-18deg) scale(0.94);
+    opacity: 0.72;
+  }
+  55% {
+    transform: rotate(12deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.98;
+  }
+}
+
+.keyGlyphSettled {
+  animation: keyTurnSettle 560ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyGlyphSettled {
+    animation: none;
+    transform: none;
+  }
 }

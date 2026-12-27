@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import type React from 'react';
 import {
   resolveCardAttackDamage,
   resolveCardBaseValue,
 } from '../../core/combat/resolveCardValue';
 import type { CardDefinition, Stats, StatusId } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { CardArtwork } from './CardArtwork';
 import styles from './CardView.module.css';
 import { HUD_UI_ASSETS } from './GameIcons';
@@ -19,6 +21,8 @@ interface CardViewProps {
   onClick?: () => void;
   onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onMouseLeave?: () => void;
+  onFocus?: (e: React.FocusEvent<HTMLButtonElement>) => void;
+  onBlur?: () => void;
 }
 
 const KIND_LABELS: Record<CardDefinition['type'], string> = {
@@ -52,7 +56,7 @@ function renderDynamicLine(
       return (
         <span key={idx}>
           Causa{' '}
-          <strong style={{ color: '#e4e7e8', fontSize: '0.75rem' }}>
+          <strong style={{ color: '#e4e7e8', fontSize: '0.78rem' }}>
             {dmg}
             {ef.hits && ef.hits > 1 ? `×${ef.hits}` : ''}
           </strong>{' '}
@@ -65,7 +69,7 @@ function renderDynamicLine(
       const val = resolveCardBaseValue(ef, stats);
       return (
         <span key={idx}>
-          Ganha <strong style={{ color: '#9ab4b8', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          Ganha <strong style={{ color: '#9ab4b8', fontSize: '0.78rem' }}>{val}</strong>{' '}
           de Defesa.
         </span>
       );
@@ -75,7 +79,7 @@ function renderDynamicLine(
       const val = resolveCardBaseValue(ef, stats);
       return (
         <span key={idx}>
-          Cura <strong style={{ color: '#9ea882', fontSize: '0.75rem' }}>{val}</strong>{' '}
+          Cura <strong style={{ color: '#9ea882', fontSize: '0.78rem' }}>{val}</strong>{' '}
           HP.
         </span>
       );
@@ -87,7 +91,7 @@ function renderDynamicLine(
       return (
         <span key={idx}>
           {targetSelf ? 'Recebe ' : 'Aplica '}
-          <strong style={{ color: meta.color, fontSize: '0.74rem' }}>
+          <strong style={{ color: meta.color, fontSize: '0.77rem' }}>
             {val} {meta.label}
           </strong>
           {targetAll ? ' em todos' : ''}.
@@ -135,7 +139,10 @@ export function CardView({
   onClick,
   onMouseEnter,
   onMouseLeave,
+  onFocus,
+  onBlur,
 }: CardViewProps) {
+  const isHoveredRef = useRef(false);
   const kindClass =
     card.type === 'ATTACK'
       ? styles.cardAttack
@@ -148,8 +155,24 @@ export function CardView({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onMouseEnter={(e) => {
+        isHoveredRef.current = true;
+        if (!disabled && (playable || Boolean(onClick))) {
+          playUiSfx('CARD_HOVER');
+        }
+        onMouseEnter?.(e);
+      }}
+      onMouseLeave={() => {
+        isHoveredRef.current = false;
+        onMouseLeave?.();
+      }}
+      onFocus={(e) => {
+        if (!isHoveredRef.current && !disabled && (playable || Boolean(onClick))) {
+          playUiSfx('CARD_HOVER');
+        }
+        onFocus?.(e);
+      }}
+      onBlur={onBlur}
       style={style}
       title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
       className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}
@@ -167,6 +190,17 @@ export function CardView({
       />
 
       <span className={styles.cost}>{card.cost}</span>
+      <span
+        className={`${styles.kindPill} ${
+          card.type === 'ATTACK'
+            ? styles.kindPillAttack
+            : card.type === 'SKILL'
+            ? styles.kindPillSkill
+            : styles.kindPillPower
+        }`}
+      >
+        {KIND_LABELS[card.type]}
+      </span>
 
       <div className={styles.descChamber}>
         <span className={styles.name}>{card.name}</span>

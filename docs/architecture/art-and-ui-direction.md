@@ -25,7 +25,7 @@ O erro anterior foi misturar a silhueta sombria de **A Sombra** com fundos marro
 2. **Hierarquia Inversa (Preto sobre Névoa Cinza):** Nunca colocar uma criatura negra na frente de uma parede também escura e cheia de ruído; abrir sempre bolsões de névoa cinza luminosa atrás da área de combate.
 3. **Diorama Multi-Plano com Blur de Lente:** Primeiro plano extremo desfocado moldurando a câmera; plano jogável 100% nítido e horizontal; planos distantes apagados pela névoa.
 4. **Anomalia Física Única (A Chave):** Em um mundo quase inteiramente monocromático, a **Chave de latão apagado** no pescoço da Sombra carrega um brilho metálico contido real — reforçando que é *"seu único traço real"*.
-5. **Sinalização Tática Cirúrgica (`<= 8%`):** Pequenos pontos focais dessaturados comunicam HP, intenção hostil, energia e bloqueio para a leitura rápida do *deckbuilder* sem romper o silêncio monocromático.
+5. **Sinalização Tática Cirúrgica (`<= 8%`):** Pequenos pontos focais dessaturados comunicam HP, intenção hostil, energia e defesa para a leitura rápida do *deckbuilder* sem romper o silêncio monocromático.
 
 ---
 
@@ -46,7 +46,7 @@ O erro anterior foi misturar a silhueta sombria de **A Sombra** com fundos marro
 |---|---|---|---|
 | **Objeto Real** | Latão Oxidado | `#9E7D4A` | **Reservado** à Chave física da Sombra, brilhos sutis de Relíquias e seleções pontuais |
 | **Perigo** | Carmesim Cinza | `#A34942` | Barra de HP, ponto ocular hostil minúsculo e intenção numérica de ataque |
-| **Arcano / Defesa** | Gelo Nevoento | `#769194` | Energia, escudo de Bloqueio, intenção defensiva e bruma arcana fria |
+| **Arcano / Defesa** | Gelo Nevoento | `#769194` | Energia, escudo de Defesa, intenção defensiva e bruma arcana fria |
 | **Vida / Veneno** | Líquen Pálido | `#8B9470` | Cura, Constituição e marcadores discretos de Veneno |
 | **Corrupção** | Ameixa Cinzenta | `#7A5366` | Elites, Debuffs (`Fraqueza`) e fissuras sobrenaturais |
 

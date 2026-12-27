@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { StatusId } from '../../core/types';
 import { HUD_UI_ASSETS, StatusIcon } from './GameIcons';
 
@@ -46,8 +47,11 @@ export function EntityHealthBar({
   width = 188,
   testId,
 }: EntityHealthBarProps) {
+  const [inspectedStatus, setInspectedStatus] = useState<StatusId | null>(null);
   const hpPercent = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
   const hasBlock = block > 0;
+  const dotDamage = (statuses.POISON ?? 0) + (statuses.BURN ?? 0);
+  const isDotLethal = hp > 0 && dotDamage >= hp;
 
   return (
     <div
@@ -166,14 +170,47 @@ export function EntityHealthBar({
           minHeight: 22,
         }}
       >
+        {isDotLethal && (
+          <span
+            data-testid={testId ? `${testId}-dot-lethal` : 'dot-lethal-marker'}
+            title={`Dano contínuo letal no próximo turno (${statuses.POISON} Veneno + ${statuses.BURN} Queimadura = ${dotDamage} >= ${hp} HP)`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              padding: '2px 7px',
+              borderRadius: 4,
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              color: '#f2958b',
+              background: 'rgba(66, 18, 16, 0.92)',
+              border: '1px solid #cf746d',
+            }}
+          >
+            ⚠ Letal DoT (-{dotDamage})
+          </span>
+        )}
         {(Object.entries(statuses) as [StatusId, number][])
           .filter(([, val]) => val > 0)
           .map(([statusId, val]) => {
             const meta = STATUS_META[statusId];
+            const isOpen = inspectedStatus === statusId;
             return (
-              <span
+              <button
                 key={statusId}
+                type="button"
+                aria-pressed={isOpen}
+                aria-label={`${meta.label} ${val}: ${meta.hint}`}
                 title={meta.hint}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setInspectedStatus((prev) => (prev === statusId ? null : statusId));
+                }}
+                onBlur={(e) => {
+                  if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
+                    setInspectedStatus(null);
+                  }
+                }}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -183,16 +220,39 @@ export function EntityHealthBar({
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   color: meta.color,
-                  background: 'rgba(10, 12, 15, 0.9)',
+                  background: isOpen ? 'rgba(24, 28, 32, 0.96)' : 'rgba(10, 12, 15, 0.9)',
                   border: `1px solid ${meta.color}`,
                 }}
               >
                 <StatusIcon statusId={statusId} size={15} />
                 {meta.label} {val}
-              </span>
+              </button>
             );
           })}
       </div>
+      {inspectedStatus && statuses[inspectedStatus] > 0 && (
+        <div
+          role="status"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            maxWidth: Math.max(width + 36, 220),
+            padding: '4px 8px',
+            borderRadius: 4,
+            background: 'rgba(8, 10, 12, 0.94)',
+            border: `1px solid ${STATUS_META[inspectedStatus].color}`,
+            color: '#e4e7e8',
+            fontSize: '0.7rem',
+            lineHeight: 1.3,
+            textAlign: 'center',
+            boxShadow: '0 6px 14px rgba(0, 0, 0, 0.9)',
+          }}
+        >
+          <strong>
+            {STATUS_META[inspectedStatus].label} {statuses[inspectedStatus]}:
+          </strong>{' '}
+          {STATUS_META[inspectedStatus].hint}
+        </div>
+      )}
     </div>
   );
 }

@@ -83,11 +83,12 @@ describe('mapEngine', () => {
     ]);
   });
 
-  it('supports MAP_BYPASS skipping forward up to remainingUses', () => {
+  it('supports MAP_BYPASS skipping forward up to remainingUses and blocks already-unlocked targets (#56)', () => {
     let char = makeCharWithBypass(3);
     const nodes = buildMythMapNodes(MYTHS.myth_daedalus);
 
     expect(hasAvailableMapBypass(char)).toBe(true);
+    expect(canSelectMapNode(nodes, nodes[0].id, char, true)).toBe(false);
     expect(canSelectMapNode(nodes, nodes[5].id, char, false)).toBe(false);
     expect(canSelectMapNode(nodes, nodes[5].id, char, true)).toBe(true);
 
@@ -119,6 +120,12 @@ describe('mapEngine', () => {
 
         // ELITE strictly floor >= 4
         expect(elites.every((n) => n.hexNumber >= 4)).toBe(true);
+
+        // #6: Floors 1..4 COMBAT encounters strictly single-enemy (no early doubles)
+        const earlyCombats = nodes.filter(
+          (n) => n.type === 'COMBAT' && n.hexNumber <= 4
+        );
+        expect(earlyCombats.every((n) => (n.enemyIds?.length ?? 0) === 1)).toBe(true);
 
         // Hex 9 Preparation & Hex 10 Boss exist cleanly
         expect(nodes.find((n) => n.type === 'PREPARATION')?.hexNumber).toBe(9);
@@ -159,6 +166,18 @@ describe('mapEngine', () => {
           expect(reachesBoss).toBe(true);
         }
       }
+    }
+  });
+
+  it('propagates narrativeText cleanly into procedural MapNodes across all 6 myths (#30)', () => {
+    for (const myth of Object.values(MYTHS)) {
+      const nodes = buildMythMapNodes(myth, createRng(42));
+      const f1Nodes = nodes.filter((n) => n.hexNumber === 1);
+      expect(f1Nodes.every((n) => Boolean(n.narrativeText)), `${myth.id} F1 narrativeText`).toBe(true);
+      const boss = nodes.find((n) => n.type === 'BOSS')!;
+      expect(Boolean(boss.narrativeText), `${myth.id} BOSS narrativeText`).toBe(true);
+      const prep = nodes.find((n) => n.type === 'PREPARATION')!;
+      expect(Boolean(prep.narrativeText), `${myth.id} PREP narrativeText`).toBe(true);
     }
   });
 });

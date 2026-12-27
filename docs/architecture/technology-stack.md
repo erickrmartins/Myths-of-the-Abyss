@@ -10,11 +10,12 @@ Registrar as tecnologias aprovadas para a construção do jogo, decisões de est
 | **Web (Navegador)** | Plataforma alvo inicial | **Aprovado** |
 | **TypeScript** | Linguagem principal (lógica pura e UI) | **Aprovado** |
 | **Vite** | Bundler e servidor de desenvolvimento (`base: './'`) | **Aprovado** |
-| **React** | Interface declarativa (telas, mapa, cartas, HUD, camadas PNG) | **Aprovado** |
-| **CSS Modules + Tokens CSS** | Estilização modular com variáveis da paleta oficial | **Decidido** |
-| **`useReducer` + Context** | Ligação de estado no React sem dependências extras | **Decidido** |
-| **Vitest** | Testes unitários do motor `core/` e integridade de `data/` | **Aprovado** |
-| **localStorage** | Persistência local da *run* entre nós/fases | **Decidido** |
+| **React 19** | Interface declarativa (telas, mapa, cartas, HUD, camadas PNG) | **Implementado** |
+| **CSS Modules + Tokens CSS** | Estilização modular com variáveis da paleta monocromática oficial | **Implementado** |
+| **`useReducer` + Context** | Ligação de estado no React sem dependências extras (`GameContext.tsx`) | **Implementado** |
+| **Web Audio + HTML5 Audio** | Síntese procedural + trilhas `.mp3` em loop e SFX (`soundEngine.ts`) | **Implementado** |
+| **Vitest** | Testes unitários do motor `core/`, persistência, áudio e integridade de `data/` | **Implementado** |
+| **localStorage + safeStorage** | Persistência local segura da *run* e crônica (`storageAdapter.ts`) | **Implementado** |
 
 ## 3. Responsabilidades por Tecnologia
 - **TypeScript:** Garantir contratos explícitos entre os dados estáticos (`myths`, `divineElements`, `cards`, `enemies`, `relics`, `events`, `races`) e o motor de jogo em `src/core/`.
@@ -35,4 +36,4 @@ Registrar as tecnologias aprovadas para a construção do jogo, decisões de est
 - Estratégia de salvamento local: [Persistência](persistence.md).
 
 ## 7. Estado Atual
-- **Estado de Implementação:** **Não implementado** (`package.json`, `tsconfig.json` e `vite.config.ts` serão criados na Etapa 1).
+- **Estado de Implementação:** **Implementado (`v0.1`)** com `package.json`, `tsconfig.json`, `tsconfig.app.json`, `vite.config.ts` (`base: './'`) e suíte Vitest ativa.

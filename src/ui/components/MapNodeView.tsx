@@ -1,4 +1,5 @@
 import type { MapNode } from '../../core/types';
+import { useGame } from '../context/GameContext';
 import { HUD_UI_ASSETS } from './GameIcons';
 
 interface MapNodeViewProps {
@@ -7,6 +8,7 @@ interface MapNodeViewProps {
   canBypassToNode: boolean;
   readOnly?: boolean;
   onSelect: (useBypass: boolean) => void;
+  onInspect?: (node: MapNode | null) => void;
 }
 
 const NODE_TYPE_LABELS: Record<MapNode['type'], string> = {
@@ -36,7 +38,6 @@ export function MapTypeGlyph({
 }: {
   type: MapNode['type'];
   size?: number;
-  inkColor?: string;
 }) {
   return (
     <img
@@ -67,7 +68,9 @@ export function MapNodeView({
   canBypassToNode,
   readOnly = false,
   onSelect,
+  onInspect,
 }: MapNodeViewProps) {
+  const { state, catalogs } = useGame();
   const isAvailableNormal = node.unlocked && !node.completed;
   const isAvailableBypass = bypassActive && canBypassToNode;
   const clickable = !readOnly && (isAvailableNormal || isAvailableBypass);
@@ -75,13 +78,59 @@ export function MapNodeView({
   const isBoss = node.type === 'BOSS';
   const size = isBoss ? 54 : 36;
 
+  const myth = catalogs.myths[node.mythId];
+  const hasteBonus = state.challengePactIds?.includes('PACT_HASTE') ? 1 : 0;
+  const baseEnemyIds =
+    node.enemyIds && node.enemyIds.length > 0
+      ? node.enemyIds
+      : isBoss && myth
+      ? [myth.bossEnemyId]
+      : [];
+  const bossEscortEliteId =
+    isBoss && state.battlesInCurrentMyth < 5 ? myth?.eliteEnemyIds[0] : undefined;
+  const hasBossEscort = Boolean(bossEscortEliteId);
+  const previewIds = bossEscortEliteId
+    ? [...baseEnemyIds, bossEscortEliteId, bossEscortEliteId]
+    : baseEnemyIds;
+  const previewEnemies = previewIds
+    .map((id) => catalogs.enemies[id])
+    .filter((e): e is NonNullable<typeof e> => Boolean(e));
+
+  const maxEnemyAgility = previewEnemies.reduce(
+    (max, enemy) => Math.max(max, enemy.agility + hasteBonus),
+    0
+  );
+  const playerAgility = state.character.stats.agility;
+  const enemyActsFirst = previewEnemies.length > 0 && maxEnemyAgility > playerAgility;
+  const showWarningTone = enemyActsFirst || hasBossEscort;
+  const enemyPreviewLabel =
+    previewEnemies.length > 0
+      ? previewEnemies.map((e) => `${e.name} (AGI ${e.agility + hasteBonus})`).join(', ')
+      : '';
+  const escortNote = hasBossEscort
+    ? ' • Escolta ativa (< 5 batalhas: +2× Elite!)'
+    : '';
+  const narrativeSuffix = node.narrativeText ? ` — "${node.narrativeText}"` : '';
+  const tooltipText =
+    previewEnemies.length > 0
+      ? `Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label} | ${enemyPreviewLabel} • ${
+          enemyActsFirst
+            ? `Inimigo age primeiro (Sua AGI ${playerAgility})`
+            : `A Sombra age primeiro (Sua AGI ${playerAgility})`
+        }${escortNote}${narrativeSuffix}`
+      : `Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label}${narrativeSuffix}`;
+
   return (
     <button
       type="button"
       disabled={!clickable}
       onClick={() => clickable && onSelect(Boolean(isAvailableBypass && !isAvailableNormal))}
+      onMouseEnter={() => onInspect?.(node)}
+      onMouseLeave={() => onInspect?.(null)}
+      onFocus={() => onInspect?.(node)}
+      onBlur={() => onInspect?.(null)}
       data-testid={readOnly ? undefined : `map-hex-${node.hexNumber}`}
-      title={`Hex ${node.hexNumber} • ${NODE_TYPE_LABELS[node.type]} — ${node.label}`}
+      title={tooltipText}
       style={{
         position: 'relative',
         display: 'flex',
@@ -153,6 +202,38 @@ export function MapNodeView({
         )}
 
         <MapTypeGlyph type={node.type} size={size} />
+
+        {previewEnemies.length > 0 && (
+          <span
+            data-testid={readOnly ? undefined : `map-node-agi-${node.id}`}
+            style={{
+              position: 'absolute',
+              top: -6,
+              right: -14,
+              padding: '0 4px',
+              borderRadius: 3,
+              background: showWarningTone
+                ? 'rgba(72, 34, 28, 0.94)'
+                : 'rgba(18, 24, 28, 0.92)',
+              border: showWarningTone
+                ? '1px solid rgba(212, 171, 115, 0.65)'
+                : '1px solid rgba(154, 180, 184, 0.4)',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: showWarningTone ? '#d4ab73' : '#9ab4b8',
+              whiteSpace: 'nowrap',
+              pointerEvents: 'none',
+            }}
+          >
+            AGI {maxEnemyAgility}
+            {hasBossEscort
+              ? ' · 3×!'
+              : previewEnemies.length > 1
+              ? ` · ${previewEnemies.length}×`
+              : ''}
+          </span>
+        )}
       </div>
 
       <span
@@ -162,7 +243,7 @@ export function MapNodeView({
           borderRadius: 3,
           background: 'rgba(8, 10, 12, 0.86)',
           border: '1px solid rgba(207, 212, 214, 0.16)',
-          fontSize: isBoss ? '0.72rem' : '0.64rem',
+          fontSize: isBoss ? '0.78rem' : '0.74rem',
           fontWeight: 700,
           color: '#cfd4d6',
           textShadow: '0 1px 2px rgba(0, 0, 0, 0.9)',

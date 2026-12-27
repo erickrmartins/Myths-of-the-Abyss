@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPreparationGacha,
   applyPreparationHeal,
+  PREPARATION_GACHA_NOTHING_CHANCE,
 } from '../../src/core/events/preparationEngine';
 import { rollUniqueRelic } from '../../src/core/events/relicPool';
 import {
@@ -9,6 +10,8 @@ import {
   buyShopRelic,
   createShopState,
   removeShopCard,
+  rerollShopCards,
+  SHOP_REROLL_PRICE,
 } from '../../src/core/events/shopEngine';
 import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState } from '../../src/core/types';
@@ -38,7 +41,9 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(res.character.hp).toBe(8);
   });
 
-  it('handles Preparation Gacha: permanent discard, 10% nothing roll, and empty-deck block', () => {
+  it('handles Preparation Altar Transmutation: permanent discard, 0% nothing roll, distinct myth card, and 1-card floor (#75)', () => {
+    expect(PREPARATION_GACHA_NOTHING_CHANCE).toBe(0);
+
     const emptyDeckChar = { ...makeRichChar(), deck: [] };
     expect(
       applyPreparationGacha(
@@ -50,44 +55,40 @@ describe('preparation, shop & hybrid relic pools', () => {
       )
     ).toBeNull();
 
-    // Find a seed hitting < 0.10 for 10% nothing branch, and one >= 0.10 for winning a card
-    let nothingSeed = 0;
-    let winSeed = 0;
-    for (let s = 1; s < 500; s++) {
-      const r = applyPreparationGacha(
-        makeRichChar(),
+    const singleCardChar = { ...makeRichChar(), deck: [CARDS.starter_strike] };
+    expect(
+      applyPreparationGacha(
+        singleCardChar,
+        0,
+        MYTHS.myth_daedalus,
+        GAME_CATALOGS,
+        createRng(1)
+      )
+    ).toBeNull();
+
+    // Across 100 seeds, sacrificing a card ALWAYS returns a distinct myth card (0% nothing)
+    for (let s = 1; s <= 100; s++) {
+      const charWithMythCard = {
+        ...makeRichChar(),
+        deck: [
+          CARDS.daedalus_bronze_slash,
+          CARDS.starter_defend,
+          CARDS.starter_potion,
+        ],
+      };
+      const res = applyPreparationGacha(
+        charWithMythCard,
         0,
         MYTHS.myth_daedalus,
         GAME_CATALOGS,
         createRng(s)
       )!;
-      if (!r.feedback.wonCard && nothingSeed === 0) nothingSeed = s;
-      if (r.feedback.wonCard && winSeed === 0) winSeed = s;
-      if (nothingSeed > 0 && winSeed > 0) break;
+      expect(res.character.deck.length).toBe(3);
+      expect(res.feedback.resolved).toBe(true);
+      expect(res.feedback.wonCard).toBeDefined();
+      expect(res.feedback.wonCard!.id).not.toBe('daedalus_bronze_slash');
+      expect(MYTHS.myth_daedalus.cardPoolIds).toContain(res.feedback.wonCard!.id);
     }
-
-    expect(nothingSeed).toBeGreaterThan(0);
-    expect(winSeed).toBeGreaterThan(0);
-
-    const loseRes = applyPreparationGacha(
-      makeRichChar(),
-      0,
-      MYTHS.myth_daedalus,
-      GAME_CATALOGS,
-      createRng(nothingSeed)
-    )!;
-    expect(loseRes.character.deck.length).toBe(2);
-    expect(loseRes.feedback.wonCard).toBeUndefined();
-
-    const winRes = applyPreparationGacha(
-      makeRichChar(),
-      0,
-      MYTHS.myth_daedalus,
-      GAME_CATALOGS,
-      createRng(winSeed)
-    )!;
-    expect(winRes.character.deck.length).toBe(3);
-    expect(winRes.feedback.wonCard).toBeDefined();
   });
 
   it('prevents duplicate relic abilities in usedRelicEffectIds across run', () => {
@@ -149,5 +150,51 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(removal.shopState.cardRemoved).toBe(true);
     // Cannot remove a second time in the same shop
     expect(removeShopCard(removal.character, removal.shopState, 0)).toBeNull();
+
+    // #53: Cannot remove sole remaining card in Shop or Preparation Gacha
+    const oneCardChar = { ...makeRichChar(), deck: [CARDS.starter_strike] };
+    expect(removeShopCard(oneCardChar, shopState, 0)).toBeNull();
+    expect(
+      applyPreparationGacha(
+        oneCardChar,
+        0,
+        MYTHS.myth_daedalus,
+        GAME_CATALOGS,
+        createRng(1)
+      )
+    ).toBeNull();
+
+    // #73: Paid Shop card reroll refreshes offers once and enforces Gold cost
+    const lowGoldChar = { ...makeRichChar(), gold: SHOP_REROLL_PRICE - 1 };
+    expect(
+      rerollShopCards(
+        MYTHS.myth_daedalus,
+        lowGoldChar,
+        shopState,
+        GAME_CATALOGS,
+        createRng(9)
+      )
+    ).toBeNull();
+
+    const richBeforeReroll = makeRichChar();
+    const rerolled = rerollShopCards(
+      MYTHS.myth_daedalus,
+      richBeforeReroll,
+      shopState,
+      GAME_CATALOGS,
+      createRng(9)
+    )!;
+    expect(rerolled.character.gold).toBe(richBeforeReroll.gold - SHOP_REROLL_PRICE);
+    expect(rerolled.shopState.rerolled).toBe(true);
+    expect(rerolled.shopState.cardOffers.length).toBe(4);
+    expect(
+      rerollShopCards(
+        MYTHS.myth_daedalus,
+        rerolled.character,
+        rerolled.shopState,
+        GAME_CATALOGS,
+        rerolled.nextRng
+      )
+    ).toBeNull();
   });
 });

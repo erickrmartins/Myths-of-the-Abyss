@@ -36,6 +36,8 @@ export interface ShopState {
   relicOffers: ShopOfferRelic[];
   cardRemovalPrice: number;
   cardRemoved: boolean;
+  rerollPrice?: number;
+  rerolled?: boolean;
 }
 
 export interface GachaFeedback {

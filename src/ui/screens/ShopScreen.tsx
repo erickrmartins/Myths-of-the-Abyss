@@ -1,7 +1,11 @@
 import { useState } from 'react';
+import { SHOP_REROLL_PRICE } from '../../core/events/shopEngine';
+import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
+import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -30,8 +34,9 @@ export function ShopScreen() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '10px 24px 24px',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: '12px clamp(12px, 3vw, 24px) 84px',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.74)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -44,7 +49,8 @@ export function ShopScreen() {
         style={{
           width: '100%',
           maxWidth: 1060,
-          padding: '28px 38px 32px',
+          margin: 'auto 0',
+          padding: 'clamp(18px, 3vw, 30px) clamp(16px, 3.5vw, 38px) clamp(20px, 3vw, 32px)',
           display: 'flex',
           flexDirection: 'column',
           gap: 18,
@@ -74,8 +80,8 @@ export function ShopScreen() {
             display: 'flex',
             justifyContent: 'space-around',
             alignItems: 'flex-start',
-            flexWrap: 'nowrap',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 16,
           }}
         >
           {shop.cardOffers.map((offer) => {
@@ -98,9 +104,10 @@ export function ShopScreen() {
                     stats={state.character.stats}
                     disabled={disabled}
                     playable={!disabled}
-                    onClick={() =>
-                      dispatch({ type: 'BUY_SHOP_CARD', offerId: offer.offerId })
-                    }
+                    onClick={() => {
+                      playUiSfx('SHOP_BUY');
+                      dispatch({ type: 'BUY_SHOP_CARD', offerId: offer.offerId });
+                    }}
                   />
                 </div>
                 <span
@@ -119,14 +126,18 @@ export function ShopScreen() {
                   }}
                 >
                   <GoldIcon size={15} />
-                  {offer.sold ? 'Vendido' : offer.price}
+                  {offer.sold
+                    ? 'Vendido'
+                    : affordable
+                    ? offer.price
+                    : `${offer.price} (Insuf.)`}
                 </span>
               </div>
             );
           })}
         </div>
 
-        {/* Bottom Row: Relics left-center & Card Removal placard right */}
+        {/* Bottom Row: Relics left, Shop Reroll center, Card Removal placard right */}
         <div
           style={{
             position: 'relative',
@@ -148,9 +159,10 @@ export function ShopScreen() {
                   key={offer.offerId}
                   type="button"
                   disabled={disabled}
-                  onClick={() =>
-                    dispatch({ type: 'BUY_SHOP_RELIC', offerId: offer.offerId })
-                  }
+                  onClick={() => {
+                    playUiSfx('SHOP_BUY');
+                    dispatch({ type: 'BUY_SHOP_RELIC', offerId: offer.offerId });
+                  }}
                   title={`${offer.relic.name}: ${offer.relic.description}`}
                   style={{
                     display: 'flex',
@@ -195,12 +207,67 @@ export function ShopScreen() {
                     }}
                   >
                     <GoldIcon size={15} />
-                    {offer.sold ? 'Adquirida' : offer.price}
+                    {offer.sold
+                      ? 'Adquirida'
+                      : affordable
+                      ? offer.price
+                      : `${offer.price} (Insuf.)`}
                   </span>
                 </button>
               );
             })}
           </div>
+
+          {/* Paid Card Reroll (once per Shop visit #73) */}
+          {(() => {
+            const rerollPrice = shop.rerollPrice ?? SHOP_REROLL_PRICE;
+            const rerollAffordable = state.character.gold >= rerollPrice;
+            const rerollDisabled = Boolean(shop.rerolled) || !rerollAffordable;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={rerollDisabled}
+                  onClick={() => {
+                    playUiSfx('SHOP_BUY');
+                    dispatch({ type: 'REROLL_SHOP' });
+                  }}
+                  data-testid="shop-reroll-btn"
+                  title="Substitui as 4 cartas à venda por novas ofertas deste mito (1 uso por loja)."
+                  style={{
+                    padding: '10px 18px',
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
+                    color: shop.rerolled ? 'var(--muted-moss)' : '#e4e7e8',
+                  }}
+                >
+                  {shop.rerolled ? 'Cartas Renovadas' : 'Renovar Cartas'}
+                </button>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    color: shop.rerolled
+                      ? 'var(--muted-moss)'
+                      : rerollAffordable
+                      ? '#c2a069'
+                      : '#cf746d',
+                  }}
+                >
+                  <GoldIcon size={15} />
+                  {shop.rerolled
+                    ? 'Esgotado'
+                    : rerollAffordable
+                    ? rerollPrice
+                    : `${rerollPrice} (Insuf.)`}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Dedicated Painted "Card Removal Service!" Placard */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
@@ -209,9 +276,12 @@ export function ShopScreen() {
               disabled={
                 shop.cardRemoved ||
                 state.character.gold < shop.cardRemovalPrice ||
-                state.character.deck.length === 0
+                state.character.deck.length <= 1
               }
-              onClick={() => setSelectingRemoval(true)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setSelectingRemoval(true);
+              }}
               data-testid="toggle-remove-card-btn"
               style={{
                 position: 'relative',
@@ -265,7 +335,11 @@ export function ShopScreen() {
                   textShadow: '0 1px 3px #000',
                 }}
               >
-                {shop.cardRemoved ? 'Já utilizada' : 'Remover 1 carta'}
+                {shop.cardRemoved
+                  ? 'Já utilizada'
+                  : state.character.deck.length <= 1
+                  ? 'Mínimo de 1 carta'
+                  : 'Remover 1 carta'}
               </span>
             </button>
 
@@ -283,74 +357,63 @@ export function ShopScreen() {
               }}
             >
               <GoldIcon size={15} />
-              {shop.cardRemoved ? 'Esgotado' : shop.cardRemovalPrice}
+              {shop.cardRemoved
+                ? 'Esgotado'
+                : state.character.gold >= shop.cardRemovalPrice
+                ? shop.cardRemovalPrice
+                : `${shop.cardRemovalPrice} (Insuf.)`}
             </span>
           </div>
         </div>
       </section>
 
       {/* Bottom-left Leave Banner */}
-      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 20 }}>
+      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 'var(--z-floating-nav, 20)' }}>
         <CornerBannerBtn
           label="Sair"
           direction="left"
           testId="leave-shop-btn"
-          onClick={() => dispatch({ type: 'LEAVE_SHOP' })}
+          onClick={() => {
+            playUiSfx('CLICK');
+            dispatch({ type: 'LEAVE_SHOP' });
+          }}
         />
       </div>
 
       {/* Modal 5-column Deck Selector for Card Removal */}
       {selectingRemoval && !shop.cardRemoved && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 70,
-            overflowY: 'auto',
-            padding: '24px 20px 104px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
-        >
-          <RibbonTitle title="Escolha uma Carta para Expurgar" />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
-              gap: 16,
-              maxWidth: 900,
-              width: '100%',
-              justifyContent: 'center',
-            }}
-          >
-            {state.character.deck.map((card, idx) => (
-              <CardView
-                key={`${card.id}-shop-rem-${idx}`}
-                card={card}
-                stats={state.character.stats}
-                playable
-                onClick={() => {
-                  dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
-                  setSelectingRemoval(false);
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+        <ModalDialog
+          onClose={() => setSelectingRemoval(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
+          ariaLabel="Escolha uma Carta para Expurgar"
+          testId="shop-removal-modal"
+          contentStyle={{ maxWidth: 920 }}
+          footer={
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
-              onClick={() => setSelectingRemoval(false)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setSelectingRemoval(false);
+              }}
             />
-          </div>
-        </div>
+          }
+        >
+          <RibbonTitle title="Escolha uma Carta para Expurgar" />
+          <DeckCardGrid
+            cards={state.character.deck}
+            stats={state.character.stats}
+            keyPrefix="shop-rem"
+            onSelect={(idx) => {
+              playUiSfx('CARD_PURGE');
+              dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
+              setSelectingRemoval(false);
+            }}
+          />
+        </ModalDialog>
       )}
     </main>
   );

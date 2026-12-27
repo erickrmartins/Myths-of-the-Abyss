@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { CardView } from '../components/CardView';
+import { previewEventOutcomeHpAndStats } from '../../core/events/eventEngine';
+import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
+import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -29,9 +32,11 @@ export function EventScreen() {
         minHeight: 0,
         position: 'relative',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: 'clamp(14px, 3vw, 24px)',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -43,16 +48,17 @@ export function EventScreen() {
         style={{
           width: '100%',
           maxWidth: 940,
+          margin: 'auto 0',
           background: '#080a0c',
           border: '1px solid rgba(207, 212, 214, 0.24)',
           borderRadius: 4,
-          padding: '12px 28px 28px',
+          padding: '12px clamp(16px, 3vw, 28px) 28px',
           boxShadow: '0 22px 54px rgba(0, 0, 0, 0.9)',
           position: 'relative',
         }}
       >
         {/* Top-left overhanging Event Ribbon matching StS The Cleric */}
-        <div style={{ marginTop: -28, marginLeft: -36 }}>
+        <div style={{ marginTop: -24, marginLeft: 'clamp(-36px, -2vw, -12px)' }}>
           <RibbonTitle title={event.title} align="left" size="md" />
         </div>
 
@@ -109,12 +115,15 @@ export function EventScreen() {
                     choice.requiresGold !== undefined &&
                     state.character.gold < choice.requiresGold;
                   const missingCard =
-                    choice.requiresDeckCard && state.character.deck.length === 0;
+                    (choice.requiresDeckCard || choice.outcome.removeCard) &&
+                    state.character.deck.length <= 1;
                   const disabled = Boolean(missingGold || missingCard);
-                  const isLethal =
-                    choice.outcome.hpDelta !== undefined &&
-                    choice.outcome.hpDelta < 0 &&
-                    state.character.hp + choice.outcome.hpDelta <= 0;
+                  const projected = previewEventOutcomeHpAndStats(
+                    state.character,
+                    choice.outcome,
+                    catalogs.modifiers
+                  );
+                  const isLethal = state.character.hp > 0 && projected.hp <= 0;
 
                   return (
                     <button
@@ -123,8 +132,17 @@ export function EventScreen() {
                       disabled={disabled}
                       onClick={() => {
                         if (choice.outcome.removeCard) {
+                          playUiSfx('CLICK');
                           setRemovingChoiceId(choice.id);
                         } else {
+                          const netHpDelta = projected.hp - state.character.hp;
+                          if (netHpDelta > 0) {
+                            playCombatSfx('HEAL');
+                          } else if (netHpDelta < 0 && projected.hp > 0) {
+                            playCombatSfx('HIT_PLAYER');
+                          } else if (netHpDelta === 0) {
+                            playUiSfx('EVENT_CHOICE');
+                          }
                           dispatch({
                             type: 'CHOOSE_EVENT_OPTION',
                             choiceId: choice.id,
@@ -146,6 +164,11 @@ export function EventScreen() {
                       </span>
                       <div style={{ fontSize: '0.8rem', color: '#9ea4a7', marginTop: 2 }}>
                         {choice.description}
+                        {missingCard && (
+                          <span style={{ display: 'block', color: '#cf746d', marginTop: 2 }}>
+                            Mínimo de 1 carta no baralho (requer ao menos 2 cartas).
+                          </span>
+                        )}
                         {isLethal && (
                           <span style={{ display: 'block', color: '#e06c60', fontWeight: 700, marginTop: 2 }}>
                             ⚠ Risco fatal: seu HP chegará a 0!
@@ -160,7 +183,10 @@ export function EventScreen() {
               <div>
                 <button
                   type="button"
-                  onClick={() => dispatch({ type: 'ACKNOWLEDGE_EVENT_OUTCOME' })}
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    dispatch({ type: 'ACKNOWLEDGE_EVENT_OUTCOME' });
+                  }}
                   data-testid="acknowledge-event-btn"
                   style={{
                     width: '100%',
@@ -186,60 +212,42 @@ export function EventScreen() {
 
       {/* 5-Column Modal for Deck Card Removal Option */}
       {removingChoiceId && !selectedChoiceId && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 55,
-            overflowY: 'auto',
-            padding: '24px 20px 80px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
-        >
-          <RibbonTitle title="Escolha 1 Carta para Remover" />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
-              gap: 16,
-              maxWidth: 900,
-              width: '100%',
-              justifyContent: 'center',
-            }}
-          >
-            {state.character.deck.map((card, idx) => (
-              <CardView
-                key={`${card.id}-ev-${idx}`}
-                card={card}
-                stats={state.character.stats}
-                playable
-                onClick={() => {
-                  dispatch({
-                    type: 'CHOOSE_EVENT_OPTION',
-                    choiceId: removingChoiceId,
-                    discardDeckIndex: idx,
-                  });
-                  setRemovingChoiceId(null);
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+        <ModalDialog
+          onClose={() => setRemovingChoiceId(null)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
+          ariaLabel="Escolha 1 Carta para Remover"
+          testId="event-removal-modal"
+          contentStyle={{ maxWidth: 920 }}
+          footer={
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
-              onClick={() => setRemovingChoiceId(null)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setRemovingChoiceId(null);
+              }}
             />
-          </div>
-        </div>
+          }
+        >
+          <RibbonTitle title="Escolha 1 Carta para Remover" />
+          <DeckCardGrid
+            cards={state.character.deck}
+            stats={state.character.stats}
+            keyPrefix="ev"
+            onSelect={(idx) => {
+              playUiSfx('CARD_PURGE');
+              dispatch({
+                type: 'CHOOSE_EVENT_OPTION',
+                choiceId: removingChoiceId,
+                discardDeckIndex: idx,
+              });
+              setRemovingChoiceId(null);
+            }}
+          />
+        </ModalDialog>
       )}
     </main>
   );

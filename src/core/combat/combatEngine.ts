@@ -1,5 +1,4 @@
-import type { RngState } from '../rng/seededRng';
-import { shuffle } from '../rng/seededRng';
+import { shuffle, type RngState } from '../rng/seededRng';
 import type {
   CardEffect,
   ChallengePactId,
@@ -9,8 +8,10 @@ import type {
   CombatState,
   EnemyDefinition,
   RelicEffectDefinition,
+  StatusId,
   TurnOrder,
 } from '../types';
+import { drawCards, MAX_HAND_SIZE } from './deckDraw';
 import {
   applyDamageToEnemyWithBlock,
   applyRelicHooks,
@@ -28,7 +29,7 @@ import {
 
 export const BASE_MAX_ENERGY = 3;
 export const BASE_DRAW_COUNT = 5;
-export const MAX_HAND_SIZE = 10;
+export { drawCards, MAX_HAND_SIZE };
 
 export interface CombatContext {
   character: CharacterState;
@@ -78,58 +79,6 @@ export function determineTurnOrder(
   return playerAgility >= highestEnemyAgility ? 'PLAYER_FIRST' : 'ENEMY_FIRST';
 }
 
-/**
- * Draws up to `count` cards deterministically, reshuffling discardPile into drawPile when empty.
- * Excess cards beyond MAX_HAND_SIZE (10) move directly to discardPile.
- */
-export function drawCards(
-  combat: CombatState,
-  count: number,
-  rng: RngState
-): { combat: CombatState; rng: RngState } {
-  let drawPile = [...combat.drawPile];
-  let hand = [...combat.hand];
-  let discardPile = [...combat.discardPile];
-  let currentRng = rng;
-  const extraLogs: string[] = [];
-
-  for (let i = 0; i < count; i++) {
-    if (drawPile.length === 0) {
-      if (discardPile.length === 0) {
-        break;
-      }
-      const reshuffled = shuffle(discardPile, currentRng);
-      drawPile = reshuffled.items;
-      discardPile = [];
-      currentRng = reshuffled.nextRng;
-      extraLogs.push('Descarte reembaralhado na pilha de compra.');
-    }
-
-    const nextCard = drawPile.shift();
-    if (!nextCard) {
-      break;
-    }
-
-    if (hand.length >= MAX_HAND_SIZE) {
-      discardPile.push(nextCard);
-      extraLogs.push(`Mão cheia (10): ${nextCard.definition.name} foi descartada.`);
-    } else {
-      hand.push(nextCard);
-    }
-  }
-
-  return {
-    combat: {
-      ...combat,
-      drawPile,
-      hand,
-      discardPile,
-      log: extraLogs.length > 0 ? [...combat.log, ...extraLogs] : combat.log,
-    },
-    rng: currentRng,
-  };
-}
-
 function applyDamageToPlayer(
   character: CharacterState,
   playerBlock: number,
@@ -153,12 +102,12 @@ function updateCombatOutcome(
   combat: CombatState
 ): CombatState {
   if (character.hp <= 0) {
-    return { ...combat, outcome: 'DEFEAT' };
+    return combat.outcome === 'DEFEAT' ? combat : { ...combat, outcome: 'DEFEAT' };
   }
   if (combat.enemies.every((enemy) => enemy.hp <= 0)) {
-    return { ...combat, outcome: 'VICTORY' };
+    return combat.outcome === 'VICTORY' ? combat : { ...combat, outcome: 'VICTORY' };
   }
-  return combat;
+  return combat.outcome === 'ONGOING' ? combat : { ...combat, outcome: 'ONGOING' };
 }
 
 function runEnemyPhase(
@@ -197,6 +146,9 @@ function runEnemyPhase(
       const killRes = triggerKillRelics(1, nextChar, nextCombat, relicEffects);
       nextChar = killRes.character;
       nextCombat = killRes.combat;
+      for (let idx = 0; idx < nextEnemies.length; idx++) {
+        nextEnemies[idx] = nextCombat.enemies[idx];
+      }
       continue;
     }
 
@@ -221,6 +173,11 @@ function runEnemyPhase(
           ],
         };
         if (totalDealtToHp > 0) {
+          nextEnemies[i] = enemy;
+          nextCombat = {
+            ...nextCombat,
+            enemies: [...nextEnemies],
+          };
           const dmgHook = applyRelicHooks('ON_DAMAGE_TAKEN', {
             character: nextChar,
             combat: nextCombat,
@@ -228,8 +185,26 @@ function runEnemyPhase(
           });
           nextChar = dmgHook.character;
           nextCombat = dmgHook.combat;
+          for (let idx = 0; idx < nextEnemies.length; idx++) {
+            nextEnemies[idx] = nextCombat.enemies[idx];
+          }
+          enemy = nextEnemies[i];
+          if (dmgHook.killsTriggered > 0) {
+            const killRes = triggerKillRelics(
+              dmgHook.killsTriggered,
+              nextChar,
+              nextCombat,
+              relicEffects
+            );
+            nextChar = killRes.character;
+            nextCombat = killRes.combat;
+            for (let idx = 0; idx < nextEnemies.length; idx++) {
+              nextEnemies[idx] = nextCombat.enemies[idx];
+            }
+            enemy = nextEnemies[i];
+          }
         }
-        if (intent.statusId && intent.blockValue && intent.blockValue > 0) {
+        if (enemy.hp > 0 && intent.statusId && intent.blockValue && intent.blockValue > 0) {
           enemy = { ...enemy, block: enemy.block + intent.blockValue };
         }
       } else if (intent.type === 'DEFEND') {
@@ -275,6 +250,10 @@ function runEnemyPhase(
 
     nextEnemies[i] = enemy;
     if (nextChar.hp <= 0) {
+      nextCombat = {
+        ...nextCombat,
+        defeatedByEnemyInstanceId: enemy.instanceId,
+      };
       break;
     }
   }
@@ -296,6 +275,7 @@ function beginPlayerTurn(
     isFirstTurnStartOfCombat: boolean;
     preserveOpeningEnergy: boolean;
     drawNeeded: boolean;
+    preEnemyStatuses?: Record<StatusId, number>;
   }
 ): CombatContext {
   let nextChar = character;
@@ -310,14 +290,32 @@ function beginPlayerTurn(
     retainedBlock: 0,
   };
 
-  // Tick player statuses (Poison / Burn) at start of player turn
-  const tick = tickTurnStatuses(nextChar.hp, nextCombat.playerStatuses, 'A Sombra');
-  nextChar = { ...nextChar, hp: tick.hp };
-  nextCombat = {
-    ...nextCombat,
-    playerStatuses: tick.statuses,
-    log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
-  };
+  // Tick player statuses (Poison / Burn) at start of player turn.
+  // Any Poison/Burn newly applied during a pre-turn ENEMY_FIRST action is visible first and ticks next turn (#72).
+  if (options.preEnemyStatuses) {
+    const pre = options.preEnemyStatuses;
+    const tick = tickTurnStatuses(nextChar.hp, pre, 'A Sombra');
+    const addedPoison = Math.max(0, nextCombat.playerStatuses.POISON - pre.POISON);
+    const addedBurn = Math.max(0, nextCombat.playerStatuses.BURN - pre.BURN);
+    nextChar = { ...nextChar, hp: tick.hp };
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: {
+        ...nextCombat.playerStatuses,
+        POISON: tick.statuses.POISON + addedPoison,
+        BURN: tick.statuses.BURN + addedBurn,
+      },
+      log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
+    };
+  } else {
+    const tick = tickTurnStatuses(nextChar.hp, nextCombat.playerStatuses, 'A Sombra');
+    nextChar = { ...nextChar, hp: tick.hp };
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: tick.statuses,
+      log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
+    };
+  }
 
   nextCombat = updateCombatOutcome(nextChar, nextCombat);
   if (nextCombat.outcome !== 'ONGOING') {
@@ -408,8 +406,6 @@ export function initCombat(
   }));
 
   const shuffled = shuffle(deckInstances, rng);
-  const highestEnemyAgility =
-    enemies.length > 0 ? Math.max(...enemies.map((e) => e.agility)) : 0;
   const turnOrder = determineTurnOrder(character.stats.agility, enemies);
 
   let nextCombat: CombatState = {
@@ -429,13 +425,7 @@ export function initCombat(
     isBossCombat: flags.isBossCombat,
     isEliteCombat: flags.isEliteCombat,
     outcome: 'ONGOING',
-    log: [
-      `Combate iniciado! Ordem no Turno 1: ${
-        turnOrder === 'PLAYER_FIRST'
-          ? 'A Sombra age primeiro (Agilidade)'
-          : 'Inimigo age primeiro (Agilidade)'
-      }.`,
-    ],
+    log: ['Combate iniciado!'],
   };
 
   let nextChar = character;
@@ -474,35 +464,69 @@ export function initCombat(
     return { character: nextChar, combat: nextCombat, rng: nextRng };
   }
 
-  if (turnOrder === 'ENEMY_FIRST') {
+  const effectiveTurnOrder = determineTurnOrder(
+    nextChar.stats.agility,
+    nextCombat.enemies
+  );
+  const livingHighestEnemyAgility = nextCombat.enemies.reduce(
+    (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
+    0
+  );
+  nextCombat = {
+    ...nextCombat,
+    activeTurnOrder: effectiveTurnOrder,
+    log: [
+      ...nextCombat.log,
+      `Ordem no Turno 1: ${
+        effectiveTurnOrder === 'PLAYER_FIRST'
+          ? 'A Sombra age primeiro (Agilidade)'
+          : 'Inimigo age primeiro (Agilidade)'
+      }.`,
+    ],
+  };
+
+  if (effectiveTurnOrder === 'ENEMY_FIRST') {
     const hpBeforeAmbush = nextChar.hp;
-    // Smooth Turn-0 ambush spikes: only the fastest enemy ambushes before Turn 1
-    const fastestIdx = nextCombat.enemies.reduce(
-      (best, e, idx, arr) => (e.agility > arr[best].agility ? idx : best),
-      0
-    );
+    const blockBeforeAmbush = nextCombat.playerBlock;
+    const ambushGuard = Math.max(0, nextChar.stats.constitution);
+    const statusesBeforeAmbush = nextCombat.playerStatuses;
+
+    // Smooth Turn-0 ambush spikes: only the fastest living enemy ambushes before Turn 1 (#1),
+    // and Constitution grants temporary reflex guard strictly during Turn-0 ambush (#5).
+    const fastestIdx = nextCombat.enemies.reduce((best, e, idx, arr) => {
+      if (e.hp <= 0) return best;
+      if (best === -1 || e.agility > arr[best].agility) return idx;
+      return best;
+    }, -1);
+    const fastestEnemy = fastestIdx >= 0 ? nextCombat.enemies[fastestIdx] : undefined;
     const ambushEnemies = nextCombat.enemies.map((e, idx) =>
       idx === fastestIdx ? e : { ...e, hp: 0 }
     );
     const enemyRes = runEnemyPhase(
       nextChar,
-      { ...nextCombat, enemies: ambushEnemies },
+      {
+        ...nextCombat,
+        playerBlock: blockBeforeAmbush + ambushGuard,
+        enemies: ambushEnemies,
+      },
       relicEffects
     );
     const restoredEnemies = enemyRes.combat.enemies.map((e, idx) =>
       idx === fastestIdx ? e : nextCombat.enemies[idx]
     );
     nextChar = enemyRes.character;
-    nextCombat = {
+    nextCombat = updateCombatOutcome(nextChar, {
       ...enemyRes.combat,
+      playerBlock: Math.min(enemyRes.combat.playerBlock, blockBeforeAmbush),
       enemies: restoredEnemies,
+      ambushActedEnemyIds: fastestEnemy ? [fastestEnemy.instanceId] : [],
       openingAmbush: {
         attackers: enemyRes.attackers,
         totalHpLost: Math.max(0, hpBeforeAmbush - nextChar.hp),
         playerAgility: nextChar.stats.agility,
-        highestEnemyAgility,
+        highestEnemyAgility: livingHighestEnemyAgility,
       },
-    };
+    });
     if (nextCombat.outcome !== 'ONGOING') {
       return { character: nextChar, combat: nextCombat, rng: nextRng };
     }
@@ -510,6 +534,7 @@ export function initCombat(
       isFirstTurnStartOfCombat: true,
       preserveOpeningEnergy: true,
       drawNeeded: false,
+      preEnemyStatuses: statusesBeforeAmbush,
     });
   }
 
@@ -611,15 +636,17 @@ function applySingleCardEffect(
         ...nextCombat,
         log: [...nextCombat.log, `Recuperou ${healed} de HP.`],
       };
-      const healHook = applyRelicHooks('ON_HEAL', {
-        character: nextChar,
-        combat: nextCombat,
-        relicEffects,
-        rng: nextRng,
-      });
-      nextChar = healHook.character;
-      nextCombat = healHook.combat;
-      nextRng = healHook.rng ?? nextRng;
+      if (healed > 0) {
+        const healHook = applyRelicHooks('ON_HEAL', {
+          character: nextChar,
+          combat: nextCombat,
+          relicEffects,
+          rng: nextRng,
+        });
+        nextChar = healHook.character;
+        nextCombat = healHook.combat;
+        nextRng = healHook.rng ?? nextRng;
+      }
       break;
     }
 
@@ -716,6 +743,7 @@ export function playCard(
     return ctx;
   }
 
+  // Hold played card outside piles while effects/hooks resolve so DRAW never reshuffles it into hand (#51).
   const nextHand = ctx.combat.hand.filter((_, i) => i !== cardIdx);
   const isPowerCard = card.definition.type === 'POWER';
   const sendsToExhaust = !isPowerCard && Boolean(card.definition.exhaust);
@@ -723,16 +751,6 @@ export function playCard(
     ...ctx.combat,
     energy: ctx.combat.energy - card.definition.cost,
     hand: nextHand,
-    discardPile:
-      isPowerCard || sendsToExhaust
-        ? ctx.combat.discardPile
-        : [...ctx.combat.discardPile, card],
-    exhaustPile: sendsToExhaust
-      ? [...(ctx.combat.exhaustPile ?? []), card]
-      : ctx.combat.exhaustPile ?? [],
-    activePowers: isPowerCard
-      ? [...(ctx.combat.activePowers ?? []), card]
-      : ctx.combat.activePowers ?? [],
     log: [
       ...ctx.combat.log,
       `Jogou ${card.definition.name}${
@@ -792,14 +810,60 @@ export function playCard(
     nextRng = skillHook.rng ?? nextRng;
   }
 
+  nextCombat = {
+    ...nextCombat,
+    discardPile:
+      isPowerCard || sendsToExhaust
+        ? nextCombat.discardPile
+        : [...nextCombat.discardPile, card],
+    exhaustPile: sendsToExhaust
+      ? [...(nextCombat.exhaustPile ?? []), card]
+      : nextCombat.exhaustPile ?? [],
+    activePowers: isPowerCard
+      ? [...(nextCombat.activePowers ?? []), card]
+      : nextCombat.activePowers ?? [],
+  };
+
   nextCombat = updateCombatOutcome(nextChar, nextCombat);
 
   return { character: nextChar, combat: nextCombat, rng: nextRng };
 }
 
+function runUnactedAmbushEnemiesPhase(
+  character: CharacterState,
+  combat: CombatState,
+  relicEffects: Record<string, RelicEffectDefinition>
+): { character: CharacterState; combat: CombatState } {
+  const actedSet = new Set(combat.ambushActedEnemyIds ?? []);
+  const unactedLiving = combat.enemies.some(
+    (enemy) => enemy.hp > 0 && !actedSet.has(enemy.instanceId)
+  );
+  if (!unactedLiving) {
+    return { character, combat };
+  }
+
+  const savedHp = combat.enemies.map((e) => e.hp);
+  const maskedEnemies = combat.enemies.map((e) =>
+    actedSet.has(e.instanceId) ? { ...e, hp: 0 } : e
+  );
+  const res = runEnemyPhase(
+    character,
+    { ...combat, enemies: maskedEnemies },
+    relicEffects
+  );
+  const restoredEnemies = res.combat.enemies.map((e, idx) =>
+    actedSet.has(e.instanceId) ? { ...e, hp: savedHp[idx] } : e
+  );
+  const updatedCombat = updateCombatOutcome(res.character, {
+    ...res.combat,
+    enemies: restoredEnemies,
+  });
+  return { character: res.character, combat: updatedCombat };
+}
+
 /**
- * Ends the player's action phase, discards remaining hand, executes enemy turn if turn order was PLAYER_FIRST,
- * advances turn counter, recomputes Agilidade initiative, and begins the next turn.
+ * Ends the player's action phase, discards remaining hand, runs enemy turns cleanly across initiative
+ * transitions, triggers ON_TURN_END strictly after enemy attacks, and begins the next turn.
  */
 export function endPlayerTurn(
   ctx: CombatContext,
@@ -827,7 +891,58 @@ export function endPlayerTurn(
     }
   }
 
-  // Trigger ON_TURN_END relics (e.g., Bastião Etéreo retaining unspent Block before turn reset)
+  const nextTurnNumber = nextCombat.turn + 1;
+  const nextTurnOrder = determineTurnOrder(
+    nextChar.stats.agility,
+    nextCombat.enemies
+  );
+
+  // On ENEMY_FIRST -> PLAYER_FIRST flip after Turn 1 ambush, let unacted slower allies take Turn 1 (#1).
+  if (
+    nextCombat.activeTurnOrder === 'ENEMY_FIRST' &&
+    nextTurnOrder === 'PLAYER_FIRST' &&
+    nextCombat.ambushActedEnemyIds &&
+    nextCombat.turn === 1
+  ) {
+    const catchupRes = runUnactedAmbushEnemiesPhase(
+      nextChar,
+      nextCombat,
+      relicEffects
+    );
+    nextChar = catchupRes.character;
+    nextCombat = catchupRes.combat;
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+  }
+
+  // Revert Turn-1 temporary ON_COMBAT_START energy boost back to baseline ceiling from Turn 2 onward
+  nextCombat = {
+    ...nextCombat,
+    turn: nextTurnNumber,
+    maxEnergy: BASE_MAX_ENERGY,
+    activeTurnOrder: nextTurnOrder,
+    ambushActedEnemyIds: undefined,
+    log: [
+      ...nextCombat.log,
+      `--- Turno ${nextTurnNumber} (${
+        nextTurnOrder === 'PLAYER_FIRST' ? 'A Sombra primeiro' : 'Inimigo primeiro'
+      }) ---`,
+    ],
+  };
+
+  let preEnemyStatusesForTurn: Record<StatusId, number> | undefined;
+  if (nextTurnOrder === 'ENEMY_FIRST') {
+    preEnemyStatusesForTurn = nextCombat.playerStatuses;
+    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
+    nextChar = enemyRes.character;
+    nextCombat = enemyRes.combat;
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+  }
+
+  // Trigger ON_TURN_END relics AFTER all enemy attacks against current playerBlock have resolved (#1).
   const endHook = applyRelicHooks('ON_TURN_END', {
     character: nextChar,
     combat: nextCombat,
@@ -838,38 +953,10 @@ export function endPlayerTurn(
   nextCombat = endHook.combat;
   nextRng = endHook.rng ?? nextRng;
 
-  const nextTurnNumber = nextCombat.turn + 1;
-  const nextTurnOrder = determineTurnOrder(
-    nextChar.stats.agility,
-    nextCombat.enemies
-  );
-
-  // Revert Turn-1 temporary ON_COMBAT_START energy boost back to baseline ceiling from Turn 2 onward
-  nextCombat = {
-    ...nextCombat,
-    turn: nextTurnNumber,
-    maxEnergy: BASE_MAX_ENERGY,
-    activeTurnOrder: nextTurnOrder,
-    log: [
-      ...nextCombat.log,
-      `--- Turno ${nextTurnNumber} (${
-        nextTurnOrder === 'PLAYER_FIRST' ? 'A Sombra primeiro' : 'Inimigo primeiro'
-      }) ---`,
-    ],
-  };
-
-  if (nextTurnOrder === 'ENEMY_FIRST') {
-    const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
-    nextChar = enemyRes.character;
-    nextCombat = enemyRes.combat;
-    if (nextCombat.outcome !== 'ONGOING') {
-      return { character: nextChar, combat: nextCombat, rng: nextRng };
-    }
-  }
-
   return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
     isFirstTurnStartOfCombat: false,
     preserveOpeningEnergy: false,
     drawNeeded: true,
+    preEnemyStatuses: preEnemyStatusesForTurn,
   });
 }

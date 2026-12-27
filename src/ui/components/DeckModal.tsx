@@ -1,6 +1,7 @@
 import { useGame } from '../context/GameContext';
 import { CardView } from './CardView';
 import { CornerBannerBtn } from './DiegeticUi';
+import { ModalDialog } from './ModalDialog';
 
 /**
  * Translucent full-viewport Card Grid overlay positioned below HudBar (`top: 44px`),
@@ -17,7 +18,7 @@ export function DeckModal() {
     return null;
   }
 
-  let title = `Grimório da Sombra (${state.character.deck.length})`;
+  let title = `Baralho da Sombra (${state.character.deck.length})`;
   let subtitle = 'Todas as cartas permanentes da jornada.';
   let cardsToShow = state.character.deck;
 
@@ -34,41 +35,24 @@ export function DeckModal() {
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 44,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'rgba(10, 13, 16, 0.88)',
-        zIndex: 55,
-        overflowY: 'auto',
-        padding: '22px 24px 82px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 18,
-      }}
-      onClick={closeOverlay}
-      data-testid="pile-modal"
+    <ModalDialog
+      onClose={closeOverlay}
+      topOffset={44}
+      zIndex="var(--z-overlay-peek, 55)"
+      background="rgba(10, 13, 16, 0.88)"
+      padding="22px 24px 96px"
+      ariaLabelledBy="pile-modal-title"
+      testId="pile-modal"
+      contentStyle={{ maxWidth: 940 }}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: 940,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ textAlign: 'center' }}>
-          <h2 style={{ color: '#e4e7e8', fontSize: '1.35rem' }}>{title}</h2>
-          <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--text-bone)' }}>
-            {subtitle}
-          </p>
-        </div>
+      <div style={{ textAlign: 'center' }}>
+        <h2 id="pile-modal-title" style={{ color: '#e4e7e8', fontSize: '1.35rem' }}>
+          {title}
+        </h2>
+        <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--text-bone)' }}>
+          {subtitle}
+        </p>
+      </div>
 
         {activeOverlay === 'DECK' && state.character.divineElementIds.length > 0 && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -129,6 +113,7 @@ export function DeckModal() {
         ) : (
           <div
             style={{
+              width: '100%',
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
               gap: 18,
@@ -146,15 +131,11 @@ export function DeckModal() {
             ))}
           </div>
         )}
-      </div>
 
       {/* Bottom-left Return ribbon matching Slay the Spire */}
-      <div
-        style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 58 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
         <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
       </div>
-    </div>
+    </ModalDialog>
   );
 }

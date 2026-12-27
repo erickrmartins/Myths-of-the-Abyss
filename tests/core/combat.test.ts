@@ -7,6 +7,8 @@ import {
   playCard,
 } from '../../src/core/combat/combatEngine';
 import {
+  computeTotalEnemyThreat,
+  previewCardDamageOnEnemy,
   resolveCardAttackDamage,
   resolveCardBaseValue,
 } from '../../src/core/combat/resolveCardValue';
@@ -92,8 +94,8 @@ describe('combatEngine & card scaling', () => {
     );
 
     expect(ctx.combat.activeTurnOrder).toBe('ENEMY_FIRST');
-    expect(ctx.character.hp).toBe(14); // Took 6 damage at Turn 1 start!
-    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(6);
+    expect(ctx.character.hp).toBe(16); // Took 6 - Con(2) = 4 damage at Turn-0 ambush (#5)
+    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(4);
     expect(ctx.combat.hand.length).toBe(5);
   });
 
@@ -298,5 +300,409 @@ describe('combatEngine & card scaling', () => {
     expect(ENEMIES.fafnir.intents[1].type).toBe('ATTACK');
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.enemies[0].currentIntentIndex).toBe(1);
+  });
+
+  it('triggers ON_TURN_END after enemy phase in ENEMY_FIRST and does not skip slower ally on initiative flip (#1)', () => {
+    const bastion = {
+      id: 'rel-bastion',
+      effectId: 'relic_effect_retain_block',
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS.relic_effect_retain_block.name,
+      description: RELIC_EFFECTS.relic_effect_retain_block.description,
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS.relic_effect_retain_block.hookType,
+    };
+    const slowPlayer = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 3 },
+      relics: [bastion],
+    });
+    const fastHeavy = makeDummy({
+      id: 'fast_heavy',
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 0 }, { type: 'ATTACK', value: 6 }],
+    });
+
+    let ctxA = initCombat(slowPlayer, [fastHeavy], createRng(1), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxA.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    ctxA = {
+      ...ctxA,
+      combat: { ...ctxA.combat, playerBlock: 5 },
+    };
+    ctxA = endPlayerTurn(ctxA, RELIC_EFFECTS);
+    expect(ctxA.character.hp).toBe(29);
+    expect(ctxA.combat.playerBlock).toBe(0);
+
+    const fastWeak = makeDummy({
+      id: 'fast',
+      maxHp: 3,
+      agility: 3,
+      intents: [{ type: 'ATTACK', value: 2 }],
+    });
+    const slowBrute = makeDummy({
+      id: 'slow',
+      maxHp: 30,
+      agility: 1,
+      intents: [{ type: 'ATTACK', value: 5 }, { type: 'DEFEND', value: 4 }],
+    });
+    const charB = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 3, agility: 1, intellect: 1, constitution: 2 },
+      deck: [CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike],
+    });
+
+    let ctxB = initCombat(charB, [fastWeak, slowBrute], createRng(2), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxB.character.hp).toBe(20); // Turn-0 ambush (2 dmg) absorbed by Con(2) reflex guard
+    expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
+
+    const strike = ctxB.combat.hand[0];
+    ctxB = playCard(ctxB, strike.instanceId, ctxB.combat.enemies[0].instanceId, RELIC_EFFECTS);
+    expect(ctxB.combat.enemies[0].hp).toBe(0);
+
+    ctxB = endPlayerTurn(ctxB, RELIC_EFFECTS);
+    expect(ctxB.character.hp).toBe(15);
+    expect(ctxB.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctxB.combat.enemies[1].currentIntentIndex).toBe(1);
+  });
+
+  it('recomputes turn order after ON_COMBAT_START kills fast enemy while slower enemy survives (#1)', () => {
+    const bladePlayer = makeChar({
+      hp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [
+        {
+          id: 'rel-blade',
+          effectId: 'relic_effect_ambush_damage',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_ambush_damage.name,
+          description: RELIC_EFFECTS.relic_effect_ambush_damage.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_ambush_damage.hookType,
+        },
+      ],
+    });
+    const fragileFast = makeDummy({ id: 'ff', maxHp: 4, agility: 4, intents: [{ type: 'ATTACK', value: 8 }] });
+    const tankSlow = makeDummy({ id: 'ts', maxHp: 30, agility: 1, intents: [{ type: 'ATTACK', value: 5 }] });
+
+    const ctx1 = initCombat(bladePlayer, [fragileFast, tankSlow], createRng(10), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx1.combat.outcome).toBe('ONGOING');
+    expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctx1.combat.enemies[0].hp).toBe(0);
+    expect(ctx1.combat.enemies[1].hp).toBe(22);
+    expect(ctx1.character.hp).toBe(20);
+  });
+
+  it('prevents playCard from redrawing itself on empty drawPile (#51)', () => {
+    const player = makeChar({
+      deck: [
+        CARDS.daedalus_thread_pull,
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_potion,
+      ],
+    });
+    const enemy = makeDummy({ agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
+    let ctx = initCombat(player, [enemy], createRng(51), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+
+    const threadCard =
+      ctx.combat.hand.find((c) => c.definition.id === 'daedalus_thread_pull') ??
+      ctx.combat.drawPile.find((c) => c.definition.id === 'daedalus_thread_pull')!;
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        hand: [threadCard],
+        drawPile: [],
+        discardPile: [
+          {
+            instanceId: 'older-strike',
+            definition: CARDS.starter_strike,
+          },
+        ],
+      },
+    };
+
+    ctx = playCard(ctx, threadCard.instanceId, undefined, RELIC_EFFECTS);
+    expect(ctx.combat.hand.map((c) => c.instanceId)).toEqual(['older-strike']);
+    expect(ctx.combat.discardPile.map((c) => c.instanceId)).toEqual([threadCard.instanceId]);
+  });
+
+  it('grants Turn-0 Constitution reflex block without leaking leftover guard into Turn 1 (#5)', () => {
+    const striker = makeDummy({
+      id: 'ambush_striker',
+      maxHp: 30,
+      agility: 4,
+      intents: [{ type: 'ATTACK', value: 8 }],
+    });
+    const passive = makeDummy({
+      id: 'ambush_passive',
+      maxHp: 30,
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 4 }],
+    });
+    const char1 = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+    });
+
+    const ctxHit = initCombat(char1, [striker], createRng(6), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxHit.character.hp).toBe(14); // 8 - 2 reflex = 6 HP lost
+    expect(ctxHit.combat.playerBlock).toBe(0);
+
+    const ctxNoHit = initCombat(char1, [passive], createRng(7), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxNoHit.combat.playerBlock).toBe(0); // Unconsumed reflex does not leak into Turn 1
+
+    const peleChar = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [
+        {
+          id: 'test-start-block',
+          effectId: 'relic_effect_start_block',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_start_block.name,
+          description: RELIC_EFFECTS.relic_effect_start_block.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_start_block.hookType,
+        },
+      ],
+    });
+    const ctxPelePassive = initCombat(peleChar, [passive], createRng(8), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxPelePassive.combat.playerBlock).toBe(10); // Clamped to Pele Petrificada value (10 after #61)
+  });
+
+  it('preserves 1-stack WEAK across turn boundaries without start-of-turn decay (#15)', () => {
+    const player = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+    });
+    const enemy = makeDummy({ id: 'weak-target', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+
+    let ctx = initCombat(player, [enemy], createRng(15), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        enemies: ctx.combat.enemies.map((e) => ({
+          ...e,
+          statuses: { ...e.statuses, WEAK: 1 },
+        })),
+      },
+    };
+
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    expect(ctx.character.hp).toBe(27); // 4 - 1 WEAK = 3 damage (1-stack WEAK not nullified!)
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(1);
+  });
+
+  it('syncs ON_DAMAGE_TAKEN (Espinhos da Sombra) mutations across 2 attackers in runEnemyPhase (#14)', () => {
+    const player = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+      relics: [
+        {
+          id: 'test-retaliate',
+          effectId: 'relic_effect_retaliate_status',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_retaliate_status.name,
+          description: RELIC_EFFECTS.relic_effect_retaliate_status.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_retaliate_status.hookType,
+        },
+      ],
+    });
+    const attacker1 = makeDummy({ id: 'e1', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+    const attacker2 = makeDummy({ id: 'e2', agility: 1, intents: [{ type: 'ATTACK', value: 4 }] });
+
+    let ctx = initCombat(player, [attacker1, attacker2], createRng(14), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+
+    // attacker1 deals 4 (retaliate puts +1 WEAK, +2 BURN onto ALL); attacker2 burns 2 -> 48 HP and deals 3 (4 - 1 WEAK), triggering 2nd retaliate!
+    expect(ctx.character.hp).toBe(23);
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(2);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(4);
+    expect(ctx.combat.enemies[1].hp).toBe(48);
+    expect(ctx.combat.enemies[1].statuses.WEAK).toBe(2);
+    expect(ctx.combat.enemies[1].statuses.BURN).toBe(2);
+  });
+
+  it('prevents instant Burn/Poison cascade tick on ENEMY_FIRST pre-turn actions (#72)', () => {
+    const burner = makeDummy({
+      id: 'ambush_burner',
+      maxHp: 30,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 5, statusId: 'BURN' },
+        { type: 'ATTACK', value: 10 },
+      ],
+    });
+    const char1 = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+    });
+
+    // Turn-0 BURN ambush leaves BURN 5 visible on Turn 1 without instant -5 HP cascade
+    let ctxBurn = initCombat(char1, [burner], createRng(5), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxBurn.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    expect(ctxBurn.character.hp).toBe(20);
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(5);
+    expect(ctxBurn.combat.playerBlock).toBe(0);
+
+    // When Turn 1 ends -> BURN 5 ticks once cleanly at Turn 2 start
+    ctxBurn = endPlayerTurn(ctxBurn, RELIC_EFFECTS);
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(0);
+    expect(ctxBurn.character.hp).toBe(5); // 20 - 10 attack - 5 burn
+
+    // Turn >= 2 ENEMY_FIRST adds POISON/BURN without double-ticking the newly added stacks (#72)
+    const multiStatusFoe = makeDummy({
+      id: 'multi_status_foe',
+      maxHp: 40,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 2, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 3, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 4, statusId: 'BURN' },
+      ],
+    });
+    let ctxMulti = initCombat(char1, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxMulti.character.hp).toBe(20);
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(2);
+
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(18);
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(5);
+
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(13);
+    expect(ctxMulti.combat.playerStatuses.BURN).toBe(4);
+  });
+
+  it('previews post-block multi-hit / AoE card damage and total enemy threat accurately (#21)', () => {
+    const stats = { strength: 2, agility: 2, intellect: 2, constitution: 2 };
+    const statuses = { ...createEmptyStatuses(), STRENGTH: 1 };
+    const selectedBlockPreview = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 4 },
+      true,
+      stats,
+      statuses
+    );
+    expect(selectedBlockPreview).toEqual({
+      totalHpDamage: 2,
+      totalBlocked: 4,
+      totalRawDamage: 6,
+    });
+
+    const unselectedSingle = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 0 },
+      false,
+      stats,
+      statuses
+    );
+    expect(unselectedSingle.totalRawDamage).toBe(0);
+
+    const aoeStrike = previewCardDamageOnEnemy(
+      CARDS.daedalus_automaton_spark,
+      { hp: 15, block: 2 },
+      false,
+      stats,
+      statuses
+    );
+    expect(aoeStrike).toEqual({
+      totalHpDamage: 4,
+      totalBlocked: 2,
+      totalRawDamage: 6,
+    });
+
+    const multiHit = previewCardDamageOnEnemy(
+      CARDS.typhon_orthrus_bite,
+      { hp: 30, block: 10 },
+      true,
+      stats,
+      statuses
+    );
+    expect(multiHit).toEqual({
+      totalHpDamage: 8,
+      totalBlocked: 10,
+      totalRawDamage: 18,
+    });
+
+    const threat = computeTotalEnemyThreat(
+      [
+        {
+          hp: 20,
+          intents: [{ type: 'ATTACK', value: 4, hits: 2 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), STRENGTH: 1 },
+        },
+        {
+          hp: 0,
+          intents: [{ type: 'ATTACK', value: 12 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 15,
+          intents: [{ type: 'DEFEND', value: 6 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 18,
+          intents: [{ type: 'ATTACK', value: 7 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), WEAK: 2 },
+        },
+      ],
+      9
+    );
+    expect(threat).toEqual({ totalThreat: 15, netHpLoss: 6 });
   });
 });

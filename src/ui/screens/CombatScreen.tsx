@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { playCombatSfx } from '../audio/soundEngine';
+import {
+  computeTotalEnemyThreat,
+  previewCardDamageOnEnemy,
+} from '../../core/combat/resolveCardValue';
+import type { CombatCardInstance } from '../../core/types';
+import { playCombatSfx, playUiSfx, type CombatSfxKind } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
 import { EnemyStageView, type FloatingPopup } from '../components/EnemyStageView';
@@ -17,13 +22,18 @@ import styles from './CombatScreen.module.css';
  * - Energy Orb + physical Draw Stack bottom-left; Fan Hand bottom-center; Hex End Turn + Discard Stack bottom-right.
  */
 export function CombatScreen() {
-  const { state, catalogs, dispatch, openOverlay } = useGame();
+  const { state, catalogs, dispatch, openOverlay, activeOverlay } = useGame();
   const combat = state.activeCombat;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
 
   const firstLiving = combat?.enemies.find((e) => e.hp > 0)?.instanceId;
   const [selectedEnemyId, setSelectedEnemyId] = useState<string | undefined>(
     firstLiving
+  );
+  const [previewCardId, setPreviewCardId] = useState<string | null>(null);
+  const handFanRef = useRef<HTMLDivElement>(null);
+  const [handZoneWidth, setHandZoneWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 360) : 920
   );
   const [targetArc, setTargetArc] = useState<{
     x1: number;
@@ -46,7 +56,10 @@ export function CombatScreen() {
   const playerLungeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const visualResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearPopupsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const secondarySfxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const secondarySfxTimerRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const attackSfxHandledOnClickRef = useRef(false);
+  const lastSubmittedEndTurnRef = useRef<number | null>(null);
+  const pendingPlayedCardIdsRef = useRef<Set<string>>(new Set());
   const prevSnapshotRef = useRef<{
     hp: number;
     block: number;
@@ -54,6 +67,7 @@ export function CombatScreen() {
     enemies: Record<string, { hp: number; statusesSum: number }>;
     turn: number;
     outcome: string;
+    handIds: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -62,16 +76,48 @@ export function CombatScreen() {
       if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
       if (visualResetTimerRef.current) clearTimeout(visualResetTimerRef.current);
       if (clearPopupsTimerRef.current) clearTimeout(clearPopupsTimerRef.current);
-      if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
+      secondarySfxTimerRef.current.forEach((id) => clearTimeout(id));
+      secondarySfxTimerRef.current = [];
     };
   }, []);
+
+  useEffect(() => {
+    const el = handFanRef.current;
+    if (!el || typeof window === 'undefined') {
+      return;
+    }
+    const updateWidth = () => {
+      if (el.clientWidth > 0) {
+        setHandZoneWidth(el.clientWidth);
+      }
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [combat?.outcome]);
 
   useEffect(() => {
     if (!combat) {
       prevSnapshotRef.current = null;
       ambushShownKeyRef.current = null;
+      attackSfxHandledOnClickRef.current = false;
+      lastSubmittedEndTurnRef.current = null;
+      pendingPlayedCardIdsRef.current.clear();
       setLungingEnemyIds({});
+      setPreviewCardId(null);
       return;
+    }
+    pendingPlayedCardIdsRef.current.clear();
+    if (
+      lastSubmittedEndTurnRef.current !== null &&
+      lastSubmittedEndTurnRef.current !== combat.turn
+    ) {
+      lastSubmittedEndTurnRef.current = null;
     }
     const stillAlive = combat.enemies.some(
       (e) => e.instanceId === selectedEnemyId && e.hp > 0
@@ -127,10 +173,13 @@ export function CombatScreen() {
         }
       });
       setLungingEnemyIds(attackersSet);
-      playCombatSfx('HIT_PLAYER');
-      if (combat.outcome === 'DEFEAT') {
-        if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
-        secondarySfxTimerRef.current = setTimeout(() => playCombatSfx('DEFEAT'), 180);
+      secondarySfxTimerRef.current.forEach((id) => clearTimeout(id));
+      secondarySfxTimerRef.current = [];
+      if (combat.outcome !== 'DEFEAT') {
+        playCombatSfx('HIT_PLAYER');
+        if (combat.hand.length > 0) {
+          secondarySfxTimerRef.current.push(setTimeout(() => playCombatSfx('DRAW_CARD'), 220));
+        }
       }
       if (ambushLungeTimerRef.current) clearTimeout(ambushLungeTimerRef.current);
       ambushLungeTimerRef.current = setTimeout(() => {
@@ -150,6 +199,7 @@ export function CombatScreen() {
         enemies: nextEnemiesMap,
         turn: combat.turn,
         outcome: combat.outcome,
+        handIds: combat.hand.map((c) => c.instanceId),
       };
       return;
     }
@@ -160,7 +210,7 @@ export function CombatScreen() {
       const blockDiff = combat.playerBlock - prev.block;
       const playerStatusGain = playerStatusesSum - prev.playerStatusesSum;
       const nextPlayerPopups: FloatingPopup[] = [];
-      const sfxQueue: Array<Parameters<typeof playCombatSfx>[0]> = [];
+      const sfxQueue: CombatSfxKind[] = [];
 
       if (hpDiff < 0) {
         setPlayerHurt(true);
@@ -205,6 +255,7 @@ export function CombatScreen() {
       const newlyHurt: Record<string, boolean> = {};
       const newPopups: Record<string, FloatingPopup[]> = {};
       let anyEnemyDamaged = false;
+      let anyEnemyDied = false;
       let anyStatusApplied = false;
 
       for (const e of combat.enemies) {
@@ -222,6 +273,9 @@ export function CombatScreen() {
           });
           anyEnemyDamaged = true;
         }
+        if (prevE.hp > 0 && e.hp <= 0) {
+          anyEnemyDied = true;
+        }
         if (statusGain > 0) {
           list.push({
             id: ++popupCounterRef.current,
@@ -235,15 +289,29 @@ export function CombatScreen() {
         }
       }
 
+      const consumedClickAttack = attackSfxHandledOnClickRef.current;
+      attackSfxHandledOnClickRef.current = false;
       if (anyEnemyDamaged) {
         setHurtEnemyIds(newlyHurt);
-        sfxQueue.push('ATTACK');
+        if (!consumedClickAttack) {
+          sfxQueue.push('ATTACK');
+        }
+      }
+      if (anyEnemyDied) {
+        sfxQueue.push('ENEMY_DEATH');
       }
       if (anyStatusApplied) {
         sfxQueue.push('STATUS');
       }
       if (Object.keys(newPopups).length > 0) {
         setEnemyPopups((curr) => ({ ...curr, ...newPopups }));
+      }
+
+      const drewNewCards =
+        combat.outcome === 'ONGOING' &&
+        combat.hand.some((c) => !prev.handIds.includes(c.instanceId));
+      if (drewNewCards) {
+        sfxQueue.push('DRAW_CARD');
       }
 
       if (combat.turn > prev.turn && sfxQueue.length === 0) {
@@ -256,12 +324,15 @@ export function CombatScreen() {
       }
 
       if (sfxQueue.length > 0) {
-        playCombatSfx(sfxQueue[0]);
-        if (sfxQueue.length > 1) {
-          if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
-          const secondTone = sfxQueue[1];
-          secondarySfxTimerRef.current = setTimeout(() => playCombatSfx(secondTone), 75);
-        }
+        secondarySfxTimerRef.current.forEach((id) => clearTimeout(id));
+        secondarySfxTimerRef.current = [];
+        const uniqueQueue = sfxQueue.filter((kind, index) => sfxQueue.indexOf(kind) === index);
+        playCombatSfx(uniqueQueue[0]);
+        uniqueQueue.slice(1, 3).forEach((queuedKind, idx) => {
+          secondarySfxTimerRef.current.push(
+            setTimeout(() => playCombatSfx(queuedKind), (idx + 1) * 125)
+          );
+        });
       }
 
       if (visualResetTimerRef.current) clearTimeout(visualResetTimerRef.current);
@@ -276,6 +347,13 @@ export function CombatScreen() {
         setPlayerPopups([]);
         setEnemyPopups({});
       }, 880);
+    } else if (
+      combat.outcome === 'ONGOING' &&
+      combat.hand.length > 0 &&
+      ambushShownKeyRef.current !== ambushKey
+    ) {
+      ambushShownKeyRef.current = ambushKey;
+      playCombatSfx('DRAW_CARD');
     }
 
     prevSnapshotRef.current = {
@@ -285,8 +363,102 @@ export function CombatScreen() {
       enemies: nextEnemiesMap,
       turn: combat.turn,
       outcome: combat.outcome,
+      handIds: combat.hand.map((c) => c.instanceId),
     };
   }, [combat, state.character.hp, state.currentNodeId]);
+
+  const handleEndTurn = () => {
+    if (
+      !combat ||
+      combat.outcome !== 'ONGOING' ||
+      lastSubmittedEndTurnRef.current === combat.turn
+    ) {
+      return;
+    }
+    lastSubmittedEndTurnRef.current = combat.turn;
+    setPreviewCardId(null);
+    setTargetArc(null);
+    dispatch({ type: 'END_PLAYER_TURN', expectedTurn: combat.turn });
+  };
+
+  const handlePlayCard = (cardInstance: CombatCardInstance) => {
+    if (
+      !combat ||
+      combat.outcome !== 'ONGOING' ||
+      lastSubmittedEndTurnRef.current === combat.turn ||
+      pendingPlayedCardIdsRef.current.has(cardInstance.instanceId)
+    ) {
+      return;
+    }
+    pendingPlayedCardIdsRef.current.add(cardInstance.instanceId);
+    setPreviewCardId(null);
+    setTargetArc(null);
+    if (cardInstance.definition.type === 'ATTACK') {
+      setPlayerLunge(true);
+      if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
+      playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
+    }
+    if (cardInstance.definition.effects.some((ef) => ef.type === 'DAMAGE')) {
+      attackSfxHandledOnClickRef.current = true;
+      playCombatSfx('ATTACK');
+    }
+    dispatch({
+      type: 'PLAY_CARD',
+      cardInstanceId: cardInstance.instanceId,
+      targetEnemyInstanceId: selectedEnemyId,
+    });
+  };
+
+  useEffect(() => {
+    if (!combat || combat.outcome !== 'ONGOING' || activeOverlay !== 'NONE' || showLog) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const targetEl = event.target as HTMLElement | null;
+      if (
+        targetEl &&
+        targetEl.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+
+      if (event.key >= '0' && event.key <= '9') {
+        const index = event.key === '0' ? 9 : Number(event.key) - 1;
+        const card = combat.hand[index];
+        if (card && card.definition.cost <= combat.energy) {
+          event.preventDefault();
+          handlePlayCard(card);
+        }
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const livingIds = combat.enemies.filter((e) => e.hp > 0).map((e) => e.instanceId);
+        if (livingIds.length <= 1) {
+          return;
+        }
+        event.preventDefault();
+        const currentIdx = selectedEnemyId ? livingIds.indexOf(selectedEnemyId) : 0;
+        const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const nextIdx = (baseIdx + step + livingIds.length) % livingIds.length;
+        setSelectedEnemyId(livingIds[nextIdx]);
+        return;
+      }
+
+      if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault();
+        handleEndTurn();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (!combat) {
     return null;
@@ -301,12 +473,46 @@ export function CombatScreen() {
   const anyPlayableCard =
     !isDefeated && combat.hand.some((card) => card.definition.cost <= combat.energy);
   const midIndex = (combat.hand.length - 1) / 2;
-  const fanOverlap =
-    combat.hand.length >= 6
-      ? -Math.min(54, 18 + (combat.hand.length - 5) * 8)
-      : combat.hand.length > 4
+  const handCount = combat.hand.length;
+  const baseFanGap =
+    handCount >= 6
+      ? -Math.min(54, 18 + (handCount - 5) * 8)
+      : handCount > 4
       ? -12
       : 4;
+  const fitOverlap =
+    handCount > 1
+      ? Math.floor((handZoneWidth - 42 - handCount * 164) / (handCount - 1))
+      : baseFanGap;
+  const fanOverlap =
+    handCount > 1 ? Math.max(-112, Math.min(baseFanGap, fitOverlap)) : baseFanGap;
+
+  const previewCard = combat.hand.find(
+    (c) => c.instanceId === previewCardId && c.definition.cost <= combat.energy
+  )?.definition;
+  const { totalThreat, netHpLoss } = computeTotalEnemyThreat(
+    combat.enemies,
+    combat.playerBlock
+  );
+
+  const showTargetArcForElement = (cardEl: HTMLElement) => {
+    if (!selectedEnemyId) {
+      return;
+    }
+    const cardRect = cardEl.getBoundingClientRect();
+    const enemyEl = document.querySelector(`[data-testid="enemy-${selectedEnemyId}"]`);
+    const enemyRect = enemyEl?.getBoundingClientRect();
+    setTargetArc({
+      x1: cardRect.left + cardRect.width / 2,
+      y1: cardRect.top + 8,
+      x2: enemyRect
+        ? enemyRect.left + enemyRect.width * 0.35
+        : window.innerWidth * 0.78,
+      y2: enemyRect
+        ? enemyRect.top + enemyRect.height * 0.45
+        : window.innerHeight * 0.42,
+    });
+  };
 
   return (
     <main
@@ -325,6 +531,7 @@ export function CombatScreen() {
           </span>
           <span
             className="badge"
+            title="Quem tiver maior Agilidade age primeiro neste turno. Em caso de empate, A Sombra age primeiro."
             style={{
               color:
                 combat.activeTurnOrder === 'PLAYER_FIRST'
@@ -348,22 +555,50 @@ export function CombatScreen() {
           type="button"
           className="btn-secondary"
           style={{ padding: '3px 10px', fontSize: '0.76rem' }}
-          onClick={() => setShowLog((prev) => !prev)}
+          onClick={() => {
+            playUiSfx('CLICK');
+            setShowLog((prev) => !prev);
+          }}
           data-testid="toggle-combat-log-btn"
         >
           Registro ({combat.log.length})
         </button>
       </div>
 
-      {combat.turn === 1 && combat.openingAmbush && combat.openingAmbush.totalHpLost > 0 && (
-        <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
-          {isDefeated ? 'Emboscada fatal: ' : 'Emboscada inicial: '}
-          {combat.openingAmbush.attackers.join(', ')} (AGI{' '}
-          {combat.openingAmbush.highestEnemyAgility} &gt; Sombra AGI{' '}
-          {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (-
-          {combat.openingAmbush.totalHpLost} HP).
-        </div>
-      )}
+      {combat.turn === 1 &&
+        combat.openingAmbush &&
+        combat.openingAmbush.attackers.length > 0 && (
+          <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
+            {isDefeated ? 'Emboscada fatal: ' : 'Emboscada inicial: '}
+            {combat.openingAmbush.attackers.join(', ')} (Agilidade inimiga{' '}
+            {combat.openingAmbush.highestEnemyAgility} &gt; Sombra{' '}
+            {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (
+            {combat.openingAmbush.totalHpLost > 0
+              ? `-${combat.openingAmbush.totalHpLost} HP`
+              : 'sem perda direta de HP'}
+            ).
+          </div>
+        )}
+
+      {combat.turn === 1 &&
+        (() => {
+          const escortLog = combat.log.find((entry) =>
+            entry.includes('guardam a passagem')
+          );
+          if (!escortLog) return null;
+          return (
+            <div
+              className={styles.ambushBanner}
+              data-testid="boss-escort-banner"
+              style={{
+                borderColor: 'rgba(158, 125, 74, 0.55)',
+                color: '#d4ab73',
+              }}
+            >
+              O domínio sente sua passagem apressada: {escortLog}
+            </div>
+          );
+        })()}
 
       {showLog && (
         <div className={styles.logPopover}>
@@ -511,21 +746,67 @@ export function CombatScreen() {
             width={196}
             testId="player-stage-hp"
           />
+
+          {totalThreat > 0 && !isDefeated && (
+            <div
+              data-testid="incoming-threat-preview"
+              style={{
+                padding: '2px 8px',
+                borderRadius: 3,
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                background: 'rgba(10, 12, 15, 0.88)',
+                border:
+                  netHpLoss >= state.character.hp
+                    ? '1px solid #cf746d'
+                    : netHpLoss > 0
+                    ? '1px solid rgba(163, 73, 66, 0.5)'
+                    : '1px solid rgba(118, 145, 148, 0.45)',
+                color:
+                  netHpLoss >= state.character.hp
+                    ? '#f2958b'
+                    : netHpLoss > 0
+                    ? '#d99891'
+                    : '#9ab4b8',
+              }}
+              title={`Soma dos ataques inimigos neste turno (${totalThreat}) após sua Defesa (${combat.playerBlock}).`}
+            >
+              Ameaça: {totalThreat}
+              {combat.playerBlock > 0
+                ? netHpLoss > 0
+                  ? ` (→ -${netHpLoss} HP)`
+                  : ' (Defendido)'
+                : ''}
+              {netHpLoss >= state.character.hp ? ' • Letal' : ''}
+            </div>
+          )}
         </div>
 
         <div className={styles.enemiesRow}>
-          {combat.enemies.map((enemy) => (
-            <EnemyStageView
-              key={enemy.instanceId}
-              enemy={enemy}
-              selected={enemy.instanceId === selectedEnemyId}
-              showTargetHint={livingEnemiesCount > 1}
-              hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
-              lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
-              popups={enemyPopups[enemy.instanceId]}
-              onSelect={() => setSelectedEnemyId(enemy.instanceId)}
-            />
-          ))}
+          {combat.enemies.map((enemy) => {
+            const dmgPreview = previewCard
+              ? previewCardDamageOnEnemy(
+                  previewCard,
+                  enemy,
+                  enemy.instanceId === selectedEnemyId,
+                  state.character.stats,
+                  combat.playerStatuses
+                )
+              : null;
+            return (
+              <EnemyStageView
+                key={enemy.instanceId}
+                enemy={enemy}
+                selected={enemy.instanceId === selectedEnemyId}
+                showTargetHint={livingEnemiesCount > 1}
+                hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
+                lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
+                popups={enemyPopups[enemy.instanceId]}
+                damagePreview={dmgPreview}
+                onSelect={() => setSelectedEnemyId(enemy.instanceId)}
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -577,7 +858,11 @@ export function CombatScreen() {
             </div>
           ) : (
             <>
-              <div className={styles.handFan}>
+              <div
+                ref={handFanRef}
+                className={styles.handFan}
+                style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
+              >
                 {combat.hand.map((cardInstance, idx) => {
                   const canPlay = cardInstance.definition.cost <= combat.energy;
                   const targetsEnemy = cardInstance.definition.effects.some(
@@ -595,51 +880,49 @@ export function CombatScreen() {
                       statuses={combat.playerStatuses}
                       disabled={!canPlay}
                       playable={canPlay}
-                      style={{
-                        marginLeft: idx === 0 ? 0 : `${fanOverlap}px`,
-                        transform: `translateY(${arcDrop}px) rotate(${angle}deg)`,
-                        zIndex: idx + 1,
-                      }}
+                      style={
+                        {
+                          '--arc-y': `${arcDrop}px`,
+                          '--arc-deg': `${angle}deg`,
+                          zIndex: idx + 1,
+                        } as React.CSSProperties
+                      }
                       onMouseEnter={(e) => {
-                        if (canPlay && targetsEnemy && selectedEnemyId) {
-                          const cardRect = e.currentTarget.getBoundingClientRect();
-                          const enemyEl = document.querySelector(
-                            `[data-testid="enemy-${selectedEnemyId}"]`
-                          );
-                          const enemyRect = enemyEl?.getBoundingClientRect();
-                          setTargetArc({
-                            x1: cardRect.left + cardRect.width / 2,
-                            y1: cardRect.top + 8,
-                            x2: enemyRect
-                              ? enemyRect.left + enemyRect.width * 0.35
-                              : window.innerWidth * 0.78,
-                            y2: enemyRect
-                              ? enemyRect.top + enemyRect.height * 0.45
-                              : window.innerHeight * 0.42,
-                          });
+                        if (canPlay) {
+                          setPreviewCardId(cardInstance.instanceId);
+                        }
+                        if (canPlay && targetsEnemy) {
+                          showTargetArcForElement(e.currentTarget);
                         }
                       }}
-                      onMouseLeave={() => setTargetArc(null)}
-                      onClick={() => {
+                      onMouseLeave={() => {
+                        setPreviewCardId((curr) =>
+                          curr === cardInstance.instanceId ? null : curr
+                        );
                         setTargetArc(null);
-                        if (cardInstance.definition.type === 'ATTACK') {
-                          setPlayerLunge(true);
-                          if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
-                          playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
-                        }
-                        dispatch({
-                          type: 'PLAY_CARD',
-                          cardInstanceId: cardInstance.instanceId,
-                          targetEnemyInstanceId: selectedEnemyId,
-                        });
                       }}
+                      onFocus={(e) => {
+                        if (canPlay) {
+                          setPreviewCardId(cardInstance.instanceId);
+                        }
+                        if (canPlay && targetsEnemy) {
+                          showTargetArcForElement(e.currentTarget);
+                        }
+                      }}
+                      onBlur={() => {
+                        setPreviewCardId((curr) =>
+                          curr === cardInstance.instanceId ? null : curr
+                        );
+                        setTargetArc(null);
+                      }}
+                      onClick={() => handlePlayCard(cardInstance)}
                     />
                   );
                 })}
               </div>
               <span
                 style={{
-                  fontSize: '0.7rem',
+                  fontSize: '0.72rem',
                   color: 'var(--muted-moss)',
                   letterSpacing: '0.04em',
                 }}
@@ -651,6 +934,9 @@ export function CombatScreen() {
                 {(combat.activePowers?.length ?? 0) > 0
                   ? ` • Poderes: ${combat.activePowers!.length}`
                   : ''}
+                {' • [1–0] Carta'}
+                {livingEnemiesCount > 1 ? ' · [←/→] Alvo' : ''}
+                {' · [E] Fim'}
               </span>
             </>
           )}
@@ -661,14 +947,17 @@ export function CombatScreen() {
             label="Encerrar Turno"
             highlighted={!anyPlayableCard && !isDefeated}
             disabled={isDefeated}
-            onClick={() => dispatch({ type: 'END_PLAYER_TURN' })}
+            onClick={handleEndTurn}
             testId="end-turn-btn"
           />
 
           <PileStackBtn
             kind="DISCARD"
             count={combat.discardPile.length}
-            onClick={() => openOverlay('DISCARD')}
+            onClick={() => {
+              playUiSfx('CLICK');
+              openOverlay('DISCARD');
+            }}
             testId="discard-pile-btn"
             title={`Pilha de Descarte (${combat.discardPile.length} cartas)`}
           />

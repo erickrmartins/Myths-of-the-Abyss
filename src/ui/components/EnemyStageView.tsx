@@ -1,5 +1,10 @@
-import { resolveEnemyAttackDamage } from '../../core/combat/resolveCardValue';
+import { useState } from 'react';
+import {
+  resolveEnemyAttackDamage,
+  type CardDamagePreview,
+} from '../../core/combat/resolveCardValue';
 import type { CombatEnemyState } from '../../core/types';
+import styles from './EnemyStageView.module.css';
 import { EntityHealthBar } from './EntityHealthBar';
 import {
   BuffIntentIcon,
@@ -17,6 +22,13 @@ const STATUS_PT: Record<string, string> = {
   WEAK: 'Fraqueza',
 };
 
+const STATUS_SHORT_PT: Record<string, string> = {
+  POISON: 'Ven.',
+  BURN: 'Queim.',
+  STRENGTH: 'For.',
+  WEAK: 'Fraq.',
+};
+
 export interface FloatingPopup {
   id: number;
   text: string;
@@ -30,6 +42,7 @@ interface EnemyStageViewProps {
   hurt?: boolean;
   lunging?: boolean;
   popups?: FloatingPopup[];
+  damagePreview?: CardDamagePreview | null;
   onSelect: () => void;
 }
 
@@ -46,13 +59,16 @@ export function EnemyStageView({
   hurt = false,
   lunging = false,
   popups,
+  damagePreview,
   onSelect,
 }: EnemyStageViewProps) {
+  const [inspectIntent, setInspectIntent] = useState(false);
   const dead = enemy.hp <= 0;
   const intent = enemy.intents[enemy.currentIntentIndex % enemy.intents.length];
 
   let intentColor = '#cfd4d6';
   let intentText = '?';
+  let intentSubLabel: string | null = null;
   let intentTooltip = 'Intenção desconhecida';
   let intentIcon = <DivineStarIcon size={24} />;
 
@@ -61,24 +77,29 @@ export function EnemyStageView({
       const dmg = resolveEnemyAttackDamage(intent, enemy.statuses);
       intentColor = '#cf746d';
       intentText = `${dmg}${intent.hits && intent.hits > 1 ? `×${intent.hits}` : ''}`;
-      intentTooltip = `Pretende atacar por ${intentText} de dano`;
+      intentTooltip = `Pretende atacar por ${intentText} de dano.`;
       intentIcon = <SwordIcon size={26} />;
     } else if (intent.type === 'DEFEND') {
       intentColor = '#8daab0';
       intentText = `+${intent.value}`;
-      intentTooltip = `Pretende ganhar +${intent.value} de Defesa`;
+      intentSubLabel = 'Def.';
+      intentTooltip = `Pretende ganhar +${intent.value} de Defesa.`;
       intentIcon = <ShieldIcon size={25} />;
     } else if (intent.type === 'BUFF') {
-      const labelPt = STATUS_PT[intent.statusId ?? 'STRENGTH'] ?? 'Força';
+      const statusKey = intent.statusId ?? 'STRENGTH';
+      const labelPt = STATUS_PT[statusKey] ?? 'Força';
       intentColor = '#93afb2';
       intentText = intent.blockValue ? `+${intent.value}/+${intent.blockValue}` : `+${intent.value}`;
-      intentTooltip = intent.description ?? `Pretende fortalecer (${labelPt} +${intent.value})`;
+      intentSubLabel = STATUS_SHORT_PT[statusKey] ?? 'Buf.';
+      intentTooltip = intent.description ?? `Pretende fortalecer (${labelPt} +${intent.value}).`;
       intentIcon = <BuffIntentIcon size={26} />;
     } else if (intent.type === 'DEBUFF') {
-      const labelPt = STATUS_PT[intent.statusId ?? 'WEAK'] ?? 'Fraqueza';
+      const statusKey = intent.statusId ?? 'WEAK';
+      const labelPt = STATUS_PT[statusKey] ?? 'Fraqueza';
       intentColor = '#b08397';
       intentText = `${intent.value}`;
-      intentTooltip = intent.description ?? `Pretende aplicar ${intent.value} de ${labelPt}`;
+      intentSubLabel = STATUS_SHORT_PT[statusKey] ?? 'Deb.';
+      intentTooltip = intent.description ?? `Pretende aplicar ${intent.value} de ${labelPt}.`;
       intentIcon = <DebuffIntentIcon size={26} />;
     }
   }
@@ -86,49 +107,131 @@ export function EnemyStageView({
   const spriteSize = enemy.category === 'BOSS' ? 208 : 176;
 
   return (
-    <button
-      type="button"
-      disabled={dead}
-      onClick={onSelect}
-      data-testid={`enemy-${enemy.instanceId}`}
+    <div
       style={{
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 3,
         padding: '4px 8px',
-        background: 'transparent',
-        border: 'none',
-        boxShadow: 'none',
         opacity: dead ? 0.28 : 1,
         position: 'relative',
       }}
     >
-      {/* Floating capsule-free Intent above head */}
+      {/* Interactive touch/keyboard-accessible Intent chip overhead (#26) */}
       {!dead && (
-        <div
-          title={intentTooltip}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            marginBottom: -4,
-            filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95))',
-          }}
-        >
-          {intentIcon}
-          <span
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+          <button
+            type="button"
+            title={intentTooltip}
+            aria-label={intentTooltip}
+            aria-expanded={inspectIntent}
+            onClick={(e) => {
+              e.stopPropagation();
+              setInspectIntent((prev) => !prev);
+            }}
+            onBlur={() => setInspectIntent(false)}
+            data-testid={`enemy-intent-${enemy.instanceId}`}
             style={{
-              fontSize: '1.28rem',
-              fontWeight: 700,
-              color: intentColor,
-              textShadow: '0 2px 4px #000, 0 0 8px rgba(0,0,0,0.9)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              marginBottom: -2,
+              padding: '2px 6px',
+              background: inspectIntent ? 'rgba(14, 17, 20, 0.88)' : 'transparent',
+              border: inspectIntent ? '1px solid rgba(207, 212, 214, 0.36)' : '1px solid transparent',
+              boxShadow: 'none',
+              filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95))',
             }}
           >
-            {intentText}
-          </span>
+            {intentIcon}
+            <span
+              style={{
+                fontSize: '1.24rem',
+                fontWeight: 700,
+                color: intentColor,
+                textShadow: '0 2px 4px #000, 0 0 8px rgba(0,0,0,0.9)',
+              }}
+            >
+              {intentText}
+            </span>
+            {intentSubLabel && (
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  color: intentColor,
+                  opacity: 0.92,
+                  textShadow: '0 1px 3px #000',
+                }}
+              >
+                {intentSubLabel}
+              </span>
+            )}
+          </button>
+
+          {inspectIntent && (
+            <div
+              role="status"
+              style={{
+                maxWidth: 210,
+                padding: '4px 8px',
+                borderRadius: 4,
+                background: 'rgba(8, 10, 12, 0.94)',
+                border: '1px solid rgba(207, 212, 214, 0.28)',
+                color: '#e4e7e8',
+                fontSize: '0.7rem',
+                lineHeight: 1.3,
+                textAlign: 'center',
+                boxShadow: '0 6px 14px rgba(0, 0, 0, 0.9)',
+              }}
+            >
+              {intentTooltip}
+            </div>
+          )}
+
+          {damagePreview && damagePreview.totalRawDamage > 0 && (
+            <span
+              data-testid={`enemy-damage-preview-${enemy.instanceId}`}
+              style={{
+                padding: '1px 7px',
+                borderRadius: 3,
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                background: 'rgba(10, 12, 15, 0.9)',
+                border:
+                  damagePreview.totalHpDamage >= enemy.hp
+                    ? '1px solid #cf746d'
+                    : '1px solid rgba(207, 212, 214, 0.32)',
+                color: damagePreview.totalHpDamage >= enemy.hp ? '#f2958b' : '#e4e7e8',
+                textShadow: '0 1px 2px #000',
+              }}
+            >
+              → -{damagePreview.totalHpDamage} HP
+              {damagePreview.totalBlocked > 0 ? ` (${damagePreview.totalBlocked} bloq.)` : ''}
+              {damagePreview.totalHpDamage >= enemy.hp ? ' • Letal' : ''}
+            </span>
+          )}
         </div>
       )}
+
+      {/* Target selection button wrapping sprite and name (no nested buttons) */}
+      <button
+        type="button"
+        disabled={dead}
+        onClick={onSelect}
+        data-testid={`enemy-${enemy.instanceId}`}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 3,
+          padding: 0,
+          background: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
+        }}
+      >
 
       {/* Sprite with 4 corner targeting brackets (Slay the Spire style) */}
       <div
@@ -151,20 +254,7 @@ export function EnemyStageView({
         }}
       >
         {popups && popups.length > 0 && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 4,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 2,
-              pointerEvents: 'none',
-              zIndex: 30,
-            }}
-          >
+          <div className={styles.popupStack}>
             {popups.map((popup) => (
               <span
                 key={popup.id}
@@ -272,6 +362,7 @@ export function EnemyStageView({
           (AGI {enemy.agility})
         </span>
       </div>
+      </button>
 
       <EntityHealthBar
         hp={enemy.hp}
@@ -280,6 +371,6 @@ export function EnemyStageView({
         statuses={dead ? { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 } : enemy.statuses}
         width={enemy.category === 'BOSS' ? 224 : 196}
       />
-    </button>
+    </div>
   );
 }

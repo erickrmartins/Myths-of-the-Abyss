@@ -1,4 +1,15 @@
+import { useEffect, useRef } from 'react';
+import {
+  playCombatSfx,
+  resolveBgmTrack,
+  resolvePhaseTransitionCues,
+  stopOneShotSample,
+  syncBgmTrack,
+  unlockAudioPlayback,
+  type PhaseAudioSnapshot,
+} from './ui/audio/soundEngine';
 import { DeckModal } from './ui/components/DeckModal';
+import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { GlobalModals } from './ui/components/GlobalModals';
 import { HudBar } from './ui/components/HudBar';
 import { LimboAtmosphere } from './ui/components/LimboAtmosphere';
@@ -43,17 +54,99 @@ function ActiveScreenRouter() {
   }
 }
 
+function AudioDirector() {
+  const { state, catalogs, pausedToStart } = useGame();
+  const combatOutcome = state.activeCombat?.outcome;
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const isBossCombat =
+    state.phase === 'COMBAT' &&
+    (state.currentMapNodes.find((n) => n.id === state.currentNodeId)?.type === 'BOSS' ||
+      Boolean(state.activeCombat?.enemies.some((e) => e.category === 'BOSS')));
+  const prevAudioSnapshotRef = useRef<PhaseAudioSnapshot | null>(null);
+  const transitionTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  useEffect(() => {
+    syncBgmTrack(
+      resolveBgmTrack({
+        phase: state.phase,
+        pausedToStart,
+        mythId: currentMyth?.id,
+        mythCategory: currentMyth?.category,
+        isBossCombat,
+        combatOutcome,
+      })
+    );
+  }, [
+    state.phase,
+    pausedToStart,
+    currentMyth?.id,
+    currentMyth?.category,
+    isBossCombat,
+    combatOutcome,
+  ]);
+
+  useEffect(() => {
+    const nextSnapshot: PhaseAudioSnapshot = {
+      phase: state.phase,
+      combatOutcome,
+    };
+    const cues = resolvePhaseTransitionCues(prevAudioSnapshotRef.current, nextSnapshot);
+    prevAudioSnapshotRef.current = nextSnapshot;
+
+    const isDefeatedState =
+      state.phase === 'DEFEAT' || (state.phase === 'COMBAT' && combatOutcome === 'DEFEAT');
+    if (pausedToStart || (!isDefeatedState && state.phase !== 'VICTORY')) {
+      transitionTimersRef.current.forEach((id) => clearTimeout(id));
+      transitionTimersRef.current = [];
+      stopOneShotSample('sfxDeath');
+    }
+
+    if (cues.length > 0 && !pausedToStart) {
+      transitionTimersRef.current.forEach((id) => clearTimeout(id));
+      transitionTimersRef.current = [];
+      playCombatSfx(cues[0]);
+      cues.slice(1).forEach((cue, idx) => {
+        transitionTimersRef.current.push(
+          setTimeout(() => playCombatSfx(cue), (idx + 1) * 165)
+        );
+      });
+    }
+  }, [state.phase, combatOutcome, pausedToStart]);
+
+  useEffect(() => {
+    return () => {
+      transitionTimersRef.current.forEach((id) => clearTimeout(id));
+      transitionTimersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const onUnlock = () => unlockAudioPlayback();
+    window.addEventListener('pointerdown', onUnlock, { passive: true });
+    window.addEventListener('keydown', onUnlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onUnlock);
+      window.removeEventListener('keydown', onUnlock);
+    };
+  }, []);
+
+  return null;
+}
+
 export function App() {
   return (
-    <GameProvider>
-      <div className="app-shell">
-        <HudBar />
-        <ActiveScreenRouter />
-        <DeckModal />
-        <GlobalModals />
-        <LimboAtmosphere />
-      </div>
-    </GameProvider>
+    <ErrorBoundary>
+      <GameProvider>
+        <AudioDirector />
+        <div className="app-shell">
+          <HudBar />
+          <ActiveScreenRouter />
+          <DeckModal />
+          <GlobalModals />
+          <LimboAtmosphere />
+        </div>
+      </GameProvider>
+    </ErrorBoundary>
   );
 }
 

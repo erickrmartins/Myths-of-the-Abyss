@@ -118,3 +118,30 @@ export function DivineStarIcon({ size = 17 }: IconProps) {
 export function StatusIcon({ statusId, size = 16 }: { statusId: StatusId; size?: number }) {
   return <PaintedIcon src={STATUS_ICON_SRC[statusId]} size={size} />;
 }
+
+export function AncestralKeyIcon({ size = 24, color = '#9e7d4a' }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        flexShrink: 0,
+        filter: 'drop-shadow(0 0 8px rgba(158, 125, 74, 0.4))',
+      }}
+    >
+      <circle cx="7.5" cy="12" r="3.6" />
+      <circle cx="7.5" cy="12" r="1.2" fill={color} stroke="none" />
+      <path d="M11.1 12H20.5" />
+      <path d="M16.5 12V15.4" />
+      <path d="M19.5 12V14.4" />
+    </svg>
+  );
+}

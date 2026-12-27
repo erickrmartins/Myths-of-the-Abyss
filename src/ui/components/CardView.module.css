@@ -13,15 +13,52 @@
 }
 
 .cardAttack {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+  filter:
+    drop-shadow(0 0 4px rgba(163, 73, 66, 0.22))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
 .cardSkill {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+  filter:
+    drop-shadow(0 0 4px rgba(118, 145, 148, 0.24))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
 .cardPower {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+  filter:
+    drop-shadow(0 0 6px rgba(158, 125, 74, 0.34))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+}
+
+.kindPill {
+  position: absolute;
+  top: 10px;
+  right: 11px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(5, 6, 8, 0.86);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.kindPillAttack {
+  color: #cf9c97;
+  border: 1px solid rgba(163, 73, 66, 0.45);
+}
+
+.kindPillSkill {
+  color: #b4c7ca;
+  border: 1px solid rgba(118, 145, 148, 0.45);
+}
+
+.kindPillPower {
+  color: #d6be96;
+  border: 1px solid rgba(158, 125, 74, 0.58);
 }
 
 .playable {
@@ -30,7 +67,8 @@
     drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
-.playable:hover:not(:disabled) {
+.playable:hover:not(:disabled),
+.playable:focus-visible:not(:disabled) {
   transform: translateY(-28px) scale(1.09) !important;
   z-index: 40 !important;
   filter:
@@ -43,7 +81,7 @@
   top: 7px;
   left: 7px;
   right: 7px;
-  height: 64%;
+  height: 60.5%;
   border-radius: 6px 6px 2px 2px;
   overflow: hidden;
   z-index: 1;
@@ -80,33 +118,33 @@
 
 .descChamber {
   position: absolute;
-  top: 63.5%;
-  left: 14px;
-  right: 14px;
-  bottom: 16px;
+  top: 60.5%;
+  left: 10px;
+  right: 10px;
+  bottom: 11px;
   z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   pointer-events: none;
 }
 
 .name {
   font-family: var(--font-display);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: #e4e7e8;
-  letter-spacing: 0.04em;
-  line-height: 1.08;
+  letter-spacing: 0.03em;
+  line-height: 1.06;
   text-shadow: 0 1px 3px #000;
 }
 
 .descBody {
-  font-size: 0.65rem;
+  font-size: 0.74rem;
   color: #cfd4d6;
-  line-height: 1.15;
+  line-height: 1.13;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -116,7 +154,7 @@
 }
 
 .footerAction {
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #9e7d4a;
   margin-top: 2px;

@@ -16,12 +16,15 @@ export interface DivineElementDefinition {
   iconPath: string;
 }
 
+export type RelicAffinityTag = 'FIRE' | 'POISON' | 'DEFENSE' | 'OFFENSE' | 'UTILITY';
+
 export interface RelicVisualTemplate {
   id: string;
   mythId: string;
   name: string;
   loreText: string;
   iconPath: string;
+  affinityTags?: readonly RelicAffinityTag[];
 }
 
 export type RelicHookType = 'COMBAT_HOOK' | 'MAP_BYPASS';
@@ -61,6 +64,7 @@ export interface RelicEffectDefinition {
   secondaryStatusId?: StatusId;
   secondaryValue?: number;
   maxUses?: number;
+  affinityTags?: readonly RelicAffinityTag[];
 }
 
 export interface RelicInstance {

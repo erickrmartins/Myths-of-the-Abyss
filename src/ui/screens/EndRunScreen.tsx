@@ -1,13 +1,68 @@
+import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
+import type { RunDefeatContext } from '../../core/types';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
+import { EventArtwork } from '../components/EventArtwork';
+import { AncestralKeyIcon } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
+
+const BOSS_DEFEAT_ECHOES: Record<string, string> = {
+  minotauro:
+    '«O Minotauro guarda o centro imóvel, mas a Chave fria em sua mão ainda busca outra fechadura.»',
+  yamata_no_orochi:
+    '«As cabeças de Orochi silenciam a margem escura, porém nenhuma serpente consegue dissolver a Chave.»',
+  polifemo:
+    '«Sob o olho de Polifemo a fuga se parte em pedra, e a Chave retorna fria ao limiar sem nome.»',
+  fafnir:
+    '«Fafnir vela sobre o ouro envenenado enquanto a Chave recusa o sono sob as cinzas do norte.»',
+  loki:
+    '«O riso de Loki ecoa no crepúsculo partido, mas a Chave permanece intacta contra o vazio.»',
+  tifon:
+    '«A tormenta de Tifão estilhaça os céus de cinza, porém a Chave não pertence a este abismo.»',
+};
+
+const MYTH_DEFEAT_ECHOES: Record<string, string> = {
+  myth_daedalus:
+    '«As engrenagens do labirinto se fecham; mesmo vencida, a Sombra desperta segurando a Chave fria.»',
+  myth_orochi:
+    '«As águas turvas de Izumo cobrem os passos caídos, deixando apenas o metal mudo da Chave na névoa.»',
+  myth_odyssey:
+    '«Os recifes da travessia cobram seu tributo; resta à Sombra erguer a Chave mais uma vez.»',
+  myth_volsung:
+    '«Os presságios do norte se cumprem no gelo, mas a Chave ainda pulsa à espera do próximo passo.»',
+  myth_ragnarok:
+    '«As cinzas do fim apagam o horizonte, devolvendo a Sombra à soleira silenciosa da Chave.»',
+  myth_typhon:
+    '«Sob os vultos da tormenta o fôlego cede, deixando apenas a Chave a apontar o retorno.»',
+};
+
+/**
+ * Resolves a single atmospheric defeat echo linked to the actual culprit/myth and the Ancestral Key (#22).
+ */
+export function resolveDefeatEcho(
+  defeatContext?: RunDefeatContext
+): string {
+  if (defeatContext?.eventTitle) {
+    return `«O silêncio de "${defeatContext.eventTitle}" fecha a passagem, e a Chave retorna fria às mãos da Sombra.»`;
+  }
+  if (defeatContext?.enemyId && BOSS_DEFEAT_ECHOES[defeatContext.enemyId]) {
+    return BOSS_DEFEAT_ECHOES[defeatContext.enemyId];
+  }
+  if (defeatContext?.mythId && MYTH_DEFEAT_ECHOES[defeatContext.mythId]) {
+    return MYTH_DEFEAT_ECHOES[defeatContext.mythId];
+  }
+  if (defeatContext?.enemyName) {
+    return `«Mesmo diante de ${defeatContext.enemyName}, a Chave não se quebra — apenas aguarda na névoa.»`;
+  }
+  return '«Mesmo após a queda, o peso silencioso da Chave lembra à Sombra que a travessia recomeça.»';
+}
 
 /**
  * Full-viewport Slay-the-Spire Game Over / Victory Summary (`>= 90%` parity):
  * - Zero outer panel box over misty backdrop.
  * - Top RibbonTitle (`Vitória sobre o Crepúsculo` or `Fim da Jornada`).
- * - Two-column right-aligned metric ledger flanked by A Sombra (left) and the Myth Boss (right).
+ * - Two-column right-aligned metric ledger flanked by A Sombra (left) and Victory Boss or true defeat culprit (right).
  * - Myth progression bar + beveled HexActionBtn (`Voltar ao Início`) centered below.
  */
 export function EndRunScreen() {
@@ -18,6 +73,39 @@ export function EndRunScreen() {
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const currentNode = state.currentMapNodes.find((n) => n.id === state.currentNodeId);
   const bossDef = currentMyth ? catalogs.enemies[currentMyth.bossEnemyId] : undefined;
+
+  const isEventDefeat =
+    !isVictory &&
+    !state.activeCombat &&
+    Boolean(state.eventState || currentNode?.type === 'EVENT');
+
+  const defeatEnemy = (() => {
+    if (isVictory || isEventDefeat) return undefined;
+    const combat = state.activeCombat;
+    if (combat && combat.enemies.length > 0) {
+      if (combat.defeatedByEnemyInstanceId) {
+        const killer = combat.enemies.find(
+          (e) => e.instanceId === combat.defeatedByEnemyInstanceId
+        );
+        if (killer) return killer;
+      }
+      const living = combat.enemies.find((e) => e.hp > 0);
+      if (living) return living;
+      return combat.enemies[0];
+    }
+    const fallbackEnemyId = currentNode?.enemyIds?.[0];
+    if (fallbackEnemyId && catalogs.enemies[fallbackEnemyId]) {
+      return catalogs.enemies[fallbackEnemyId];
+    }
+    return currentNode?.type === 'BOSS' ? bossDef : undefined;
+  })();
+
+  const eventTitle = state.eventState?.event.title ?? currentNode?.label;
+  const defeatCausePhrase = isEventDefeat
+    ? ` no evento "${eventTitle ?? 'desconhecido'}"`
+    : defeatEnemy
+    ? ` diante de ${defeatEnemy.name}`
+    : '';
   const progressPct = summary
     ? Math.round((summary.mythsCleared / Math.max(1, summary.totalMyths)) * 100)
     : 0;
@@ -43,6 +131,17 @@ export function EndRunScreen() {
       ]
     : [];
 
+  const effectiveDefeatContext: RunDefeatContext = summary?.defeatContext ?? {
+    mythId: currentMyth?.id,
+    enemyId:
+      defeatEnemy && 'definitionId' in defeatEnemy
+        ? defeatEnemy.definitionId
+        : defeatEnemy?.id,
+    enemyName: defeatEnemy?.name,
+    eventTitle: isEventDefeat ? eventTitle : undefined,
+  };
+  const defeatEcho = !isVictory ? resolveDefeatEcho(effectiveDefeatContext) : null;
+
   return (
     <main
       style={{
@@ -66,12 +165,52 @@ export function EndRunScreen() {
       <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 580 }}>
         {isVictory
           ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}. Crônica: ${runHistory.victories} vitória(s) • ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} mitos vencidos.`
-          : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}. ${
+          : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}${defeatCausePhrase}. ${
               currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
                 ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas.'
                 : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
             }`}
       </p>
+
+      {defeatEcho && (
+        <p
+          data-testid="end-run-defeat-echo"
+          style={{
+            margin: '-12px 0 0',
+            color: '#9e7d4a',
+            fontStyle: 'italic',
+            fontSize: '0.88rem',
+            textAlign: 'center',
+            maxWidth: 560,
+          }}
+        >
+          {defeatEcho}
+        </p>
+      )}
+
+      {isVictory && (
+        <p
+          data-testid="end-run-victory-key-echo"
+          style={{
+            margin: '-12px 0 0',
+            color: '#9e7d4a',
+            fontStyle: 'italic',
+            fontSize: '0.88rem',
+            textAlign: 'center',
+            maxWidth: 580,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <AncestralKeyIcon size={17} color="#9e7d4a" />
+          <span>
+            «Os portais silenciam atrás da Sombra; ainda assim, a Chave Ancestral permanece morna em suas mãos, apontando para além do crepúsculo.»
+          </span>
+        </p>
+      )}
 
       {/* Center Flanking Stage: A Sombra (left) | Tabular Score Breakdown | Boss (right) */}
       <div
@@ -137,16 +276,53 @@ export function EndRunScreen() {
           </div>
         )}
 
-        {bossDef && (
+        {isVictory && bossDef && (
           <div
+            data-testid="end-run-culprit-art"
             style={{
-              opacity: isVictory ? 0.35 : 0.92,
+              opacity: 0.35,
               filter: 'drop-shadow(0 10px 20px #000)',
             }}
           >
             <img
               src={bossDef.spritePath}
               alt={bossDef.name}
+              style={{ width: 185, height: 185, objectFit: 'contain' }}
+            />
+          </div>
+        )}
+
+        {!isVictory && isEventDefeat && (
+          <div
+            data-testid="end-run-culprit-art"
+            aria-label={eventTitle ?? 'Evento fatal'}
+            style={{
+              width: 185,
+              height: 185,
+              borderRadius: 6,
+              overflow: 'hidden',
+              border: '1px solid rgba(207, 212, 214, 0.25)',
+              opacity: 0.92,
+              filter: 'drop-shadow(0 10px 20px #000)',
+            }}
+          >
+            <EventArtwork
+              eventId={state.eventState?.event.id ?? currentNode?.eventId ?? 'event_fio_ariadne'}
+            />
+          </div>
+        )}
+
+        {!isVictory && !isEventDefeat && defeatEnemy && (
+          <div
+            data-testid="end-run-culprit-art"
+            style={{
+              opacity: 0.92,
+              filter: 'drop-shadow(0 10px 20px #000)',
+            }}
+          >
+            <img
+              src={defeatEnemy.spritePath}
+              alt={defeatEnemy.name}
               style={{ width: 185, height: 185, objectFit: 'contain' }}
             />
           </div>
@@ -191,7 +367,11 @@ export function EndRunScreen() {
           <HexActionBtn
             label="Voltar ao Início"
             highlighted
-            onClick={() => dispatch({ type: 'EXIT_END_RUN' })}
+            onClick={() => {
+              stopOneShotSample('sfxDeath');
+              playUiSfx('CLICK');
+              dispatch({ type: 'EXIT_END_RUN' });
+            }}
             testId="exit-end-run-btn"
           />
         </div>

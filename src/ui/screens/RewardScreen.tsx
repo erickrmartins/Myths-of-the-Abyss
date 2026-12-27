@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { DeckCardsIcon, GoldIcon } from '../components/GameIcons';
@@ -61,7 +62,10 @@ export function RewardScreen() {
           {!reward.goldClaimed ? (
             <button
               type="button"
-              onClick={() => dispatch({ type: 'CLAIM_REWARD_GOLD' })}
+              onClick={() => {
+                playUiSfx('SHOP_BUY');
+                dispatch({ type: 'CLAIM_REWARD_GOLD' });
+              }}
               data-testid="claim-gold-btn"
               style={{
                 display: 'flex',
@@ -96,7 +100,10 @@ export function RewardScreen() {
             (!reward.relicClaimed ? (
               <button
                 type="button"
-                onClick={() => dispatch({ type: 'CLAIM_REWARD_RELIC' })}
+                onClick={() => {
+                  playUiSfx('DIVINE_CHOOSE');
+                  dispatch({ type: 'CLAIM_REWARD_RELIC' });
+                }}
                 data-testid="claim-relic-btn"
                 title={reward.relicChoice.description}
                 style={{
@@ -141,7 +148,10 @@ export function RewardScreen() {
           {!reward.cardClaimed ? (
             <button
               type="button"
-              onClick={() => setDraftingCards(true)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setDraftingCards(true);
+              }}
               data-testid="open-reward-cards-btn"
               style={{
                 display: 'flex',
@@ -168,7 +178,7 @@ export function RewardScreen() {
                 fontSize: '0.88rem',
               }}
             >
-              ✓ Carta adicionada ao grimório
+              ✓ Carta adicionada ao baralho
             </div>
           )}
         </section>
@@ -179,6 +189,7 @@ export function RewardScreen() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 20,
+            paddingBottom: 84,
           }}
         >
           <RibbonTitle title="Escolha uma Carta" />
@@ -191,6 +202,7 @@ export function RewardScreen() {
                 stats={state.character.stats}
                 playable
                 onClick={() => {
+                  playUiSfx('CLICK');
                   dispatch({ type: 'CLAIM_REWARD_CARD', cardId: card.id });
                   setDraftingCards(false);
                 }}
@@ -198,11 +210,24 @@ export function RewardScreen() {
             ))}
           </div>
 
-          <CornerBannerBtn
-            label="Pular Escolha"
-            direction="left"
-            onClick={() => setDraftingCards(false)}
-          />
+          <div
+            style={{
+              position: 'fixed',
+              bottom: 22,
+              left: 0,
+              zIndex: 'var(--z-floating-nav, 20)',
+            }}
+          >
+            <CornerBannerBtn
+              label="Pular Escolha"
+              direction="left"
+              testId="skip-card-draft-btn"
+              onClick={() => {
+                playUiSfx('CLICK');
+                setDraftingCards(false);
+              }}
+            />
+          </div>
         </section>
       )}
 
@@ -227,7 +252,10 @@ export function RewardScreen() {
             label={reward.grantsDivineChoice ? 'Dádiva Divina' : 'Avançar'}
             direction="right"
             testId="finish-reward-btn"
-            onClick={() => dispatch({ type: 'FINISH_REWARD' })}
+            onClick={() => {
+              playUiSfx('CLICK');
+              dispatch({ type: 'FINISH_REWARD' });
+            }}
           />
         </div>
       )}
