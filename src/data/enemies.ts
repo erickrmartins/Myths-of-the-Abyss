@@ -74,7 +74,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/prototipo_talos.png',
     loreText: 'Gigante inacabado de Dédalo movido por núcleo incandescente.',
     intents: [
-      { type: 'ATTACK', value: 7, description: 'Punho de bronze (7)' },
+      { type: 'ATTACK', value: 5, description: 'Punho de bronze (5)' },
       { type: 'DEFEND', value: 8, description: 'Placa blindada (+8 Defesa)' },
       { type: 'BUFF', value: 2, statusId: 'STRENGTH', description: 'Sobrecarga térmica (+2 Força)' },
     ],
@@ -282,7 +282,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     mythId: 'myth_orochi',
     category: 'BASIC',
     maxHp: 17,
-    agility: 2,
+    agility: 1,
     spritePath: './assets/enemies/serpente_orochi.svg',
     loreText: 'Cria peçonhenta que rasteja pelas colinas enevoadas de Izumo.',
     intents: [
@@ -310,7 +310,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     mythId: 'myth_orochi',
     category: 'BASIC',
     maxHp: 20,
-    agility: 2,
+    agility: 1,
     spritePath: './assets/enemies/kappa_rio_hi.svg',
     loreText: 'Criatura anfíbia que arrasta viajantes para as águas turvas.',
     intents: [
@@ -323,11 +323,12 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     name: 'Tengu Corvo',
     mythId: 'myth_orochi',
     category: 'BASIC',
-    maxHp: 18,
+    maxHp: 17,
     agility: 2,
     spritePath: './assets/enemies/tengu_corvo.svg',
     loreText: 'Espírito alado das montanhas que corta a neblina em rasantes.',
     intents: [
+      { type: 'ATTACK', value: 4, description: 'Rasante de penas (4)' },
       { type: 'ATTACK', value: 3, hits: 2, description: 'Rajada de penas (3×2)' },
       { type: 'BUFF', value: 1, statusId: 'STRENGTH', description: 'Vento cortante (+1 Força)' },
     ],
@@ -342,8 +343,8 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     spritePath: './assets/enemies/cabeca_desgarrada.svg',
     loreText: 'Um dos pescoços colossais da serpente avançando entre os vales.',
     intents: [
-      { type: 'ATTACK', value: 8, description: 'Mordida de Oito Vales (8)' },
       { type: 'DEBUFF', value: 3, statusId: 'BURN', description: 'Sopro sulfuroso (Queimadura 3)' },
+      { type: 'ATTACK', value: 7, description: 'Mordida de Oito Vales (7)' },
       { type: 'BUFF', value: 2, statusId: 'STRENGTH', blockValue: 6, description: 'Escamas erguidas (+2 Força, +6 Def)' },
     ],
   },
@@ -353,7 +354,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     mythId: 'myth_orochi',
     category: 'BOSS',
     maxHp: 72,
-    agility: 2,
+    agility: 1,
     spritePath: './assets/enemies/yamata_no_orochi.svg',
     loreText: 'A serpente colossal de oito cabeças e oito caudas que assola o vale de Izumo.',
     intents: [

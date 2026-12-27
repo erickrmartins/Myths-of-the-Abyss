@@ -1,4 +1,5 @@
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
+import { EventArtwork } from '../components/EventArtwork';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
@@ -7,7 +8,7 @@ import { useGame } from '../context/GameContext';
  * Full-viewport Slay-the-Spire Game Over / Victory Summary (`>= 90%` parity):
  * - Zero outer panel box over misty backdrop.
  * - Top RibbonTitle (`Vitória sobre o Crepúsculo` or `Fim da Jornada`).
- * - Two-column right-aligned metric ledger flanked by A Sombra (left) and the Myth Boss (right).
+ * - Two-column right-aligned metric ledger flanked by A Sombra (left) and Victory Boss or true defeat culprit (right).
  * - Myth progression bar + beveled HexActionBtn (`Voltar ao Início`) centered below.
  */
 export function EndRunScreen() {
@@ -18,6 +19,39 @@ export function EndRunScreen() {
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const currentNode = state.currentMapNodes.find((n) => n.id === state.currentNodeId);
   const bossDef = currentMyth ? catalogs.enemies[currentMyth.bossEnemyId] : undefined;
+
+  const isEventDefeat =
+    !isVictory &&
+    !state.activeCombat &&
+    Boolean(state.eventState || currentNode?.type === 'EVENT');
+
+  const defeatEnemy = (() => {
+    if (isVictory || isEventDefeat) return undefined;
+    const combat = state.activeCombat;
+    if (combat && combat.enemies.length > 0) {
+      if (combat.defeatedByEnemyInstanceId) {
+        const killer = combat.enemies.find(
+          (e) => e.instanceId === combat.defeatedByEnemyInstanceId
+        );
+        if (killer) return killer;
+      }
+      const living = combat.enemies.find((e) => e.hp > 0);
+      if (living) return living;
+      return combat.enemies[0];
+    }
+    const fallbackEnemyId = currentNode?.enemyIds?.[0];
+    if (fallbackEnemyId && catalogs.enemies[fallbackEnemyId]) {
+      return catalogs.enemies[fallbackEnemyId];
+    }
+    return currentNode?.type === 'BOSS' ? bossDef : undefined;
+  })();
+
+  const eventTitle = state.eventState?.event.title ?? currentNode?.label;
+  const defeatCausePhrase = isEventDefeat
+    ? ` no evento "${eventTitle ?? 'desconhecido'}"`
+    : defeatEnemy
+    ? ` diante de ${defeatEnemy.name}`
+    : '';
   const progressPct = summary
     ? Math.round((summary.mythsCleared / Math.max(1, summary.totalMyths)) * 100)
     : 0;
@@ -66,7 +100,7 @@ export function EndRunScreen() {
       <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.95rem', textAlign: 'center', maxWidth: 580 }}>
         {isVictory
           ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}. Crônica: ${runHistory.victories} vitória(s) • ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} mitos vencidos.`
-          : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}. ${
+          : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}${defeatCausePhrase}. ${
               currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
                 ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas.'
                 : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
@@ -137,16 +171,53 @@ export function EndRunScreen() {
           </div>
         )}
 
-        {bossDef && (
+        {isVictory && bossDef && (
           <div
+            data-testid="end-run-culprit-art"
             style={{
-              opacity: isVictory ? 0.35 : 0.92,
+              opacity: 0.35,
               filter: 'drop-shadow(0 10px 20px #000)',
             }}
           >
             <img
               src={bossDef.spritePath}
               alt={bossDef.name}
+              style={{ width: 185, height: 185, objectFit: 'contain' }}
+            />
+          </div>
+        )}
+
+        {!isVictory && isEventDefeat && (
+          <div
+            data-testid="end-run-culprit-art"
+            aria-label={eventTitle ?? 'Evento fatal'}
+            style={{
+              width: 185,
+              height: 185,
+              borderRadius: 6,
+              overflow: 'hidden',
+              border: '1px solid rgba(207, 212, 214, 0.25)',
+              opacity: 0.92,
+              filter: 'drop-shadow(0 10px 20px #000)',
+            }}
+          >
+            <EventArtwork
+              eventId={state.eventState?.event.id ?? currentNode?.eventId ?? 'event_fio_ariadne'}
+            />
+          </div>
+        )}
+
+        {!isVictory && !isEventDefeat && defeatEnemy && (
+          <div
+            data-testid="end-run-culprit-art"
+            style={{
+              opacity: 0.92,
+              filter: 'drop-shadow(0 10px 20px #000)',
+            }}
+          >
+            <img
+              src={defeatEnemy.spritePath}
+              alt={defeatEnemy.name}
               style={{ width: 185, height: 185, objectFit: 'contain' }}
             />
           </div>

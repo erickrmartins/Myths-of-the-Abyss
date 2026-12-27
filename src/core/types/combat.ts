@@ -90,6 +90,7 @@ export interface CombatState {
   isBossCombat: boolean;
   isEliteCombat: boolean;
   outcome: CombatOutcome;
+  defeatedByEnemyInstanceId?: string;
   openingAmbush?: OpeningAmbushInfo;
   ambushActedEnemyIds?: string[];
   log: string[];

@@ -383,4 +383,61 @@ describe('runReducer full lifecycle', () => {
     expect(entered.pendingReward).not.toBeNull();
     expect(entered.totalBattlesWon).toBe(1);
   });
+
+  it('tracks defeatedByEnemyInstanceId on non-boss combat defeat and preserves eventState on lethal events (#47)', () => {
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 42),
+      { type: 'START_RUN', raceId: 'shadow', seed: 42 },
+      GAME_CATALOGS
+    );
+    const hex1 = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    state = {
+      ...state,
+      character: { ...state.character, hp: 1 },
+      currentMapNodes: state.currentMapNodes.map((n) =>
+        n.id === hex1.id ? { ...n, enemyIds: ['guarda_cretense'] } : n
+      ),
+    };
+    state = runReducer(state, { type: 'SELECT_MAP_NODE', nodeId: hex1.id }, GAME_CATALOGS);
+    expect(state.phase).toBe('COMBAT');
+
+    // End turns until guarda_cretense deals fatal blow on Turn 2
+    let guard = 0;
+    while (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'ONGOING' && guard < 5) {
+      guard++;
+      state = runReducer(state, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+    }
+    expect(state.phase).toBe('DEFEAT');
+    const culprit = state.activeCombat?.enemies.find(
+      (e) => e.instanceId === state.activeCombat?.defeatedByEnemyInstanceId
+    );
+    expect(culprit?.definitionId).toBe('guarda_cretense');
+    expect(culprit?.name).toBe('Guarda Cretense');
+
+    // Lethal event preserves eventState cleanly for EndRunScreen culprit display
+    const eventRun = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 55),
+      { type: 'START_RUN', raceId: 'shadow', seed: 55 },
+      GAME_CATALOGS
+    );
+    const ragnarok = GAME_CATALOGS.myths.myth_ragnarok;
+    const jormungandr = GAME_CATALOGS.events.event_jormungandr;
+    const fatalChoice = jormungandr.choices[0]; // hpDelta < 0
+    const inEventState = {
+      ...eventRun,
+      mythOrder: [ragnarok.id],
+      currentMythIndex: 0,
+      phase: 'EVENT' as const,
+      character: { ...eventRun.character, hp: 1 },
+      eventState: { event: jormungandr },
+    };
+    const afterEventDefeat = runReducer(
+      inEventState,
+      { type: 'CHOOSE_EVENT_OPTION', choiceId: fatalChoice.id },
+      GAME_CATALOGS
+    );
+    expect(afterEventDefeat.phase).toBe('DEFEAT');
+    expect(afterEventDefeat.eventState?.event.id).toBe('event_jormungandr');
+    expect(afterEventDefeat.eventState?.selectedChoiceId).toBe(fatalChoice.id);
+  });
 });
