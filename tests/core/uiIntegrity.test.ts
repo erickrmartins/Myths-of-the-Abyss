@@ -153,4 +153,14 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(combatSrc).toContain('sem perda direta de HP');
     expect(combatSrc).toContain('Em caso de empate, A Sombra age primeiro');
   });
+
+  it('wraps App in ErrorBoundary with safe fallback recovery UI (#54)', () => {
+    const appSrc = readSrc('src/App.tsx');
+    expect(appSrc).toContain('<ErrorBoundary>');
+
+    const boundarySrc = readSrc('src/ui/components/ErrorBoundary.tsx');
+    expect(boundarySrc).toContain('app-error-boundary');
+    expect(boundarySrc).toContain('getDerivedStateFromError');
+    expect(boundarySrc).toContain('clearSavedRun');
+  });
 });

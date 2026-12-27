@@ -8,6 +8,11 @@ import {
   SAVE_STORAGE_KEY,
   syncRunPersistence,
 } from '../../src/ui/hooks/storageAdapter';
+import {
+  safeGetStorageItem,
+  safeRemoveStorageItem,
+  safeSetStorageItem,
+} from '../../src/ui/hooks/safeStorage';
 import { resolveContinueStrategy } from '../../src/ui/screens/StartScreen';
 
 function installMemoryStorageMock() {
@@ -137,5 +142,19 @@ describe('storageAdapter persistence (#3)', () => {
     expect(resolveContinueStrategy(true, mapState.phase, Boolean(loadSavedRun()))).toBe(
       'RESUME_MEMORY'
     );
+  });
+
+  it('handles sandboxed SecurityError storage getter safely in safeStorage wrapper (#54)', () => {
+    const win = {};
+    Object.defineProperty(win, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked by sandboxed iframe', 'SecurityError');
+      },
+    });
+    vi.stubGlobal('window', win);
+
+    expect(safeGetStorageItem(SAVE_STORAGE_KEY)).toBeNull();
+    expect(safeSetStorageItem(SAVE_STORAGE_KEY, 'x')).toBe(false);
+    expect(safeRemoveStorageItem(SAVE_STORAGE_KEY)).toBe(false);
   });
 });

@@ -4,6 +4,11 @@ import type {
   RunState,
   RunSummary,
 } from '../../core/types';
+import {
+  safeGetStorageItem,
+  safeRemoveStorageItem,
+  safeSetStorageItem,
+} from './safeStorage';
 
 export const SAVE_STORAGE_KEY = 'shadow_myths_run_v1';
 export const HISTORY_STORAGE_KEY = 'shadow_myths_history_v1';
@@ -209,29 +214,26 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
  * or terminal states. Clears storage automatically on VICTORY and DEFEAT (preserving saves on START).
  */
 export function syncRunPersistence(state: RunState): boolean {
+  if (
+    state.phase === 'VICTORY' ||
+    state.phase === 'DEFEAT' ||
+    (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
+  ) {
+    return safeRemoveStorageItem(SAVE_STORAGE_KEY);
+  }
+  if (PERSISTABLE_PHASES.has(state.phase)) {
+    try {
+      return safeSetStorageItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      return false;
+    }
+  }
   if (typeof window === 'undefined') {
     return false;
   }
   try {
-    const storage = window.localStorage;
-    if (!storage) {
-      return false;
-    }
-    if (
-      state.phase === 'VICTORY' ||
-      state.phase === 'DEFEAT' ||
-      (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
-    ) {
-      storage.removeItem(SAVE_STORAGE_KEY);
-      return true;
-    }
-    if (PERSISTABLE_PHASES.has(state.phase)) {
-      storage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
-      return true;
-    }
-    return true;
+    return Boolean(window.localStorage);
   } catch {
-    // Ignore storage quota or sandboxed iframe SecurityError gracefully
     return false;
   }
 }
@@ -240,18 +242,11 @@ export function syncRunPersistence(state: RunState): boolean {
  * Loads an interrupted run snapshot from localStorage if valid and resumable.
  */
 export function loadSavedRun(): RunState | null {
-  if (typeof window === 'undefined') {
+  const raw = safeGetStorageItem(SAVE_STORAGE_KEY);
+  if (!raw) {
     return null;
   }
   try {
-    const storage = window.localStorage;
-    if (!storage) {
-      return null;
-    }
-    const raw = storage.getItem(SAVE_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
     const parsed: unknown = JSON.parse(raw);
     return isValidSavedRun(parsed) ? parsed : null;
   } catch {
@@ -263,36 +258,18 @@ export function loadSavedRun(): RunState | null {
  * Clears saved run explicitly (e.g., on abandoning an active checkpoint).
  */
 export function clearSavedRun(): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  try {
-    const storage = window.localStorage;
-    if (!storage) {
-      return;
-    }
-    storage.removeItem(SAVE_STORAGE_KEY);
-  } catch {
-    // Ignore cleanly
-  }
+  safeRemoveStorageItem(SAVE_STORAGE_KEY);
 }
 
 /**
  * Loads persistent victory and cleared-myths chronicle safely (#36).
  */
 export function loadRunHistory(): RunHistoryState {
-  if (typeof window === 'undefined') {
+  const raw = safeGetStorageItem(HISTORY_STORAGE_KEY);
+  if (!raw) {
     return createEmptyRunHistory();
   }
   try {
-    const storage = window.localStorage;
-    if (!storage) {
-      return createEmptyRunHistory();
-    }
-    const raw = storage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) {
-      return createEmptyRunHistory();
-    }
     const parsed = JSON.parse(raw) as Partial<RunHistoryState>;
     if (
       !parsed ||
@@ -349,12 +326,10 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
     recentRuns: [nextEntry, ...current.recentRuns].slice(0, 8),
   };
 
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage?.setItem(HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
-    } catch {
-      // Ignore quota or sandbox errors cleanly
-    }
+  try {
+    safeSetStorageItem(HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
+  } catch {
+    // Ignore serialization errors cleanly
   }
 
   return nextHistory;
