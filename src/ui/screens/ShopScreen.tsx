@@ -290,7 +290,7 @@ export function ShopScreen() {
       </section>
 
       {/* Bottom-left Leave Banner */}
-      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 20 }}>
+      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 'var(--z-floating-nav, 20)' }}>
         <CornerBannerBtn
           label="Sair"
           direction="left"
@@ -309,7 +309,7 @@ export function ShopScreen() {
             right: 0,
             bottom: 0,
             background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 70,
+            zIndex: 'var(--z-inline-modal, 45)',
             overflowY: 'auto',
             padding: '24px 20px 104px',
             display: 'flex',
@@ -343,7 +343,7 @@ export function ShopScreen() {
             ))}
           </div>
 
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
             <CornerBannerBtn
               label="Cancelar"
               direction="left"

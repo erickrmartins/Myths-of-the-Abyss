@@ -194,7 +194,7 @@ export function EventScreen() {
             right: 0,
             bottom: 0,
             background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 55,
+            zIndex: 'var(--z-inline-modal, 45)',
             overflowY: 'auto',
             padding: '24px 20px 80px',
             display: 'flex',
@@ -232,7 +232,7 @@ export function EventScreen() {
             ))}
           </div>
 
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
             <CornerBannerBtn
               label="Cancelar"
               direction="left"

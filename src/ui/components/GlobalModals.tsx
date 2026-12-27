@@ -32,7 +32,7 @@ export function GlobalModals() {
           right: 0,
           bottom: 0,
           background: 'rgba(10, 13, 16, 0.84)',
-          zIndex: 55,
+          zIndex: 'var(--z-overlay-peek, 55)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -46,7 +46,7 @@ export function GlobalModals() {
           <MapParchmentContent readOnly />
         </div>
 
-        <div style={{ position: 'fixed', bottom: 20, left: 0, zIndex: 58 }}>
+        <div style={{ position: 'fixed', bottom: 20, left: 0, zIndex: 45 }}>
           <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
         </div>
       </div>
@@ -59,7 +59,7 @@ export function GlobalModals() {
         position: 'fixed',
         inset: 0,
         background: 'rgba(8, 10, 12, 0.86)',
-        zIndex: 60,
+        zIndex: 'var(--z-pause-modal, 65)',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',

@@ -42,7 +42,7 @@ export function DeckModal() {
         right: 0,
         bottom: 0,
         background: 'rgba(10, 13, 16, 0.88)',
-        zIndex: 55,
+        zIndex: 'var(--z-overlay-peek, 55)',
         overflowY: 'auto',
         padding: '22px 24px 82px',
         display: 'flex',
@@ -150,7 +150,7 @@ export function DeckModal() {
 
       {/* Bottom-left Return ribbon matching Slay the Spire */}
       <div
-        style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 58 }}
+        style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}
         onClick={(e) => e.stopPropagation()}
       >
         <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
