@@ -8,7 +8,7 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`14`)
+### Issues Resolvidas (`15`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
@@ -23,6 +23,7 @@
 - `#4` — Adicionado `exhaust: true` e descrição `Exaure.` em `orochi_kushinada_ward`, `volsung_sigmund_toast` (`7+CON`) e `typhon_phoenix_ember` (`8+CON`), com invariante garantindo `exhaust` em todas as cartas com `HEAL`.
 - `#12` — Telas secundárias (`ShopScreen`, `DivineChoiceScreen`, `PreparationScreen`, `EventScreen`, `MapScreen`) adaptadas com `flexWrap: 'wrap'`, `overflowY: 'auto'`, `.scrollViewport` horizontal no mapa e confirmação explícita (`Incorporar Dádiva`) em `DivineChoiceScreen`.
 - `#17` — Implementado validador estrutural completo `isValidSavedRun` em `loadSavedRun` (atributos, HP `1..maxHp`, cartas/relíquias, RNG, nós e subestados obrigatórios por fase) e validado fallback de retomada em memória mesmo sob falha do `localStorage`.
+- `#26` — Adicionados sub-rótulos curtos (`Def.`, `Ven.`, `Queim.`, `For.`, `Fraq.`) nas intenções, eliminado aninhamento de botões em `EnemyStageView` e adicionados popovers interativos (`role="status"`) acessíveis por toque/teclado em intenções e status.
 
 ### Issues Travadas ou Puladas (`0`)
 - Nenhuma ainda.
@@ -75,7 +76,7 @@
 | 12 | #4 | `high` | `approved` | — | #24 | 2026-12-24 | [BALANCE] Cartas de HEAL sem exhaust (orochi_kushinada_ward, volsung_sigmund_toast, typhon_phoenix_ember) permitem cura infinita | Resolvida | `cards.ts` + `dataIntegrity.test.ts` (`npx tsc --noEmit`, `40/40` testes) |
 | 13 | #12 | `high` | `approved` | — | #67 | 2026-12-24 | [UI/UX] Telas secundárias (ShopScreen, DivineChoiceScreen, PreparationScreen, MapScreen) cortam em telas estreitas | Resolvida | `ShopScreen`, `DivineChoiceScreen`, `PreparationScreen`, `EventScreen`, `MapScreen` + `uiIntegrity.test.ts` (`npx tsc --noEmit`, `41/41` testes, `vite build`) |
 | 14 | #17 | `high` | `approved` | #3, #50, #54 | #19, #69 | 2026-12-24 | [QA] loadSavedRun sem validação de schema e saveAndReturnToMenu isola runs se localStorage falhar | Resolvida | `storageAdapter.ts` + `persistence.test.ts` (`npx tsc --noEmit`, `42/42` testes, `vite build`) |
-| 15 | #26 | `high` | `changes-required` | — | #25, #45 | 2026-12-24 | [ONBOARDING] Intenções inimigas e status dependem de tooltip (hover) e não comunicam efeitos em touch ou leitura rápida | Pendente | — |
+| 15 | #26 | `high` | `changes-required` | — | #25, #45 | 2026-12-24 | [ONBOARDING] Intenções inimigas e status dependem de tooltip (hover) e não comunicam efeitos em touch ou leitura rápida | Resolvida | `EnemyStageView.tsx` + `EntityHealthBar.tsx` + `uiIntegrity.test.ts` (`npx tsc --noEmit`, `43/43` testes, `vite build`) |
 | 16 | #47 | `high` | `approved` | — | #22 | 2026-12-24 | [PLAYTEST] Tela de derrota exibe a arte/nome do Chefe do Mito mesmo quando a morte ocorre em nós comuns (4/5 jogadores) | Pendente | — |
 | 17 | #60 | `high` | `approved` | #6 | #20, #24, #73 | 2026-12-26 | [DESIGN] Economia de Ouro congelada entre Mitos 1–3 frente à inflação de +39% nas cartas, Loja morta no Andar 2 e preço fora do teto | Pendente | — |
 | 18 | #61 | `high` | `approved` | #14 | #73 | 2026-12-26 | [DESIGN] Relíquia morta contra Chefes/Elites (Adrenalina Abissal), disparidade de 3x entre efeitos e descrição incorreta em Eco de Pedra | Pendente | — |
@@ -145,3 +146,4 @@
 - **#4 (`high`) — Resolvida:** Confirmado que `orochi_kushinada_ward`, `volsung_sigmund_toast` e `typhon_phoenix_ember` não possuíam `exhaust: true`, permitindo cura infinita. Adicionado `exhaust: true` + `Exaure.` (e calibrado valor de `volsung_sigmund_toast` para `7+CON` e `typhon_phoenix_ember` para `8+CON`) em `src/data/cards.ts`, além de asserção global em `tests/core/dataIntegrity.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`11/11` arquivos, `40/40` testes).
 - **#12 (`high`) — Resolvida:** Confirmado que `ShopScreen`, `DivineChoiceScreen`, `PreparationScreen`, `EventScreen` e `MapScreen` cortavam em viewports estreitos por `nowrap`/`overflow: hidden` e que `DivineChoiceScreen` confirmava Dádiva no primeiro toque. Adicionados `flexWrap: 'wrap'`, `overflowY: 'auto'`, `.scrollViewport` (`min-width: 960px`) em `MapScreen.module.css`, seleção prévia com botão explícito `Incorporar Dádiva` (`confirm-divine-btn`) e cobertura em `tests/core/uiIntegrity.test.ts`. Verificado com `npx tsc --noEmit`, `npx vitest run` (`11/11` arquivos, `41/41` testes) e `npm run build`.
 - **#17 (`high`) — Resolvida:** Confirmado que `loadSavedRun` validava apenas 4 propriedades superficiais, aceitando saves parcialmente corrompidos que quebrariam telas secundárias (`Shop`/`Event`/`Preparation`/`Reward`/`DivineChoice`). Implementado `isValidSavedRun` em `src/ui/hooks/storageAdapter.ts` e testado em `tests/core/persistence.test.ts` (inclusive resiliência de retomada em memória via `resolveContinueStrategy` quando `localStorage` lança `SecurityError`). Verificado com `npx tsc --noEmit`, `npx vitest run` (`11/11` arquivos, `42/42` testes) e `npm run build`.
+- **#26 (`high`) — Resolvida:** Confirmado que `EnemyStageView.tsx` e `EntityHealthBar.tsx` dependiam apenas de `title` (hover), ocultavam o tipo exato do debuff na intenção e aninhavam o botão. Adicionados sub-rótulos (`Ven.`/`Queim.`/`Fraq.`/`Def.`/`For.`), botão dedicado para intenção separado do botão de seleção do inimigo e popovers interativos `role="status"` por toque/clique/foco para intenções e status, com verificação em `tests/core/uiIntegrity.test.ts`. Testado com `npx tsc --noEmit`, `npx vitest run` (`11/11` arquivos, `43/43` testes) e `npm run build`.

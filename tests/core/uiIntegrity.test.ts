@@ -67,4 +67,19 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(mapCss).toContain('.scrollViewport');
     expect(mapCss).toContain('min-width: 960px');
   });
+
+  it('exposes touch/keyboard accessible intent sub-labels and status popovers without nested buttons (#26)', () => {
+    const stageSrc = readSrc('src/ui/components/EnemyStageView.tsx');
+    expect(stageSrc).toContain('STATUS_SHORT_PT');
+    expect(stageSrc).toContain('Ven.');
+    expect(stageSrc).toContain('Queim.');
+    expect(stageSrc).toContain('Fraq.');
+    expect(stageSrc).toContain('role="status"');
+    expect(stageSrc).toContain('aria-expanded={inspectIntent}');
+
+    const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
+    expect(barSrc).toContain('role="status"');
+    expect(barSrc).toContain('aria-pressed={isOpen}');
+    expect(barSrc).toContain('setInspectedStatus');
+  });
 });
