@@ -145,4 +145,12 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(mapSrc).toContain('&lt; 5 batalhas');
     expect(mapSrc).toContain('isActiveRoute');
   });
+
+  it('explains opening ENEMY_FIRST agility ambush clearly even when block absorbs damage (#25)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('attackers.length > 0');
+    expect(combatSrc).toContain('Agilidade inimiga');
+    expect(combatSrc).toContain('sem perda direta de HP');
+    expect(combatSrc).toContain('Em caso de empate, A Sombra age primeiro');
+  });
 });

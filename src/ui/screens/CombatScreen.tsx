@@ -389,6 +389,7 @@ export function CombatScreen() {
           </span>
           <span
             className="badge"
+            title="Quem tiver maior Agilidade age primeiro neste turno. Em caso de empate, A Sombra age primeiro."
             style={{
               color:
                 combat.activeTurnOrder === 'PLAYER_FIRST'
@@ -419,15 +420,20 @@ export function CombatScreen() {
         </button>
       </div>
 
-      {combat.turn === 1 && combat.openingAmbush && combat.openingAmbush.totalHpLost > 0 && (
-        <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
-          {isDefeated ? 'Emboscada fatal: ' : 'Emboscada inicial: '}
-          {combat.openingAmbush.attackers.join(', ')} (AGI{' '}
-          {combat.openingAmbush.highestEnemyAgility} &gt; Sombra AGI{' '}
-          {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (-
-          {combat.openingAmbush.totalHpLost} HP).
-        </div>
-      )}
+      {combat.turn === 1 &&
+        combat.openingAmbush &&
+        combat.openingAmbush.attackers.length > 0 && (
+          <div className={styles.ambushBanner} data-testid="opening-ambush-banner">
+            {isDefeated ? 'Emboscada fatal: ' : 'Emboscada inicial: '}
+            {combat.openingAmbush.attackers.join(', ')} (Agilidade inimiga{' '}
+            {combat.openingAmbush.highestEnemyAgility} &gt; Sombra{' '}
+            {combat.openingAmbush.playerAgility}) agiu primeiro no Turno 1 (
+            {combat.openingAmbush.totalHpLost > 0
+              ? `-${combat.openingAmbush.totalHpLost} HP`
+              : 'sem perda direta de HP'}
+            ).
+          </div>
+        )}
 
       {showLog && (
         <div className={styles.logPopover}>
