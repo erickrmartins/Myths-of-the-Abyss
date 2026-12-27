@@ -2,7 +2,7 @@
 
 > **SSOT (Fonte Única de Verdade):** Este documento define os adversários (básicos, Elites e Chefes) de cada mito e seus papéis táticos compatíveis com o núcleo de combate ([Sistema de Combate](combat-system.md)).
 
-> **Histórico de Reformulação:** O elenco genérico anterior (*Cão de Vala*, *Espantalho de Turfa*, etc.) foi removido por não pertencer a mitos específicos. As mecânicas complexas prototipadas anteriormente (exílio de mão, ocultação de intenção, inserção de maldições e auto-atordoamento) foram simplificadas para utilizar exclusivamente os status oficiais do MVP (`Bloqueio`, `Veneno`, `Queimadura`, `Força`, `Fraqueza` e golpes simples/múltiplos).
+> **Histórico de Reformulação:** O elenco genérico anterior (*Cão de Vala*, *Espantalho de Turfa*, etc.) foi removido por não pertencer a mitos específicos. As mecânicas complexas prototipadas anteriormente (exílio de mão, ocultação de intenção, inserção de maldições e auto-atordoamento) foram simplificadas para utilizar exclusivamente os status oficiais do MVP (`Defesa`, `Veneno`, `Queimadura`, `Força`, `Fraqueza` e golpes simples/múltiplos).
 
 > **Estado Atual:** **Implementado (`v0.1`) em `src/data/enemies.ts` com 6 mitos jogáveis.**
 
@@ -16,10 +16,10 @@ Criaturas e construtos corroídos emergindo da névoa fria do labirinto, todos e
 ### Monstros e Elites
 1. **Tributo Perdido de Atenas (*Lost Tribute* — Básico)**
    - *Origem:* Os jovens tributos atenienses enviados ao labirinto segundo a lenda cretense.
-   - *Visual e Combate:* Silhueta cadavérica extremamente esguia e curvada em `#090B0D`, envolta em trapos negros fundidos à sombra e segurando haste partida; apenas pontos fundos pálidos/carmesim apagado (`#A34942`) denunciam presença. Alterna ataque direto (`4`), **Bloqueio** (`DEFEND 5`) e **Fraqueza** (`DEBUFF 1 WEAK`).
+   - *Visual e Combate:* Silhueta cadavérica extremamente esguia e curvada em `#090B0D`, envolta em trapos negros fundidos à sombra e segurando haste partida; apenas pontos fundos pálidos/carmesim apagado (`#A34942`) denunciam presença. Alterna ataque direto (`4`), **Defesa** (`DEFEND 5`) e **Fraqueza** (`DEBUFF 1 WEAK`).
 2. **Guarda Cretense Corrompido (*Cretan Labyrinth Guard* — Básico)**
    - *Origem:* Antigos sentinelas do palácio de Cnossos aprisionados nas galerias profundas.
-   - *Visual e Combate:* Silhueta pesada, curvada e oca em armadura escurecida e calcário gasto (`#080A0C` / `#1D2125`), escudo retangular monolítico formando bloco frontal e lança curta — sem músculos expostos ou bronze polido; única fenda ocular em `#A34942`. Alterna **Bloqueio** alto com golpes moderados.
+   - *Visual e Combate:* Silhueta pesada, curvada e oca em armadura escurecida e calcário gasto (`#080A0C` / `#1D2125`), escudo retangular monolítico formando bloco frontal e lança curta — sem músculos expostos ou bronze polido; única fenda ocular em `#A34942`. Alterna **Defesa** alto com golpes moderados.
 3. **Autômato de Bronze Menor (`automato_bronze_menor` — Básico):**
    - *Origem:* Construtos mecânicos criados por Dédalo (precursores de Talos).
    - *Visual e Combate:* Monólito mecânico arcaico em ferro/carvão fosco (`#0A0C0F` / `#1D2125`) com membros assimétricos e ponto interno aceso em `#9E7D4A`/`#A34942`. Alterna **Queimadura** (`DEBUFF 3 BURN`), ataques simples (`5`, `6`) e ganho de **Força** (`BUFF 1`).
@@ -28,13 +28,13 @@ Criaturas e construtos corroídos emergindo da névoa fria do labirinto, todos e
    - *Visual e Combate:* Silhueta predatória angular em suspensão com asas de lâminas escuras sobrepostas (`#07090B`) contra a névoa e ponto ocular solitário em `#A34942`. Alterna ataque simples (`4`) e **múltiplos golpes rápidos** (`3×2`).
 5. **Protótipo de Talos (`prototipo_talos` — Elite):**
    - *Origem:* O gigante de bronze guardião de Creta em versão inacabada.
-   - *Visual e Combate:* Silhueta colossal assimétrica de placas escuras sobre estrutura vazada em `#050608`, deixando ver fenda estreita de brasa `#A34942` no tórax. Combina golpe pesado (`7`), **Bloqueio** (`DEFEND 8`) e aumento de **Força** (`BUFF 2`).
+   - *Visual e Combate:* Silhueta colossal assimétrica de placas escuras sobre estrutura vazada em `#050608`, deixando ver fenda estreita de brasa `#A34942` no tórax. Combina golpe pesado (`7`), **Defesa** (`DEFEND 8`) e aumento de **Força** (`BUFF 2`).
 
 ### Chefe Principal
 - **O Minotauro — Astérion (*The Minotaur*)**
   - *Origem:* Filho de Pasífae e do Touro de Creta, confinado no centro do Labirinto.
   - *Visual:* Silhueta monumental e opressiva (`80–85%` em `512 × 512`) quase toda em breu/carvão, dorso arqueado, chifres pálidos lascados (`#898F92`), correntes partidas pendendo dos pulsos e único ponto ocular ardente em `#A34942` segurando *labrys* pesado.
-  - *Identidade de Combate:* Alterna turnos de aumento de **Força** e **Bloqueio** com ataques físicos pesados bem telegrafados.
+  - *Identidade de Combate:* Alterna turnos de aumento de **Força** e **Defesa** com ataques físicos pesados bem telegrafados.
 
 ---
 
@@ -56,7 +56,7 @@ Silhuetas marítimas sinistras e nevoentas inspiradas na *Odisseia* de Homero.
    - *Visual e Combate:* Vulto espectral esguio dissolvido na base com leve halo de névoa fria (`#769194` / `#4E5458`). Aplica **Fraqueza** (`DEBUFF 2 WEAK`) e executa ataque direto (`9`).
 5. **Polifemo, o Ciclope (*Polyphemus* — Elite)**
    - *Origem:* Filho de Posêidon na caverna do rebanho.
-   - *Visual e Combate:* Silhueta gigantesca encurvada segurando tronco nodoso, definida quase inteiramente por um único olho grande pálido-carmesim (`#A34942`) na massa escura da cabeça. Alterna **Bloqueio** alto, **Força** e golpes pesados.
+   - *Visual e Combate:* Silhueta gigantesca encurvada segurando tronco nodoso, definida quase inteiramente por um único olho grande pálido-carmesim (`#A34942`) na massa escura da cabeça. Alterna **Defesa** alto, **Força** e golpes pesados.
 
 ### Chefe Principal
 - **Cila do Estreito (*Scylla*)**
@@ -72,7 +72,7 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 ### Monstros e Elites
 1. **Jotun do Fimbulvetr (`jotun_fimbulvetr` — Básico):**
    - *Origem:* Gigantes de gelo do inverno contínuo de três anos.
-   - *Visual e Combate:* Silhueta larga e maciça com crostas de gelo acinzentado (`#769194` / `#898F92`) nas ombreiras e machado pesado em `#080A0D`. Alterna ataque pesado (`14`) e **Bloqueio** espesso (`DEFEND 12`).
+   - *Visual e Combate:* Silhueta larga e maciça com crostas de gelo acinzentado (`#769194` / `#898F92`) nas ombreiras e machado pesado em `#080A0D`. Alterna ataque pesado (`14`) e **Defesa** espesso (`DEFEND 12`).
 2. **Vargr de Járnviðr (`vargr_jarnvidr` — Básico):**
    - *Origem:* Lobos monstruosos da Floresta de Ferro.
    - *Visual e Combate:* Silhueta lupina esquálida e eriçada em salto rente ao solo (`#06080A`), presas pálidas (`#CFD4D6`) e olhos estreitos em `#A34942`. Alterna **múltiplos ataques rápidos** (`7×2`) e ganho de **Força** (`BUFF 3`).
@@ -91,7 +91,7 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 - **Loki, o Timoneiro de Naglfar (`loki`):**
   - *Origem:* Escapa da punição subterrânea e conduz *Naglfar* e Helheim até Vígríðr.
   - *Visual:* Silhueta alta, esguia e perturbadora com chifres/diadema estilizado, mantos esfarrapados dissolvidos na névoa e adagas gêmeas com corte `#7A5366` / `#A34942`.
-  - *Identidade de Combate:* Alterna **Fraqueza** (`2`), golpes duplos (`10×2`), **Veneno** (`4`), **Força + Bloqueio** (`4` / `+16 BLK`), **Queimadura** (`4`) e golpe pesado (`24`), testando os **2 Elementos Divinos acumulados e as Relíquias sorteadas do pool global (`18` efeitos) via Elites, Lojas e Eventos**.
+  - *Identidade de Combate:* Alterna **Fraqueza** (`2`), golpes duplos (`10×2`), **Veneno** (`4`), **Força + Defesa** (`4` / `+16 BLK`), **Queimadura** (`4`) e golpe pesado (`24`), testando os **2 Elementos Divinos acumulados e as Relíquias sorteadas do pool global (`18` efeitos) via Elites, Lojas e Eventos**.
 
 ---
 

@@ -148,7 +148,7 @@ export function HudBar() {
               openOverlay('DECK');
             }}
             data-testid="open-deck-btn"
-            title={`Grimório (${state.character.deck.length} cartas)`}
+            title={`Baralho (${state.character.deck.length} cartas)`}
             aria-label={`Baralho (${state.character.deck.length})`}
           >
             <DeckCardsIcon size={25} />

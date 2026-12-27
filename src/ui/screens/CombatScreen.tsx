@@ -769,13 +769,13 @@ export function CombatScreen() {
                     ? '#d99891'
                     : '#9ab4b8',
               }}
-              title={`Soma dos ataques inimigos neste turno (${totalThreat}) após seu Bloqueio (${combat.playerBlock}).`}
+              title={`Soma dos ataques inimigos neste turno (${totalThreat}) após sua Defesa (${combat.playerBlock}).`}
             >
               Ameaça: {totalThreat}
               {combat.playerBlock > 0
                 ? netHpLoss > 0
                   ? ` (→ -${netHpLoss} HP)`
-                  : ' (Bloqueado)'
+                  : ' (Defendido)'
                 : ''}
               {netHpLoss >= state.character.hp ? ' • Letal' : ''}
             </div>

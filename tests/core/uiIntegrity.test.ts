@@ -433,4 +433,26 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(nodeSrc).toContain('node.narrativeText');
     expect(nodeSrc).toContain('onInspect');
   });
+
+  it('uses consistent Defesa and Baralho terminology across UI and core architecture docs (#40)', () => {
+    for (const rel of [
+      'src/ui/components/DeckModal.tsx',
+      'src/ui/components/HudBar.tsx',
+      'src/ui/screens/RewardScreen.tsx',
+      'src/ui/screens/CombatScreen.tsx',
+      'docs/architecture/README.md',
+      'docs/architecture/combat-system.md',
+      'docs/architecture/bestiary.md',
+      'docs/architecture/art-and-ui-direction.md',
+    ]) {
+      const content = readSrc(rel);
+      expect(content).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado)\b/);
+    }
+
+    expect(readSrc('src/ui/components/DeckModal.tsx')).toContain('Baralho da Sombra');
+    expect(readSrc('src/ui/components/HudBar.tsx')).toContain('Baralho (');
+    expect(readSrc('src/ui/screens/RewardScreen.tsx')).toContain('adicionada ao baralho');
+    expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('após sua Defesa');
+    expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('(Defendido)');
+  });
 });

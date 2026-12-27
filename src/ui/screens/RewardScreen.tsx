@@ -178,7 +178,7 @@ export function RewardScreen() {
                 fontSize: '0.88rem',
               }}
             >
-              ✓ Carta adicionada ao grimório
+              ✓ Carta adicionada ao baralho
             </div>
           )}
         </section>
