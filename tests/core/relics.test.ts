@@ -6,6 +6,10 @@ import {
   playCard,
 } from '../../src/core/combat/combatEngine';
 import { applyRelicHooks } from '../../src/core/combat/hooks';
+import {
+  hasRelicAffinityMatch,
+  rollUniqueRelic,
+} from '../../src/core/events/relicPool';
 import { createRng } from '../../src/core/rng/seededRng';
 import type {
   CharacterState,
@@ -13,7 +17,13 @@ import type {
   RelicEffectDefinition,
   RelicInstance,
 } from '../../src/core/types';
-import { CARDS, RELIC_EFFECTS } from '../../src/data';
+import {
+  CARDS,
+  GAME_CATALOGS,
+  MYTHS,
+  RELIC_EFFECTS,
+  RELIC_VISUALS,
+} from '../../src/data';
 
 function makeRelic(effectId: keyof typeof RELIC_EFFECTS): RelicInstance {
   const def = RELIC_EFFECTS[effectId];
@@ -202,5 +212,48 @@ describe('relics complete coverage & deck reshuffle', () => {
     expect(redrawn.combat.discardPile.length).toBe(0);
     expect(redrawn.combat.hand.length).toBe(ctx.combat.hand.length + 2);
     expect(redrawn.combat.log.some((l) => l.includes('Descarte reembaralhado'))).toBe(true);
+  });
+
+  it('prefers matching thematic affinity visuals/effects without ever locking out global abilities (#73)', () => {
+    const usedIds: string[] = [];
+    const ownedVisuals: string[] = [];
+    let rng = createRng(101);
+
+    // Must still drain all 18 global effects across any myth without returning null prematurely
+    for (let i = 0; i < 18; i++) {
+      const rolled = rollUniqueRelic(
+        MYTHS.myth_odyssey,
+        usedIds,
+        ownedVisuals,
+        GAME_CATALOGS,
+        rng
+      );
+      expect(rolled).not.toBeNull();
+      usedIds.push(rolled!.relic.effectId);
+      ownedVisuals.push(rolled!.relic.visualId);
+      rng = rolled!.nextRng;
+    }
+    expect(new Set(usedIds).size).toBe(18);
+    expect(
+      rollUniqueRelic(MYTHS.myth_odyssey, usedIds, ownedVisuals, GAME_CATALOGS, rng)
+    ).toBeNull();
+
+    // Affinity weighting increases thematic pair frequency significantly over 200 rolls
+    let affinityMatches = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rolled = rollUniqueRelic(
+        MYTHS.myth_typhon,
+        [],
+        [],
+        GAME_CATALOGS,
+        createRng(seed)
+      )!;
+      const vis = RELIC_VISUALS[rolled.relic.visualId];
+      const eff = RELIC_EFFECTS[rolled.relic.effectId];
+      if (hasRelicAffinityMatch(vis, eff)) {
+        affinityMatches += 1;
+      }
+    }
+    expect(affinityMatches).toBeGreaterThan(100);
   });
 });

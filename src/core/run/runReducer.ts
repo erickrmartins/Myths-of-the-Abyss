@@ -11,6 +11,7 @@ import {
   buyShopRelic,
   createShopState,
   removeShopCard,
+  rerollShopCards,
 } from '../events/shopEngine';
 import {
   buildMythMapWithRng,
@@ -849,6 +850,32 @@ export function runReducer(
         ...state,
         character: res.character,
         shopState: res.shopState,
+      };
+    }
+
+    case 'REROLL_SHOP': {
+      if (state.phase !== 'SHOP' || !state.shopState) {
+        return state;
+      }
+      const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+      if (!currentMyth) {
+        return state;
+      }
+      const res = rerollShopCards(
+        currentMyth,
+        state.character,
+        state.shopState,
+        catalogs,
+        state.rng
+      );
+      if (!res) {
+        return state;
+      }
+      return {
+        ...state,
+        character: res.character,
+        shopState: res.shopState,
+        rng: res.nextRng,
       };
     }
 

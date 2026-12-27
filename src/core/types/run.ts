@@ -117,6 +117,7 @@ export type RunAction =
   | { type: 'BUY_SHOP_CARD'; offerId: string }
   | { type: 'BUY_SHOP_RELIC'; offerId: string }
   | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
+  | { type: 'REROLL_SHOP' }
   | { type: 'LEAVE_SHOP' }
   | { type: 'CHOOSE_PREPARATION_HEAL' }
   | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }

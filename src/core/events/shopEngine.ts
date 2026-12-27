@@ -15,23 +15,28 @@ export const SHOP_CARD_PRICE_MIN = 25;
 export const SHOP_CARD_PRICE_MAX = 55;
 export const SHOP_RELIC_PRICE = 75;
 export const SHOP_CARD_REMOVAL_PRICE = 40;
+export const SHOP_REROLL_PRICE = 15;
 export const SHOP_CARD_OFFER_COUNT = 4;
 
-/**
- * Generates deterministic Shop inventory (4 cards, 1 unique relic, 1 card removal option).
- */
-export function createShopState(
+function rollShopCardOffers(
   myth: MythDefinition,
-  character: CharacterState,
-  usedRelicEffectIds: readonly string[],
   catalogs: GameCatalogs,
-  rng: RngState
-): { shopState: ShopState; nextRng: RngState } {
+  rng: RngState,
+  offerIdPrefix: string,
+  excludeCardIds: readonly string[] = []
+): { cardOffers: ShopOfferCard[]; nextRng: RngState } {
   const mythCards = myth.cardPoolIds
     .map((id) => catalogs.cards[id])
     .filter((c): c is CardDefinition => Boolean(c));
 
-  const shuffledCards = shuffle(mythCards, rng);
+  const preferredCards =
+    excludeCardIds.length > 0
+      ? mythCards.filter((c) => !excludeCardIds.includes(c.id))
+      : mythCards;
+  const sourcePool =
+    preferredCards.length >= SHOP_CARD_OFFER_COUNT ? preferredCards : mythCards;
+
+  const shuffledCards = shuffle(sourcePool, rng);
   let nextRng = shuffledCards.nextRng;
   const selectedCards = shuffledCards.items.slice(0, SHOP_CARD_OFFER_COUNT);
 
@@ -47,12 +52,33 @@ export function createShopState(
         : priceRoll.value;
 
     return {
-      offerId: `shop-card-${index}-${card.id}`,
+      offerId: `${offerIdPrefix}-${index}-${card.id}`,
       card,
       price,
       sold: false,
     };
   });
+
+  return { cardOffers, nextRng };
+}
+
+/**
+ * Generates deterministic Shop inventory (4 cards, 1 unique relic, 1 card removal option).
+ */
+export function createShopState(
+  myth: MythDefinition,
+  character: CharacterState,
+  usedRelicEffectIds: readonly string[],
+  catalogs: GameCatalogs,
+  rng: RngState
+): { shopState: ShopState; nextRng: RngState } {
+  const { cardOffers, nextRng: postCardsRng } = rollShopCardOffers(
+    myth,
+    catalogs,
+    rng,
+    'shop-card'
+  );
+  let nextRng = postCardsRng;
 
   const relicOffers: ShopOfferRelic[] = [];
   const ownedVisualIds = character.relics.map((r) => r.visualId);
@@ -80,8 +106,48 @@ export function createShopState(
       relicOffers,
       cardRemovalPrice: SHOP_CARD_REMOVAL_PRICE,
       cardRemoved: false,
+      rerollPrice: SHOP_REROLL_PRICE,
+      rerolled: false,
     },
     nextRng,
+  };
+}
+
+/**
+ * Spends Gold once per Shop visit to reroll all 4 card offers from the current myth pool (#73).
+ */
+export function rerollShopCards(
+  myth: MythDefinition,
+  character: CharacterState,
+  shopState: ShopState,
+  catalogs: GameCatalogs,
+  rng: RngState
+): { character: CharacterState; shopState: ShopState; nextRng: RngState } | null {
+  const price = shopState.rerollPrice ?? SHOP_REROLL_PRICE;
+  if (shopState.rerolled || character.gold < price) {
+    return null;
+  }
+
+  const currentCardIds = shopState.cardOffers.map((o) => o.card.id);
+  const rolled = rollShopCardOffers(
+    myth,
+    catalogs,
+    rng,
+    'shop-reroll-card',
+    currentCardIds
+  );
+
+  return {
+    character: {
+      ...character,
+      gold: character.gold - price,
+    },
+    shopState: {
+      ...shopState,
+      cardOffers: rolled.cardOffers,
+      rerolled: true,
+    },
+    nextRng: rolled.nextRng,
   };
 }
 

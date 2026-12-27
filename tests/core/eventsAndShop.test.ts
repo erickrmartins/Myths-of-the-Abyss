@@ -10,6 +10,8 @@ import {
   buyShopRelic,
   createShopState,
   removeShopCard,
+  rerollShopCards,
+  SHOP_REROLL_PRICE,
 } from '../../src/core/events/shopEngine';
 import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState } from '../../src/core/types';
@@ -159,6 +161,39 @@ describe('preparation, shop & hybrid relic pools', () => {
         MYTHS.myth_daedalus,
         GAME_CATALOGS,
         createRng(1)
+      )
+    ).toBeNull();
+
+    // #73: Paid Shop card reroll refreshes offers once and enforces Gold cost
+    const lowGoldChar = { ...makeRichChar(), gold: SHOP_REROLL_PRICE - 1 };
+    expect(
+      rerollShopCards(
+        MYTHS.myth_daedalus,
+        lowGoldChar,
+        shopState,
+        GAME_CATALOGS,
+        createRng(9)
+      )
+    ).toBeNull();
+
+    const richBeforeReroll = makeRichChar();
+    const rerolled = rerollShopCards(
+      MYTHS.myth_daedalus,
+      richBeforeReroll,
+      shopState,
+      GAME_CATALOGS,
+      createRng(9)
+    )!;
+    expect(rerolled.character.gold).toBe(richBeforeReroll.gold - SHOP_REROLL_PRICE);
+    expect(rerolled.shopState.rerolled).toBe(true);
+    expect(rerolled.shopState.cardOffers.length).toBe(4);
+    expect(
+      rerollShopCards(
+        MYTHS.myth_daedalus,
+        rerolled.character,
+        rerolled.shopState,
+        GAME_CATALOGS,
+        rerolled.nextRng
       )
     ).toBeNull();
   });

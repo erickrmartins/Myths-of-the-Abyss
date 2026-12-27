@@ -163,6 +163,23 @@ describe('GAME_CATALOGS integrity', () => {
         expect(card.price, `${card.id} price <= 55 (#60)`).toBeLessThanOrEqual(55);
       }
     }
+
+    // #73: 100% of 18 relic effects and 30 relic visuals must carry valid affinity tags
+    const validTags = new Set(['FIRE', 'POISON', 'DEFENSE', 'OFFENSE', 'UTILITY']);
+    expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
+    expect(Object.keys(RELIC_VISUALS).length).toBe(30);
+    for (const eff of Object.values(RELIC_EFFECTS)) {
+      expect(eff.affinityTags && eff.affinityTags.length > 0, `${eff.id} affinityTags`).toBe(true);
+      for (const tag of eff.affinityTags ?? []) {
+        expect(validTags.has(tag)).toBe(true);
+      }
+    }
+    for (const vis of Object.values(RELIC_VISUALS)) {
+      expect(vis.affinityTags && vis.affinityTags.length > 0, `${vis.id} affinityTags`).toBe(true);
+      for (const tag of vis.affinityTags ?? []) {
+        expect(validTags.has(tag)).toBe(true);
+      }
+    }
   });
 
   it('ensures every SVG asset referenced in catalogs exists under public/', () => {

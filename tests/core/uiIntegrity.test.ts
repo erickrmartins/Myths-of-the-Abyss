@@ -399,4 +399,11 @@ describe('UI z-index layering invariants (#64)', () => {
       }
     }
   });
+
+  it('wires Shop card reroll button and REROLL_SHOP action (#73)', () => {
+    const shopSrc = readSrc('src/ui/screens/ShopScreen.tsx');
+    expect(shopSrc).toContain('shop-reroll-btn');
+    expect(shopSrc).toContain("type: 'REROLL_SHOP'");
+    expect(shopSrc).toContain('SHOP_REROLL_PRICE');
+  });
 });

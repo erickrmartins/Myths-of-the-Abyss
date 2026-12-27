@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SHOP_REROLL_PRICE } from '../../core/events/shopEngine';
 import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
@@ -136,7 +137,7 @@ export function ShopScreen() {
           })}
         </div>
 
-        {/* Bottom Row: Relics left-center & Card Removal placard right */}
+        {/* Bottom Row: Relics left, Shop Reroll center, Card Removal placard right */}
         <div
           style={{
             position: 'relative',
@@ -216,6 +217,57 @@ export function ShopScreen() {
               );
             })}
           </div>
+
+          {/* Paid Card Reroll (once per Shop visit #73) */}
+          {(() => {
+            const rerollPrice = shop.rerollPrice ?? SHOP_REROLL_PRICE;
+            const rerollAffordable = state.character.gold >= rerollPrice;
+            const rerollDisabled = Boolean(shop.rerolled) || !rerollAffordable;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={rerollDisabled}
+                  onClick={() => {
+                    playUiSfx('SHOP_BUY');
+                    dispatch({ type: 'REROLL_SHOP' });
+                  }}
+                  data-testid="shop-reroll-btn"
+                  title="Substitui as 4 cartas à venda por novas ofertas deste mito (1 uso por loja)."
+                  style={{
+                    padding: '10px 18px',
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
+                    color: shop.rerolled ? 'var(--muted-moss)' : '#e4e7e8',
+                  }}
+                >
+                  {shop.rerolled ? 'Cartas Renovadas' : 'Renovar Cartas'}
+                </button>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    color: shop.rerolled
+                      ? 'var(--muted-moss)'
+                      : rerollAffordable
+                      ? '#c2a069'
+                      : '#cf746d',
+                  }}
+                >
+                  <GoldIcon size={15} />
+                  {shop.rerolled
+                    ? 'Esgotado'
+                    : rerollAffordable
+                    ? rerollPrice
+                    : `${rerollPrice} (Insuf.)`}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Dedicated Painted "Card Removal Service!" Placard */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>

@@ -16,6 +16,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     hookType: 'MAP_BYPASS',
     effectKind: 'BYPASS_MAP',
     maxUses: 3,
+    affinityTags: ['UTILITY'],
   },
   relic_effect_start_energy: {
     id: 'relic_effect_start_energy',
@@ -25,6 +26,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_COMBAT_START',
     effectKind: 'GAIN_ENERGY',
     value: 1,
+    affinityTags: ['UTILITY', 'OFFENSE'],
   },
   relic_effect_start_draw: {
     id: 'relic_effect_start_draw',
@@ -34,6 +36,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_COMBAT_START',
     effectKind: 'DRAW_CARDS',
     value: 2,
+    affinityTags: ['UTILITY'],
   },
   relic_effect_start_block: {
     id: 'relic_effect_start_block',
@@ -43,6 +46,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_COMBAT_START',
     effectKind: 'GAIN_BLOCK',
     value: 10,
+    affinityTags: ['DEFENSE'],
   },
   relic_effect_start_strength: {
     id: 'relic_effect_start_strength',
@@ -53,6 +57,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     effectKind: 'APPLY_SELF_STATUS',
     statusId: 'STRENGTH',
     value: 1,
+    affinityTags: ['OFFENSE'],
   },
   relic_effect_start_poison: {
     id: 'relic_effect_start_poison',
@@ -63,6 +68,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     effectKind: 'APPLY_ALL_ENEMIES_STATUS',
     statusId: 'POISON',
     value: 3,
+    affinityTags: ['POISON'],
   },
   relic_effect_start_burn: {
     id: 'relic_effect_start_burn',
@@ -73,6 +79,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     effectKind: 'APPLY_ALL_ENEMIES_STATUS',
     statusId: 'BURN',
     value: 8,
+    affinityTags: ['FIRE'],
   },
   relic_effect_start_weak: {
     id: 'relic_effect_start_weak',
@@ -83,6 +90,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     effectKind: 'APPLY_ALL_ENEMIES_STATUS',
     statusId: 'WEAK',
     value: 2,
+    affinityTags: ['DEFENSE', 'POISON'],
   },
   relic_effect_ambush_damage: {
     id: 'relic_effect_ambush_damage',
@@ -92,6 +100,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_COMBAT_START',
     effectKind: 'DAMAGE_ALL_ENEMIES',
     value: 8,
+    affinityTags: ['OFFENSE', 'FIRE'],
   },
   relic_effect_turn_block: {
     id: 'relic_effect_turn_block',
@@ -101,6 +110,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_TURN_START',
     effectKind: 'GAIN_BLOCK',
     value: 3,
+    affinityTags: ['DEFENSE'],
   },
   relic_effect_low_hp_energy: {
     id: 'relic_effect_low_hp_energy',
@@ -110,6 +120,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_TURN_START',
     effectKind: 'LOW_HP_ENERGY',
     value: 1,
+    affinityTags: ['UTILITY', 'DEFENSE'],
   },
   relic_effect_retain_block: {
     id: 'relic_effect_retain_block',
@@ -119,6 +130,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_TURN_END',
     effectKind: 'RETAIN_BLOCK',
     value: 5,
+    affinityTags: ['DEFENSE'],
   },
   relic_effect_attack_thorns: {
     id: 'relic_effect_attack_thorns',
@@ -128,6 +140,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_ATTACK_PLAYED',
     effectKind: 'DAMAGE_ALL_ENEMIES',
     value: 2,
+    affinityTags: ['OFFENSE'],
   },
   relic_effect_attack_burn: {
     id: 'relic_effect_attack_burn',
@@ -138,6 +151,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     effectKind: 'APPLY_ALL_ENEMIES_STATUS',
     statusId: 'BURN',
     value: 2,
+    affinityTags: ['FIRE', 'OFFENSE'],
   },
   relic_effect_skill_block: {
     id: 'relic_effect_skill_block',
@@ -147,6 +161,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_SKILL_PLAYED',
     effectKind: 'GAIN_BLOCK',
     value: 2,
+    affinityTags: ['DEFENSE', 'UTILITY'],
   },
   relic_effect_retaliate_status: {
     id: 'relic_effect_retaliate_status',
@@ -159,6 +174,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     value: 2,
     secondaryStatusId: 'WEAK',
     secondaryValue: 1,
+    affinityTags: ['FIRE', 'DEFENSE'],
   },
   relic_effect_kill_heal: {
     id: 'relic_effect_kill_heal',
@@ -168,6 +184,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_ENEMY_KILLED',
     effectKind: 'HEAL',
     value: 3,
+    affinityTags: ['DEFENSE', 'POISON'],
   },
   relic_effect_kill_energy: {
     id: 'relic_effect_kill_energy',
@@ -177,11 +194,12 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
     trigger: 'ON_HEAL',
     effectKind: 'GAIN_ENERGY',
     value: 1,
+    affinityTags: ['UTILITY', 'DEFENSE'],
   },
 };
 
 /**
- * 15 Myth-themed visual identities (5 per myth) combined with any unused ability from RELIC_EFFECTS.
+ * 30 Myth-themed visual identities (5 per myth) combined with any unused ability from RELIC_EFFECTS (#73).
  */
 export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
   visual_thread_ariadne: {
@@ -190,6 +208,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Fio de Ariadne',
     loreText: 'Um carretel dourado que pulsa na direção da saída.',
     iconPath: './assets/relics/ariadne_thread.svg',
+    affinityTags: ['UTILITY'],
   },
   visual_daedalus_gear: {
     id: 'visual_daedalus_gear',
@@ -197,6 +216,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Engrenagem de Dédalo',
     loreText: 'Bronze oxidado arrancado do coração de Talos.',
     iconPath: './assets/relics/daedalus_gear.svg',
+    affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_wax_wing: {
     id: 'visual_wax_wing',
@@ -204,6 +224,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Pena de Ícaro',
     loreText: 'Ainda morna, manchada de cera e sal antigo.',
     iconPath: './assets/relics/wax_wing.svg',
+    affinityTags: ['UTILITY', 'OFFENSE'],
   },
   visual_icarus_sun_seal: {
     id: 'visual_icarus_sun_seal',
@@ -211,6 +232,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Selo Solar de Ícaro',
     loreText: 'Medalhão escurecido pela queda próximo ao sol.',
     iconPath: './assets/relics/icarus_sun_seal.svg',
+    affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_minotaur_horn: {
     id: 'visual_minotaur_horn',
@@ -218,6 +240,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Chifre Lascado do Touro',
     loreText: 'Marfim rachado que ainda reverbera o rugido do labirinto.',
     iconPath: './assets/relics/minotaur_horn.svg',
+    affinityTags: ['OFFENSE'],
   },
 
   visual_siren_shell: {
@@ -226,6 +249,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Concha das Sereias',
     loreText: 'Carrega murmúrios abafados de marinheiros perdidos.',
     iconPath: './assets/relics/siren_shell.svg',
+    affinityTags: ['POISON', 'UTILITY'],
   },
   visual_storm_bottle: {
     id: 'visual_storm_bottle',
@@ -233,6 +257,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Odre dos Ventos',
     loreText: 'Costurado com couro marinho por Éolo.',
     iconPath: './assets/relics/storm_bottle.svg',
+    affinityTags: ['UTILITY'],
   },
   visual_olive_twig: {
     id: 'visual_olive_twig',
@@ -240,6 +265,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Ramo de Ítaca',
     loreText: 'Folhas secas pálidas que resistem à maresia.',
     iconPath: './assets/relics/olive_twig.svg',
+    affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_odysseus_bow: {
     id: 'visual_odysseus_bow',
@@ -247,6 +273,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Arco Encordoado de Ítaca',
     loreText: 'Madeira negra tensionada apenas por mãos obstinadas.',
     iconPath: './assets/relics/odysseus_bow.svg',
+    affinityTags: ['OFFENSE'],
   },
   visual_scylla_scale: {
     id: 'visual_scylla_scale',
@@ -254,6 +281,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Escama do Estreito',
     loreText: 'Placa abissal fria desprendida dos rochedos de Cila.',
     iconPath: './assets/relics/scylla_scale.svg',
+    affinityTags: ['DEFENSE', 'POISON'],
   },
 
   visual_loki_boots: {
@@ -262,6 +290,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Sapatos de Loki',
     loreText: 'Permitem caminhar sobre o ar e cinzas em chamas.',
     iconPath: './assets/relics/loki_boots.svg',
+    affinityTags: ['UTILITY', 'OFFENSE'],
   },
   visual_fenrir_chain: {
     id: 'visual_fenrir_chain',
@@ -269,6 +298,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Elo de Gleipnir',
     loreText: 'Fita metálica fina impossível de romper.',
     iconPath: './assets/relics/fenrir_chain.svg',
+    affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_ember_muspel: {
     id: 'visual_ember_muspel',
@@ -276,6 +306,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Brasa de Muspelheim',
     loreText: 'Nunca se apaga mesmo sob o Fimbulvetr.',
     iconPath: './assets/relics/ember_muspel.svg',
+    affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_surtr_ash_shard: {
     id: 'visual_surtr_ash_shard',
@@ -283,6 +314,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Fragmento de Surtr',
     loreText: 'Estilhaço negro que exala calor seco sem chama.',
     iconPath: './assets/relics/surtr_ash_shard.svg',
+    affinityTags: ['FIRE'],
   },
   visual_ymir_frost_core: {
     id: 'visual_ymir_frost_core',
@@ -290,6 +322,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Núcleo do Fimbulvetr',
     loreText: 'Cristal de gelo cinzento anterior ao próprio tempo.',
     iconPath: './assets/relics/ymir_frost_core.svg',
+    affinityTags: ['DEFENSE'],
   },
 
   // ===== MITO 4 (MENOR): SUSANOO E YAMATA NO OROCHI =====
@@ -299,6 +332,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Pente de Kushinadahime',
     loreText: 'Madeira talhada que guarda uma presença protetora.',
     iconPath: './assets/relics/kushinada_comb.svg',
+    affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_sake_gourd: {
     id: 'visual_sake_gourd',
@@ -306,6 +340,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Cabaça dos Oito Barris',
     loreText: 'Ainda exala o vapor forte que derrubou a serpente.',
     iconPath: './assets/relics/sake_gourd.svg',
+    affinityTags: ['POISON', 'UTILITY'],
   },
   visual_orochi_fang: {
     id: 'visual_orochi_fang',
@@ -313,6 +348,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Presa de Oito Vales',
     loreText: 'Marfim enegrecido gotejando névoa fria.',
     iconPath: './assets/relics/orochi_fang.svg',
+    affinityTags: ['POISON', 'OFFENSE'],
   },
   visual_izumo_bell: {
     id: 'visual_izumo_bell',
@@ -320,6 +356,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Sino Partido de Izumo',
     loreText: 'Bronze antigo cujo som corta a neblina densa.',
     iconPath: './assets/relics/izumo_bell.svg',
+    affinityTags: ['UTILITY', 'DEFENSE'],
   },
   visual_kusanagi_shard: {
     id: 'visual_kusanagi_shard',
@@ -327,6 +364,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Estilhaço da Cauda',
     loreText: 'Fragmento metálico encontrado dentro da última cabeça.',
     iconPath: './assets/relics/kusanagi_shard.svg',
+    affinityTags: ['OFFENSE', 'FIRE'],
   },
 
   // ===== MITO 5 (ÉPICO): SIGURD E O DRAGÃO FAFNIR =====
@@ -336,6 +374,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Fragmento de Gram',
     loreText: 'Aço partido por Odin capaz de fender uma bigorna.',
     iconPath: './assets/relics/gram_shard.svg',
+    affinityTags: ['OFFENSE'],
   },
   visual_andvaranaut_ring: {
     id: 'visual_andvaranaut_ring',
@@ -343,6 +382,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Anel de Andvari',
     loreText: 'Ouro frio cuja maldição atrai quem o contempla.',
     iconPath: './assets/relics/andvaranaut_ring.svg',
+    affinityTags: ['UTILITY', 'POISON'],
   },
   visual_fafnir_scale: {
     id: 'visual_fafnir_scale',
@@ -350,6 +390,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Escama de Gnitaheiðr',
     loreText: 'Placa espessa manchada pelo sangue do dragão.',
     iconPath: './assets/relics/fafnir_scale.svg',
+    affinityTags: ['DEFENSE'],
   },
   visual_regin_hammer: {
     id: 'visual_regin_hammer',
@@ -357,6 +398,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Martelo de Regin',
     loreText: 'Ferramenta pesada marcada por ambição e traição.',
     iconPath: './assets/relics/regin_hammer.svg',
+    affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_hindarfjall_ember: {
     id: 'visual_hindarfjall_ember',
@@ -364,6 +406,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Brasa de Hindarfjall',
     loreText: 'Fogo silencioso do muro que cercava Brynhild.',
     iconPath: './assets/relics/hindarfjall_ember.svg',
+    affinityTags: ['FIRE', 'DEFENSE'],
   },
 
   // ===== MITO 6 (APOCALÍPTICO): TIFONOMAQUIA — A IRA DE TÍFON =====
@@ -373,6 +416,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Cinza do Monte Etna',
     loreText: 'Pó vulcânico que nunca esfria completamente.',
     iconPath: './assets/relics/typhon_ash.svg',
+    affinityTags: ['FIRE'],
   },
   visual_echidna_scale: {
     id: 'visual_echidna_scale',
@@ -380,6 +424,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Escama de Equidna',
     loreText: 'Quitina escura da mãe de todas as pragas.',
     iconPath: './assets/relics/echidna_scale.svg',
+    affinityTags: ['POISON', 'DEFENSE'],
   },
   visual_zeus_sinew: {
     id: 'visual_zeus_sinew',
@@ -387,6 +432,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Tendão Divino',
     loreText: 'Fio luminoso oculto nas cavernas da Cilícia.',
     iconPath: './assets/relics/zeus_sinew.svg',
+    affinityTags: ['OFFENSE', 'UTILITY'],
   },
   visual_hydra_fang: {
     id: 'visual_hydra_fang',
@@ -394,6 +440,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Presa da Hidra',
     loreText: 'Dente curvo que exala veneno constante.',
     iconPath: './assets/relics/hydra_fang.svg',
+    affinityTags: ['POISON'],
   },
   visual_storm_eye: {
     id: 'visual_storm_eye',
@@ -401,5 +448,6 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     name: 'Olho do Furacão',
     loreText: 'Fragmento de vidro obsidiano forjado pelo raio.',
     iconPath: './assets/relics/storm_eye.svg',
+    affinityTags: ['UTILITY', 'FIRE'],
   },
 };
