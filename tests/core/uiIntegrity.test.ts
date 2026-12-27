@@ -370,4 +370,33 @@ describe('UI z-index layering invariants (#64)', () => {
       expect(src).not.toContain('padding="24px 20px 104px"');
     }
   });
+
+  it('preserves LIMBO tokens, removes dead CSS/props, and eliminates legacy parchment hexes (#58)', () => {
+    const tokensCss = readSrc('src/ui/styles/tokens.css');
+    for (const token of [
+      '--surface-stone',
+      '--accent-amber',
+      '--magic-cold',
+      '--corruption',
+      '--danger',
+    ]) {
+      expect(tokensCss).toContain(token);
+    }
+
+    expect(readSrc('src/ui/styles/global.css')).not.toContain('.screen-container');
+    expect(readSrc('src/ui/screens/MapScreen.module.css')).not.toContain('.legendScroll');
+    expect(readSrc('src/ui/components/MapNodeView.tsx')).not.toContain('inkColor?:');
+
+    for (const rel of [
+      'src/ui/components/DiegeticUi.module.css',
+      'src/ui/components/GlobalModals.tsx',
+      'src/ui/components/MythRouletteOverlay.module.css',
+      'src/ui/screens/StartScreen.tsx',
+    ]) {
+      const content = readSrc(rel);
+      for (const hex of ['#c18a4b', '#efe7d6', '#f4ebd8', '#a69c83']) {
+        expect(content).not.toContain(hex);
+      }
+    }
+  });
 });

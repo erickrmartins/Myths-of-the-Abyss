@@ -134,7 +134,7 @@ export function GlobalModals() {
             aria-valuetext={muted ? 'Silenciado' : `${Math.round(volume * 100)}%`}
             data-testid="master-volume-slider"
             onChange={(e) => setMasterVolume(Number(e.target.value) / 100)}
-            style={{ width: '100%', accentColor: '#c18a4b', cursor: 'pointer' }}
+            style={{ width: '100%', accentColor: 'var(--accent-amber)', cursor: 'pointer' }}
           />
         </div>
 

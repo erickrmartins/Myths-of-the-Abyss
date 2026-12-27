@@ -121,7 +121,7 @@ export function StartScreen() {
     fontSize: '1.35rem',
     fontFamily: 'var(--font-body)',
     fontWeight: 600,
-    color: '#efe7d6',
+    color: 'var(--text-bright)',
     textShadow: '0 2px 6px #000',
     minWidth: 250,
   };
@@ -219,13 +219,13 @@ export function StartScreen() {
                   borderRadius: 4,
                   border:
                     openingBonus === key
-                      ? '1px solid #c18a4b'
+                      ? '1px solid var(--accent-amber)'
                       : '1px solid rgba(207, 212, 214, 0.28)',
                   background:
                     openingBonus === key
-                      ? 'rgba(193, 138, 75, 0.22)'
+                      ? 'rgba(158, 125, 74, 0.22)'
                       : 'rgba(12, 15, 18, 0.72)',
-                  color: openingBonus === key ? '#efe7d6' : '#9ea4a7',
+                  color: openingBonus === key ? 'var(--text-bright)' : '#9ea4a7',
                 }}
               >
                 {openingBonus === key ? `✓ ${label}` : label}
@@ -378,7 +378,7 @@ export function StartScreen() {
                   width: 140,
                   padding: '5px 10px',
                   borderRadius: 4,
-                  border: '1px solid #a69c83',
+                  border: '1px solid var(--muted-moss)',
                   background: 'rgba(15, 19, 22, 0.88)',
                   color: '#fff',
                 }}
