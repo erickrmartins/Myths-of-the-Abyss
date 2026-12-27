@@ -1,0 +1,5246 @@
+{
+  "generatedAt": "2026-12-27T22:41:42.609Z",
+  "durationSec": 30.14,
+  "snapshots": {
+    "act1PreBoss": {
+      "hp": 20,
+      "maxHp": 20,
+      "stats": {
+        "strength": 1,
+        "agility": 1,
+        "intellect": 1,
+        "constitution": 2
+      },
+      "deckSize": 14,
+      "relics": 2
+    },
+    "act2PreBoss": {
+      "hp": 15,
+      "maxHp": 30,
+      "stats": {
+        "strength": 2,
+        "agility": 3,
+        "intellect": 2,
+        "constitution": 3
+      },
+      "deckSize": 20,
+      "relics": 4
+    },
+    "act3PreBoss": {
+      "hp": 50,
+      "maxHp": 50,
+      "stats": {
+        "strength": 3,
+        "agility": 4,
+        "intellect": 3,
+        "constitution": 5
+      },
+      "deckSize": 28,
+      "relics": 6
+    }
+  },
+  "campaignsBefore": {
+    "runsPerProfile": 1000,
+    "byProfile": {
+      "aleatorio": {
+        "winRate": 0.1,
+        "act1ClearRate": 4.8,
+        "act2ClearRate": 0.3,
+        "avgBattlesWon": 4.671,
+        "avgEliteWins": 0.375,
+        "avgBossWins": 0.052,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 11.851,
+        "avgRelics": 0.457,
+        "avgGoldEarned": 104.135,
+        "avgAmbushDamage": 4.732,
+        "avgCombatTurns": 22.552,
+        "topKillers": [
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 185,
+            "pct": 18.51851851851852
+          },
+          {
+            "killer": "Ave de Bronze (myth_daedalus)",
+            "count": 170,
+            "pct": 17.017017017017018
+          },
+          {
+            "killer": "Oni da Névoa (myth_orochi)",
+            "count": 130,
+            "pct": 13.013013013013014
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 102,
+            "pct": 10.21021021021021
+          },
+          {
+            "killer": "Protótipo de Talos (myth_daedalus)",
+            "count": 88,
+            "pct": 8.80880880880881
+          },
+          {
+            "killer": "Tengu Corvo (myth_orochi)",
+            "count": 61,
+            "pct": 6.106106106106106
+          },
+          {
+            "killer": "Serpente de Orochi (myth_orochi)",
+            "count": 58,
+            "pct": 5.805805805805806
+          },
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 55,
+            "pct": 5.505505505505505
+          },
+          {
+            "killer": "Guarda Cretense (myth_daedalus)",
+            "count": 49,
+            "pct": 4.904904904904905
+          },
+          {
+            "killer": "Autômato de Bronze (myth_daedalus)",
+            "count": 27,
+            "pct": 2.7027027027027026
+          },
+          {
+            "killer": "Kappa do Rio Hi (myth_orochi)",
+            "count": 14,
+            "pct": 1.4014014014014013
+          },
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 12,
+            "pct": 1.2012012012012012
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 1,
+            "winRate": 0.7092198581560284
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 0,
+            "winRate": 0
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 140,
+            "winRate": 0.7142857142857143
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 146,
+            "winRate": 0.684931506849315
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 148,
+            "winRate": 0.6756756756756757
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 148,
+            "winRate": 0.6756756756756757
+          },
+          {
+            "cardId": "orochi_sake_daze",
+            "name": "Entorpecer dos Barris",
+            "count": 153,
+            "winRate": 0.6535947712418301
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 154,
+            "winRate": 0.6493506493506493
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 202,
+            "winRate": 0.49504950495049505
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 994,
+            "winRate": 0.1006036217303823
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 997,
+            "winRate": 0.10030090270812438
+          },
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 1000,
+            "winRate": 0.1
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 1000,
+            "winRate": 0.1
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 149,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_oil_flask",
+            "name": "Ânfora Inflamável",
+            "count": 168,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 159,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 145,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_kushinada_ward",
+            "name": "Amuleto do Pente",
+            "count": 147,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 194,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 162,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 152,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 159,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_stone_shield",
+            "name": "Égide do Corredor",
+            "count": 158,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 145,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 163,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_eight_gates_guard",
+            "name": "Cerca dos Oito Portões",
+            "count": 124,
+            "winRate": 0
+          }
+        ]
+      },
+      "agressivo": {
+        "winRate": 3,
+        "act1ClearRate": 19.900000000000002,
+        "act2ClearRate": 5,
+        "avgBattlesWon": 6.68,
+        "avgEliteWins": 0.679,
+        "avgBossWins": 0.279,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 14.392,
+        "avgRelics": 0.966,
+        "avgGoldEarned": 164.226,
+        "avgAmbushDamage": 6.126,
+        "avgCombatTurns": 20.632,
+        "topKillers": [
+          {
+            "killer": "Ave de Bronze (myth_daedalus)",
+            "count": 145,
+            "pct": 14.948453608247423
+          },
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 144,
+            "pct": 14.845360824742269
+          },
+          {
+            "killer": "Oni da Névoa (myth_orochi)",
+            "count": 109,
+            "pct": 11.237113402061857
+          },
+          {
+            "killer": "Tengu Corvo (myth_orochi)",
+            "count": 108,
+            "pct": 11.134020618556702
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 92,
+            "pct": 9.484536082474227
+          },
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 85,
+            "pct": 8.762886597938143
+          },
+          {
+            "killer": "Autômato de Bronze (myth_daedalus)",
+            "count": 50,
+            "pct": 5.154639175257731
+          },
+          {
+            "killer": "Protótipo de Talos (myth_daedalus)",
+            "count": 36,
+            "pct": 3.711340206185567
+          },
+          {
+            "killer": "Loba de Siggeir (myth_volsung)",
+            "count": 27,
+            "pct": 2.7835051546391756
+          },
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 26,
+            "pct": 2.6804123711340204
+          },
+          {
+            "killer": "Regin, o Ferreiro Traidor (myth_volsung)",
+            "count": 20,
+            "pct": 2.0618556701030926
+          },
+          {
+            "killer": "Úlfhéðinn (myth_volsung)",
+            "count": 19,
+            "pct": 1.958762886597938
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 6,
+            "winRate": 4.477611940298507
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 4,
+            "winRate": 2.8368794326241136
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 3,
+            "winRate": 2.564102564102564
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 8,
+            "winRate": 6.896551724137931
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 9,
+            "winRate": 7.03125
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 0,
+            "winRate": 0
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "odyssey_nectar_draft",
+            "name": "Gole de Néctar",
+            "count": 86,
+            "winRate": 31.3953488372093
+          },
+          {
+            "cardId": "odyssey_trident_thrust",
+            "name": "Estocada Marítima",
+            "count": 77,
+            "winRate": 31.16883116883117
+          },
+          {
+            "cardId": "odyssey_thunder_lance",
+            "name": "Lança de Relâmpago",
+            "count": 61,
+            "winRate": 31.147540983606557
+          },
+          {
+            "cardId": "odyssey_shadow_strangle",
+            "name": "Aperto de Cila",
+            "count": 80,
+            "winRate": 28.749999999999996
+          },
+          {
+            "cardId": "odyssey_circe_venom",
+            "name": "Filtro de Eéia",
+            "count": 50,
+            "winRate": 28.000000000000004
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 169,
+            "winRate": 7.100591715976331
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 43,
+            "winRate": 6.976744186046512
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 102,
+            "winRate": 6.862745098039216
+          },
+          {
+            "cardId": "volsung_dragon_blood",
+            "name": "Sangue do Dragão",
+            "count": 54,
+            "winRate": 5.555555555555555
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 259,
+            "winRate": 5.405405405405405
+          },
+          {
+            "cardId": "volsung_odin_counsel",
+            "name": "Conselho do Andarilho",
+            "count": 39,
+            "winRate": 5.128205128205128
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 383,
+            "winRate": 4.960835509138381
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 301,
+            "winRate": 4.651162790697675
+          },
+          {
+            "cardId": "volsung_trench_ambush",
+            "name": "Emboscada da Vala",
+            "count": 45,
+            "winRate": 4.444444444444445
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 362,
+            "winRate": 4.41988950276243
+          },
+          {
+            "cardId": "volsung_wolf_pelt",
+            "name": "Pele de Úlfhéðinn",
+            "count": 78,
+            "winRate": 3.8461538461538463
+          },
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 54,
+            "winRate": 3.7037037037037033
+          },
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 1000,
+            "winRate": 3
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 1000,
+            "winRate": 3
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 1000,
+            "winRate": 3
+          },
+          {
+            "cardId": "volsung_andvari_venom",
+            "name": "Peçonha de Gnitaheiðr",
+            "count": 72,
+            "winRate": 2.7777777777777777
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 290,
+            "winRate": 2.7586206896551726
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 241,
+            "winRate": 2.4896265560165975
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 333,
+            "winRate": 2.4024024024024024
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 394,
+            "winRate": 2.284263959390863
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 131,
+            "winRate": 1.5267175572519083
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 136,
+            "winRate": 1.4705882352941175
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 155,
+            "winRate": 1.2903225806451613
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 947,
+            "winRate": 0.5279831045406547
+          }
+        ]
+      },
+      "defensivo": {
+        "winRate": 59.4,
+        "act1ClearRate": 82.39999999999999,
+        "act2ClearRate": 59.9,
+        "avgBattlesWon": 17.638,
+        "avgEliteWins": 2.481,
+        "avgBossWins": 2.017,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 23.653,
+        "avgRelics": 4.617,
+        "avgGoldEarned": 511.322,
+        "avgAmbushDamage": 9.864,
+        "avgCombatTurns": 77.921,
+        "topKillers": [
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 127,
+            "pct": 31.2807881773399
+          },
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 62,
+            "pct": 15.270935960591133
+          },
+          {
+            "killer": "Fafnir (myth_volsung)",
+            "count": 55,
+            "pct": 13.546798029556651
+          },
+          {
+            "killer": "Loba de Siggeir (myth_volsung)",
+            "count": 48,
+            "pct": 11.822660098522167
+          },
+          {
+            "killer": "Sombra da Nekyia (myth_odyssey)",
+            "count": 20,
+            "pct": 4.926108374384237
+          },
+          {
+            "killer": "Serpente de Gnitaheiðr (myth_volsung)",
+            "count": 16,
+            "pct": 3.9408866995073892
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 15,
+            "pct": 3.6945812807881775
+          },
+          {
+            "killer": "Úlfhéðinn (myth_volsung)",
+            "count": 13,
+            "pct": 3.201970443349754
+          },
+          {
+            "killer": "Ave de Bronze (myth_daedalus)",
+            "count": 10,
+            "pct": 2.4630541871921183
+          },
+          {
+            "killer": "Oni da Névoa (myth_orochi)",
+            "count": 9,
+            "pct": 2.2167487684729066
+          },
+          {
+            "killer": "Tengu Corvo (myth_orochi)",
+            "count": 7,
+            "pct": 1.7241379310344827
+          },
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 6,
+            "pct": 1.477832512315271
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 78,
+            "winRate": 58.2089552238806
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 65,
+            "winRate": 51.181102362204726
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 93,
+            "winRate": 65.95744680851064
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 67,
+            "winRate": 58.26086956521739
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 64,
+            "winRate": 54.700854700854705
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 73,
+            "winRate": 62.93103448275862
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 78,
+            "winRate": 60.9375
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 76,
+            "winRate": 62.295081967213115
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "typhon_ash_surge",
+            "name": "Sopro das Cinzas",
+            "count": 51,
+            "winRate": 100
+          },
+          {
+            "cardId": "typhon_orthrus_bite",
+            "name": "Mordida Bicéfala",
+            "count": 199,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_jormungandr_fang",
+            "name": "Presa da Serpente",
+            "count": 147,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_bifrost_flash",
+            "name": "Fenda da Bifrost",
+            "count": 97,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_runic_storm",
+            "name": "Tempestade Rúnica",
+            "count": 43,
+            "winRate": 100
+          },
+          {
+            "cardId": "typhon_cilician_mist",
+            "name": "Névoa da Cilícia",
+            "count": 136,
+            "winRate": 100
+          },
+          {
+            "cardId": "typhon_storm_gale",
+            "name": "Vendaval de Tífon",
+            "count": 33,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_fenrir_rush",
+            "name": "Salto de Fenrir",
+            "count": 83,
+            "winRate": 100
+          },
+          {
+            "cardId": "typhon_phoenix_ember",
+            "name": "Brasa Profunda",
+            "count": 35,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_surtr_cleave",
+            "name": "Corte de Muspelheim",
+            "count": 36,
+            "winRate": 100
+          },
+          {
+            "cardId": "typhon_echidna_coil",
+            "name": "Abraço de Equidna",
+            "count": 264,
+            "winRate": 99.62121212121212
+          },
+          {
+            "cardId": "typhon_hydra_venom",
+            "name": "Sangue da Hidra",
+            "count": 260,
+            "winRate": 99.61538461538461
+          },
+          {
+            "cardId": "typhon_volcanic_crust",
+            "name": "Crosta Vulcânica",
+            "count": 240,
+            "winRate": 99.58333333333333
+          },
+          {
+            "cardId": "typhon_etna_bolt",
+            "name": "Raio do Etna",
+            "count": 181,
+            "winRate": 99.4475138121547
+          },
+          {
+            "cardId": "ragnarok_helheim_shroud",
+            "name": "Mortalha de Helheim",
+            "count": 216,
+            "winRate": 99.07407407407408
+          },
+          {
+            "cardId": "ragnarok_draugr_oath",
+            "name": "Juramento do Draugr",
+            "count": 263,
+            "winRate": 98.85931558935361
+          },
+          {
+            "cardId": "ragnarok_yggdrasil_sap",
+            "name": "Seiva de Yggdrasil",
+            "count": 255,
+            "winRate": 98.82352941176471
+          },
+          {
+            "cardId": "ragnarok_fimbulvetr_wall",
+            "name": "Muralha de Fimbulvetr",
+            "count": 169,
+            "winRate": 98.81656804733728
+          },
+          {
+            "cardId": "odyssey_circe_venom",
+            "name": "Filtro de Eéia",
+            "count": 263,
+            "winRate": 96.1977186311787
+          },
+          {
+            "cardId": "odyssey_trident_thrust",
+            "name": "Estocada Marítima",
+            "count": 33,
+            "winRate": 90.9090909090909
+          },
+          {
+            "cardId": "odyssey_shadow_strangle",
+            "name": "Aperto de Cila",
+            "count": 48,
+            "winRate": 89.58333333333334
+          },
+          {
+            "cardId": "odyssey_cyclops_slam",
+            "name": "Impacto do Ciclope",
+            "count": 33,
+            "winRate": 84.84848484848484
+          },
+          {
+            "cardId": "volsung_hindarfjall_wall",
+            "name": "Muro de Hindarfjall",
+            "count": 165,
+            "winRate": 81.81818181818183
+          },
+          {
+            "cardId": "odyssey_thunder_lance",
+            "name": "Lança de Relâmpago",
+            "count": 55,
+            "winRate": 80
+          },
+          {
+            "cardId": "odyssey_moly_infusion",
+            "name": "Essência de Moly",
+            "count": 369,
+            "winRate": 79.40379403794037
+          },
+          {
+            "cardId": "volsung_andvari_venom",
+            "name": "Peçonha de Gnitaheiðr",
+            "count": 271,
+            "winRate": 78.22878228782287
+          },
+          {
+            "cardId": "odyssey_siren_cadence",
+            "name": "Eco das Sereias",
+            "count": 317,
+            "winRate": 77.91798107255521
+          },
+          {
+            "cardId": "odyssey_nectar_draft",
+            "name": "Gole de Néctar",
+            "count": 397,
+            "winRate": 77.83375314861462
+          },
+          {
+            "cardId": "odyssey_sea_mist",
+            "name": "Névoa do Egeu",
+            "count": 228,
+            "winRate": 77.63157894736842
+          },
+          {
+            "cardId": "orochi_kushinada_ward",
+            "name": "Amuleto do Pente",
+            "count": 271,
+            "winRate": 75.64575645756457
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 65,
+            "winRate": 75.38461538461539
+          },
+          {
+            "cardId": "volsung_wolf_pelt",
+            "name": "Pele de Úlfhéðinn",
+            "count": 98,
+            "winRate": 74.48979591836735
+          },
+          {
+            "cardId": "volsung_trench_ambush",
+            "name": "Emboscada da Vala",
+            "count": 324,
+            "winRate": 70.67901234567901
+          },
+          {
+            "cardId": "volsung_dragon_blood",
+            "name": "Sangue do Dragão",
+            "count": 360,
+            "winRate": 70.55555555555556
+          },
+          {
+            "cardId": "volsung_valkyrie_feint",
+            "name": "Passo de Brynhild",
+            "count": 203,
+            "winRate": 70.44334975369459
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 54,
+            "winRate": 70.37037037037037
+          },
+          {
+            "cardId": "volsung_odin_counsel",
+            "name": "Conselho do Andarilho",
+            "count": 241,
+            "winRate": 69.70954356846472
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 201,
+            "winRate": 69.15422885572139
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 352,
+            "winRate": 67.04545454545455
+          },
+          {
+            "cardId": "orochi_eight_gates_guard",
+            "name": "Cerca dos Oito Portões",
+            "count": 214,
+            "winRate": 65.42056074766354
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 118,
+            "winRate": 62.71186440677966
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 480,
+            "winRate": 62.708333333333336
+          },
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 45,
+            "winRate": 62.22222222222222
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 423,
+            "winRate": 61.702127659574465
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 332,
+            "winRate": 60.8433734939759
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 53,
+            "winRate": 60.37735849056604
+          },
+          {
+            "cardId": "orochi_sake_daze",
+            "name": "Entorpecer dos Barris",
+            "count": 295,
+            "winRate": 60.33898305084746
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 1000,
+            "winRate": 59.4
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 1000,
+            "winRate": 59.4
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 1000,
+            "winRate": 59.4
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 438,
+            "winRate": 57.99086757990868
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 451,
+            "winRate": 57.87139689578714
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 342,
+            "winRate": 56.72514619883041
+          },
+          {
+            "cardId": "daedalus_stone_shield",
+            "name": "Égide do Corredor",
+            "count": 265,
+            "winRate": 54.71698113207547
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 114,
+            "winRate": 54.385964912280706
+          },
+          {
+            "cardId": "daedalus_oil_flask",
+            "name": "Ânfora Inflamável",
+            "count": 78,
+            "winRate": 50
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 34,
+            "winRate": 47.05882352941176
+          },
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 279,
+            "winRate": 4.301075268817205
+          }
+        ]
+      }
+    },
+    "medianCharacters": {
+      "afterMyth1": {
+        "hp": 22.026143790849673,
+        "maxHp": 22.026143790849673,
+        "stats": {
+          "strength": 2.1988795518207285,
+          "agility": 2.9990662931839402,
+          "intellect": 2.0102707749766573,
+          "constitution": 2.2026143790849675
+        },
+        "deckSize": 15.043884220354808,
+        "relics": 1.6900093370681606
+      },
+      "afterMyth2": {
+        "hp": 41.02760736196319,
+        "maxHp": 41.02760736196319,
+        "stats": {
+          "strength": 3.2822085889570554,
+          "agility": 4.101226993865031,
+          "intellect": 3.1748466257668713,
+          "constitution": 4.1656441717791415
+        },
+        "deckSize": 21.63803680981595,
+        "relics": 3.9125766871165646
+      }
+    }
+  },
+  "campaignsBonusAgi": {
+    "ale": 0.4,
+    "agr": 10,
+    "def": 69.6
+  },
+  "campaignsBonusGold": {
+    "ale": 0.2,
+    "agr": 3.2,
+    "def": 61.199999999999996
+  },
+  "enemiesBefore": [
+    {
+      "enemyId": "tributo_perdido",
+      "name": "Tributo Perdido",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.908,
+          "avgRemainingHp": 9.332,
+          "avgRemainingHpOnWin": 9.332,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.358,
+          "avgRemainingHp": 7.972,
+          "avgRemainingHpOnWin": 7.972,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.549,
+          "avgRemainingHp": 9.936,
+          "avgRemainingHpOnWin": 9.936,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "guarda_cretense",
+      "name": "Guarda Cretense",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 95.6,
+          "avgTurns": 5.914,
+          "avgRemainingHp": 6.19,
+          "avgRemainingHpOnWin": 6.47489539748954,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.149,
+          "avgRemainingHp": 9.108,
+          "avgRemainingHpOnWin": 9.108,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.156,
+          "avgRemainingHp": 9.188,
+          "avgRemainingHpOnWin": 9.188,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "automato_bronze_menor",
+      "name": "Autômato de Bronze",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.7,
+          "avgTurns": 3.818,
+          "avgRemainingHp": 6.868,
+          "avgRemainingHpOnWin": 6.888665997993982,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.753,
+          "avgRemainingHp": 5.45,
+          "avgRemainingHpOnWin": 5.45,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.032,
+          "avgRemainingHp": 8.612,
+          "avgRemainingHpOnWin": 8.612,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "ave_bronze",
+      "name": "Ave de Bronze",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.968,
+          "avgRemainingHp": 7.004,
+          "avgRemainingHpOnWin": 7.004,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.127,
+          "avgRemainingHp": 3.26,
+          "avgRemainingHpOnWin": 3.26,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.626,
+          "avgRemainingHp": 9.38,
+          "avgRemainingHpOnWin": 9.38,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "prototipo_talos",
+      "name": "Protótipo de Talos",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "ELITE",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 74.8,
+          "avgTurns": 8.786,
+          "avgRemainingHp": 3.061,
+          "avgRemainingHpOnWin": 4.092245989304812,
+          "avgAmbushLost": 4,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 97,
+          "avgTurns": 6.773,
+          "avgRemainingHp": 4.489,
+          "avgRemainingHpOnWin": 4.627835051546392,
+          "avgAmbushLost": 4,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 7.351,
+          "avgRemainingHp": 8.134,
+          "avgRemainingHpOnWin": 8.134,
+          "avgAmbushLost": 4,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "minotauro",
+      "name": "Minotauro",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BOSS",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.776,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.006,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 6.414,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "lestrigao_costeiro",
+      "name": "Lestrigão Costeiro",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 95.5,
+          "avgTurns": 4.909,
+          "avgRemainingHp": 11.96,
+          "avgRemainingHpOnWin": 12.523560209424083,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 99.7,
+          "avgTurns": 3.511,
+          "avgRemainingHp": 13.184,
+          "avgRemainingHpOnWin": 13.223671013039118,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.969,
+          "avgRemainingHp": 17.278,
+          "avgRemainingHpOnWin": 17.278,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fera_enfeiticada",
+      "name": "Fera de Eéia",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 98.9,
+          "avgTurns": 4.286,
+          "avgRemainingHp": 11.17,
+          "avgRemainingHpOnWin": 11.294236602628919,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.984,
+          "avgRemainingHp": 13.228,
+          "avgRemainingHpOnWin": 13.228,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.183,
+          "avgRemainingHp": 16.124,
+          "avgRemainingHpOnWin": 16.124,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "sombra_nekyia",
+      "name": "Sombra da Nekyia",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 6.223,
+          "avgRemainingHp": 16.133,
+          "avgRemainingHpOnWin": 16.133,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.321,
+          "avgRemainingHp": 14.39,
+          "avgRemainingHpOnWin": 14.39,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.674,
+          "avgRemainingHp": 18.663,
+          "avgRemainingHpOnWin": 18.663,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "sereia_homerica",
+      "name": "Sereia Homérica",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.1,
+          "avgTurns": 5.357,
+          "avgRemainingHp": 15.634,
+          "avgRemainingHpOnWin": 15.77598385469223,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.357,
+          "avgRemainingHp": 16.019,
+          "avgRemainingHpOnWin": 16.019,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.589,
+          "avgRemainingHp": 19.029,
+          "avgRemainingHpOnWin": 19.029,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "polifemo",
+      "name": "Polifemo",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 12.3,
+          "avgTurns": 8.031,
+          "avgRemainingHp": 0.767,
+          "avgRemainingHpOnWin": 6.235772357723577,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 65.60000000000001,
+          "avgTurns": 7.712,
+          "avgRemainingHp": 3.08,
+          "avgRemainingHpOnWin": 4.695121951219512,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 89.8,
+          "avgTurns": 9.261,
+          "avgRemainingHp": 11.194,
+          "avgRemainingHpOnWin": 12.465478841870825,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cila",
+      "name": "Cila",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.582,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.522,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 7.759,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "jotun_fimbulvetr",
+      "name": "Jotun do Fimbulvetr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.846,
+          "avgRemainingHp": 34.593,
+          "avgRemainingHpOnWin": 34.593,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.92,
+          "avgRemainingHp": 30.845,
+          "avgRemainingHpOnWin": 30.845,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.207,
+          "avgRemainingHp": 39.239,
+          "avgRemainingHpOnWin": 39.239,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "vargr_jarnvidr",
+      "name": "Vargr de Járnviðr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.134,
+          "avgRemainingHp": 34.354,
+          "avgRemainingHpOnWin": 34.354,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.779,
+          "avgRemainingHp": 32.542,
+          "avgRemainingHpOnWin": 32.542,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.193,
+          "avgRemainingHp": 39.524,
+          "avgRemainingHpOnWin": 39.524,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "guerreiro_draugr",
+      "name": "Guerreiro Draugr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 4.454,
+          "avgRemainingHp": 28.275,
+          "avgRemainingHpOnWin": 28.303303303303302,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.981,
+          "avgRemainingHp": 29.967,
+          "avgRemainingHpOnWin": 29.967,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.303,
+          "avgRemainingHp": 35.671,
+          "avgRemainingHpOnWin": 35.671,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "batedor_muspelheim",
+      "name": "Batedor de Muspelheim",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.977,
+          "avgRemainingHp": 29.713,
+          "avgRemainingHpOnWin": 29.713,
+          "avgAmbushLost": 7,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.693,
+          "avgRemainingHp": 29.904,
+          "avgRemainingHpOnWin": 29.904,
+          "avgAmbushLost": 7,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.859,
+          "avgRemainingHp": 30.072,
+          "avgRemainingHpOnWin": 30.072,
+          "avgAmbushLost": 7,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fenrir",
+      "name": "Fenrir",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 81.39999999999999,
+          "avgTurns": 8.398,
+          "avgRemainingHp": 15.363,
+          "avgRemainingHpOnWin": 18.873464373464373,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 96,
+          "avgTurns": 6.198,
+          "avgRemainingHp": 13.11,
+          "avgRemainingHpOnWin": 13.65625,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 7.348,
+          "avgRemainingHp": 33.626,
+          "avgRemainingHpOnWin": 33.6933867735471,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "loki",
+      "name": "Loki",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0.1,
+          "avgTurns": 8.922,
+          "avgRemainingHp": 0.001,
+          "avgRemainingHpOnWin": 1,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 13.700000000000001,
+          "avgTurns": 9.176,
+          "avgRemainingHp": 0.634,
+          "avgRemainingHpOnWin": 4.627737226277373,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 57.99999999999999,
+          "avgTurns": 10.508,
+          "avgRemainingHp": 4.354,
+          "avgRemainingHpOnWin": 7.506896551724138,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "serpente_orochi",
+      "name": "Serpente de Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 2.946,
+          "avgRemainingHp": 7.512,
+          "avgRemainingHpOnWin": 7.51951951951952,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.044,
+          "avgRemainingHp": 7.884,
+          "avgRemainingHpOnWin": 7.884,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.069,
+          "avgRemainingHp": 9.774,
+          "avgRemainingHpOnWin": 9.774,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "oni_nevoa",
+      "name": "Oni da Névoa",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 96.7,
+          "avgTurns": 5.121,
+          "avgRemainingHp": 6.434,
+          "avgRemainingHpOnWin": 6.653567735263702,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.535,
+          "avgRemainingHp": 8.198,
+          "avgRemainingHpOnWin": 8.198,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.16,
+          "avgRemainingHp": 8.996,
+          "avgRemainingHpOnWin": 8.996,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "kappa_rio_hi",
+      "name": "Kappa do Rio Hi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.351,
+          "avgRemainingHp": 8.475,
+          "avgRemainingHpOnWin": 8.475,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.82,
+          "avgRemainingHp": 7.825,
+          "avgRemainingHpOnWin": 7.825,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.194,
+          "avgRemainingHp": 9.687,
+          "avgRemainingHpOnWin": 9.687,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "tengu_corvo",
+      "name": "Tengu Corvo",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.204,
+          "avgRemainingHp": 7.298,
+          "avgRemainingHpOnWin": 7.298,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.171,
+          "avgRemainingHp": 3.956,
+          "avgRemainingHpOnWin": 3.956,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.01,
+          "avgRemainingHp": 9.412,
+          "avgRemainingHpOnWin": 9.412,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cabeca_desgarrada",
+      "name": "Cabeça Desgarrada de Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "ELITE",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 8,
+          "avgTurns": 5.661,
+          "avgRemainingHp": 0.225,
+          "avgRemainingHpOnWin": 2.8125,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 9.1,
+          "avgTurns": 3.58,
+          "avgRemainingHp": 0.189,
+          "avgRemainingHpOnWin": 2.076923076923077,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 69.5,
+          "avgTurns": 7.203,
+          "avgRemainingHp": 3.463,
+          "avgRemainingHpOnWin": 4.982733812949641,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "yamata_no_orochi",
+      "name": "Yamata no Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BOSS",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.31,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.892,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.065,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "ulfhedinn",
+      "name": "Úlfhéðinn",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.7,
+          "avgTurns": 4.449,
+          "avgRemainingHp": 15.201,
+          "avgRemainingHpOnWin": 15.246740220661986,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 3.073,
+          "avgRemainingHp": 15.077,
+          "avgRemainingHpOnWin": 15.092092092092091,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.47,
+          "avgRemainingHp": 18.751,
+          "avgRemainingHpOnWin": 18.751,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "loba_siggeir",
+      "name": "Loba de Siggeir",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 97.6,
+          "avgTurns": 5.782,
+          "avgRemainingHp": 12.262,
+          "avgRemainingHpOnWin": 12.563524590163935,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.783,
+          "avgRemainingHp": 9.466,
+          "avgRemainingHpOnWin": 9.466,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.344,
+          "avgRemainingHp": 17.817,
+          "avgRemainingHpOnWin": 17.817,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "anao_andvari",
+      "name": "Anão de Andvari",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 96.1,
+          "avgTurns": 6.427,
+          "avgRemainingHp": 12.609,
+          "avgRemainingHpOnWin": 13.120707596253903,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.625,
+          "avgRemainingHp": 17.287,
+          "avgRemainingHpOnWin": 17.287,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.743,
+          "avgRemainingHp": 18.398,
+          "avgRemainingHpOnWin": 18.398,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "serpente_gnitaheidr",
+      "name": "Serpente de Gnitaheiðr",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 91.7,
+          "avgTurns": 4.135,
+          "avgRemainingHp": 7.735,
+          "avgRemainingHpOnWin": 8.435114503816793,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 2.864,
+          "avgRemainingHp": 9.724,
+          "avgRemainingHpOnWin": 9.733733733733734,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 3.056,
+          "avgRemainingHp": 12.852,
+          "avgRemainingHpOnWin": 12.864864864864865,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "regin_ferreiro",
+      "name": "Regin, o Ferreiro Traidor",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 7.3999999999999995,
+          "avgTurns": 7.503,
+          "avgRemainingHp": 0.422,
+          "avgRemainingHpOnWin": 5.702702702702703,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 53.2,
+          "avgTurns": 7.578,
+          "avgRemainingHp": 2.169,
+          "avgRemainingHpOnWin": 4.077067669172933,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 84,
+          "avgTurns": 9.326,
+          "avgRemainingHp": 9.519,
+          "avgRemainingHpOnWin": 11.332142857142857,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fafnir",
+      "name": "Fafnir",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 4.368,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 4.757,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.57,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cria_equidna",
+      "name": "Cria de Equidna",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 4.24,
+          "avgRemainingHp": 27.467,
+          "avgRemainingHpOnWin": 27.522044088176354,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.845,
+          "avgRemainingHp": 30.359,
+          "avgRemainingHpOnWin": 30.359,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.13,
+          "avgRemainingHp": 35.147,
+          "avgRemainingHpOnWin": 35.147,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "hidra_menor",
+      "name": "Hidra Menor",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.604,
+          "avgRemainingHp": 35.283,
+          "avgRemainingHpOnWin": 35.283,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.721,
+          "avgRemainingHp": 31.789,
+          "avgRemainingHpOnWin": 31.789,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.087,
+          "avgRemainingHp": 39.37,
+          "avgRemainingHpOnWin": 39.37,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cao_ortro",
+      "name": "Cão de Ortro",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.027,
+          "avgRemainingHp": 36.071,
+          "avgRemainingHpOnWin": 36.071,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.689,
+          "avgRemainingHp": 34.085,
+          "avgRemainingHpOnWin": 34.085,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.024,
+          "avgRemainingHp": 39.673,
+          "avgRemainingHpOnWin": 39.673,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "harpia_tempestade",
+      "name": "Harpia da Tempestade",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 6.334,
+          "avgRemainingHp": 35.67,
+          "avgRemainingHpOnWin": 35.67,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.511,
+          "avgRemainingHp": 35.245,
+          "avgRemainingHpOnWin": 35.245,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.876,
+          "avgRemainingHp": 39.479,
+          "avgRemainingHpOnWin": 39.479,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "equidna",
+      "name": "Equidna, Mãe dos Monstros",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 8,
+          "avgTurns": 7.222,
+          "avgRemainingHp": 0.391,
+          "avgRemainingHpOnWin": 4.8875,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 41.4,
+          "avgTurns": 6.005,
+          "avgRemainingHp": 2.89,
+          "avgRemainingHpOnWin": 6.980676328502415,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 90.9,
+          "avgTurns": 6.96,
+          "avgRemainingHp": 11.91,
+          "avgRemainingHpOnWin": 13.102310231023102,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "tifon",
+      "name": "Tífon",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 21.7,
+          "avgTurns": 9.757,
+          "avgRemainingHp": 1.975,
+          "avgRemainingHpOnWin": 9.101382488479263,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 84.3,
+          "avgTurns": 9.121,
+          "avgRemainingHp": 9.654,
+          "avgRemainingHpOnWin": 11.451957295373665,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 98.2,
+          "avgTurns": 10.015,
+          "avgRemainingHp": 23.301,
+          "avgRemainingHpOnWin": 23.728105906313644,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "label": "Ato 1 Pre-Chefe vs Minotauro (Solo)",
+      "enemyIds": [
+        "minotauro"
+      ],
+      "winRates": {
+        "aleatorio": 100,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 9.008,
+        "agressivo": 5.443,
+        "defensivo": 5.763
+      },
+      "avgRemainingHp": {
+        "aleatorio": 18.952,
+        "agressivo": 17.174,
+        "defensivo": 19.702
+      }
+    },
+    {
+      "label": "Ato 1 Pre-Chefe vs Yamata no Orochi (Solo)",
+      "enemyIds": [
+        "yamata_no_orochi"
+      ],
+      "winRates": {
+        "aleatorio": 49.5,
+        "agressivo": 98.3,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 8,
+        "agressivo": 5.367,
+        "defensivo": 5.595
+      },
+      "avgRemainingHp": {
+        "aleatorio": 2.613,
+        "agressivo": 8.403,
+        "defensivo": 13.756
+      }
+    },
+    {
+      "label": "Ato 1 (<5 batalhas) vs Minotauro + 2x Talos (Escolta)",
+      "enemyIds": [
+        "minotauro",
+        "prototipo_talos",
+        "prototipo_talos"
+      ],
+      "winRates": {
+        "aleatorio": 74.9,
+        "agressivo": 83.39999999999999,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 13.095,
+        "agressivo": 8.53,
+        "defensivo": 10.347
+      },
+      "avgRemainingHp": {
+        "aleatorio": 8.781,
+        "agressivo": 9.477,
+        "defensivo": 17.3
+      }
+    },
+    {
+      "label": "Ato 1 (<5 batalhas) vs Yamata + 2x Cabeça Desgarrada",
+      "enemyIds": [
+        "yamata_no_orochi",
+        "cabeca_desgarrada",
+        "cabeca_desgarrada"
+      ],
+      "winRates": {
+        "aleatorio": 0,
+        "agressivo": 0,
+        "defensivo": 1.7999999999999998
+      },
+      "avgTurns": {
+        "aleatorio": 5.954,
+        "agressivo": 4.909,
+        "defensivo": 7.836
+      },
+      "avgRemainingHp": {
+        "aleatorio": 0,
+        "agressivo": 0,
+        "defensivo": 0.03
+      }
+    },
+    {
+      "label": "Ato 1 Dupla (Andar 7-8): Ave de Bronze + Autômato",
+      "enemyIds": [
+        "ave_bronze",
+        "automato_bronze_menor"
+      ],
+      "winRates": {
+        "aleatorio": 100,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 4.898,
+        "agressivo": 2.826,
+        "defensivo": 3.142
+      },
+      "avgRemainingHp": {
+        "aleatorio": 17.762,
+        "agressivo": 15.231,
+        "defensivo": 15.099
+      }
+    },
+    {
+      "label": "Ato 1 Dupla Orochi: Tengu Corvo + Serpente de Orochi",
+      "enemyIds": [
+        "tengu_corvo",
+        "serpente_orochi"
+      ],
+      "winRates": {
+        "aleatorio": 100,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 4.46,
+        "agressivo": 2.69,
+        "defensivo": 3.085
+      },
+      "avgRemainingHp": {
+        "aleatorio": 16.684,
+        "agressivo": 17.138,
+        "defensivo": 17.948
+      }
+    },
+    {
+      "label": "Ato 2 Pre-Chefe vs Cila (Solo)",
+      "enemyIds": [
+        "cila"
+      ],
+      "winRates": {
+        "aleatorio": 82.6,
+        "agressivo": 100,
+        "defensivo": 99.9
+      },
+      "avgTurns": {
+        "aleatorio": 8.333,
+        "agressivo": 6.825,
+        "defensivo": 6.88
+      },
+      "avgRemainingHp": {
+        "aleatorio": 8.993,
+        "agressivo": 15.518,
+        "defensivo": 20.233
+      }
+    },
+    {
+      "label": "Ato 2 Pre-Chefe vs Fafnir (Solo)",
+      "enemyIds": [
+        "fafnir"
+      ],
+      "winRates": {
+        "aleatorio": 83.2,
+        "agressivo": 99.6,
+        "defensivo": 99.9
+      },
+      "avgTurns": {
+        "aleatorio": 8.479,
+        "agressivo": 7.045,
+        "defensivo": 7.144
+      },
+      "avgRemainingHp": {
+        "aleatorio": 7.946,
+        "agressivo": 14.153,
+        "defensivo": 18.834
+      }
+    },
+    {
+      "label": "Ato 2 Dupla Odisseia: Sombra Nekyia + Sereia Homérica",
+      "enemyIds": [
+        "sombra_nekyia",
+        "sereia_homerica"
+      ],
+      "winRates": {
+        "aleatorio": 100,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 11.058,
+        "agressivo": 6.97,
+        "defensivo": 7.404
+      },
+      "avgRemainingHp": {
+        "aleatorio": 19.112,
+        "agressivo": 16.792,
+        "defensivo": 19.929
+      }
+    },
+    {
+      "label": "Ato 2 Dupla Völsungos: Loba Siggeir + Serpente Gnitaheiðr",
+      "enemyIds": [
+        "loba_siggeir",
+        "serpente_gnitaheidr"
+      ],
+      "winRates": {
+        "aleatorio": 0.6,
+        "agressivo": 63.9,
+        "defensivo": 96.39999999999999
+      },
+      "avgTurns": {
+        "aleatorio": 7.286,
+        "agressivo": 6.305,
+        "defensivo": 7.385
+      },
+      "avgRemainingHp": {
+        "aleatorio": 0.017,
+        "agressivo": 3.5,
+        "defensivo": 4.873
+      }
+    },
+    {
+      "label": "Ato 3 Pre-Chefe vs Loki (Solo)",
+      "enemyIds": [
+        "loki"
+      ],
+      "winRates": {
+        "aleatorio": 98.1,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 9.262,
+        "agressivo": 7.699,
+        "defensivo": 7.911
+      },
+      "avgRemainingHp": {
+        "aleatorio": 26.675,
+        "agressivo": 30.229,
+        "defensivo": 38.462
+      }
+    },
+    {
+      "label": "Ato 3 Pre-Chefe vs Tífon (Solo)",
+      "enemyIds": [
+        "tifon"
+      ],
+      "winRates": {
+        "aleatorio": 100,
+        "agressivo": 100,
+        "defensivo": 100
+      },
+      "avgTurns": {
+        "aleatorio": 8.895,
+        "agressivo": 7.195,
+        "defensivo": 7.379
+      },
+      "avgRemainingHp": {
+        "aleatorio": 42.869,
+        "agressivo": 41.146,
+        "defensivo": 45.028
+      }
+    },
+    {
+      "label": "Ato 3 Dupla Tifonomaquia: Cão de Ortro + Cria de Equidna",
+      "enemyIds": [
+        "cao_ortro",
+        "cria_equidna"
+      ],
+      "winRates": {
+        "aleatorio": 80.9,
+        "agressivo": 99.5,
+        "defensivo": 99.1
+      },
+      "avgTurns": {
+        "aleatorio": 6.952,
+        "agressivo": 6.422,
+        "defensivo": 6.781
+      },
+      "avgRemainingHp": {
+        "aleatorio": 13.679,
+        "agressivo": 22.772,
+        "defensivo": 29.499
+      }
+    }
+  ],
+  "yamataExp": {
+    "liveSingleEntity": {
+      "aleatorio": {
+        "winRate": 49.7,
+        "avgTurns": 7.94,
+        "avgRemainingHp": 2.667
+      },
+      "agressivo": {
+        "winRate": 98.5,
+        "avgTurns": 5.364,
+        "avgRemainingHp": 8.425
+      },
+      "defensivo": {
+        "winRate": 100,
+        "avgTurns": 5.597,
+        "avgRemainingHp": 13.912
+      }
+    },
+    "hypotheticalHeadDrop": {
+      "aleatorio": {
+        "winRate": 58.099999999999994,
+        "avgTurns": 8.004,
+        "avgRemainingHp": 3.797,
+        "avgHeadsLeftAtWin": 0
+      },
+      "agressivo": {
+        "winRate": 100,
+        "avgTurns": 5.362,
+        "avgRemainingHp": 12.02,
+        "avgHeadsLeftAtWin": 0
+      },
+      "defensivo": {
+        "winRate": 100,
+        "avgTurns": 5.576,
+        "avgRemainingHp": 15.12,
+        "avgHeadsLeftAtWin": 0
+      }
+    }
+  },
+  "issue71": [
+    {
+      "enemyName": "Yamata no Orochi",
+      "liveDefWinRate": 100,
+      "liveDefAvgTurns": 5.58,
+      "reworkedDefWinRate": 100,
+      "reworkedDefAvgTurns": 5.536,
+      "liveDefHpLeft": 13.392,
+      "reworkedDefHpLeft": 15.194
+    },
+    {
+      "enemyName": "Serpente de Gnitaheiðr",
+      "liveDefWinRate": 100,
+      "liveDefAvgTurns": 2.852,
+      "reworkedDefWinRate": 100,
+      "reworkedDefAvgTurns": 2.852,
+      "liveDefHpLeft": 25.874,
+      "reworkedDefHpLeft": 26.158
+    },
+    {
+      "enemyName": "Cila",
+      "liveDefWinRate": 100,
+      "liveDefAvgTurns": 6.844,
+      "reworkedDefWinRate": 100,
+      "reworkedDefAvgTurns": 6.754,
+      "liveDefHpLeft": 20.458,
+      "reworkedDefHpLeft": 24.428
+    },
+    {
+      "enemyName": "Fafnir",
+      "liveDefWinRate": 100,
+      "liveDefAvgTurns": 7.09,
+      "reworkedDefWinRate": 100,
+      "reworkedDefAvgTurns": 7.088,
+      "liveDefHpLeft": 19.134,
+      "reworkedDefHpLeft": 24.324
+    },
+    {
+      "enemyName": "Equidna, Mãe dos Monstros",
+      "liveDefWinRate": 100,
+      "liveDefAvgTurns": 5.622,
+      "reworkedDefWinRate": 100,
+      "reworkedDefAvgTurns": 5.61,
+      "liveDefHpLeft": 38.326,
+      "reworkedDefHpLeft": 40.914
+    }
+  ],
+  "campaignsAfter": {
+    "runsPerProfile": 1000,
+    "byProfile": {
+      "aleatorio": {
+        "winRate": 0,
+        "act1ClearRate": 6.3,
+        "act2ClearRate": 0.7000000000000001,
+        "avgBattlesWon": 5.243,
+        "avgEliteWins": 0.462,
+        "avgBossWins": 0.07,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 12.272,
+        "avgRelics": 0.562,
+        "avgGoldEarned": 118.666,
+        "avgAmbushDamage": 6.987,
+        "avgCombatTurns": 21.292,
+        "topKillers": [
+          {
+            "killer": "Protótipo de Talos (myth_daedalus)",
+            "count": 146,
+            "pct": 14.6
+          },
+          {
+            "killer": "Ave de Bronze (myth_daedalus)",
+            "count": 139,
+            "pct": 13.900000000000002
+          },
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 135,
+            "pct": 13.5
+          },
+          {
+            "killer": "Oni da Névoa (myth_orochi)",
+            "count": 132,
+            "pct": 13.200000000000001
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 125,
+            "pct": 12.5
+          },
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 87,
+            "pct": 8.7
+          },
+          {
+            "killer": "Serpente de Orochi (myth_orochi)",
+            "count": 51,
+            "pct": 5.1
+          },
+          {
+            "killer": "Tengu Corvo (myth_orochi)",
+            "count": 50,
+            "pct": 5
+          },
+          {
+            "killer": "Autômato de Bronze (myth_daedalus)",
+            "count": 25,
+            "pct": 2.5
+          },
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 21,
+            "pct": 2.1
+          },
+          {
+            "killer": "Guarda Cretense (myth_daedalus)",
+            "count": 21,
+            "pct": 2.1
+          },
+          {
+            "killer": "Kappa do Rio Hi (myth_orochi)",
+            "count": 16,
+            "pct": 1.6
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 0,
+            "winRate": 0
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 1000,
+            "winRate": 0
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 1000,
+            "winRate": 0
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 987,
+            "winRate": 0
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 992,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 163,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 180,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_eight_gates_guard",
+            "name": "Cerca dos Oito Portões",
+            "count": 153,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_sake_daze",
+            "name": "Entorpecer dos Barris",
+            "count": 161,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_stone_shield",
+            "name": "Égide do Corredor",
+            "count": 177,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 169,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 153,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_kushinada_ward",
+            "name": "Amuleto do Pente",
+            "count": 147,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 173,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 177,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 199,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 170,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 171,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_oil_flask",
+            "name": "Ânfora Inflamável",
+            "count": 173,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 139,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 164,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 149,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 172,
+            "winRate": 0
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 243,
+            "winRate": 0
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 161,
+            "winRate": 0
+          }
+        ]
+      },
+      "agressivo": {
+        "winRate": 1.9,
+        "act1ClearRate": 26.700000000000003,
+        "act2ClearRate": 7.8,
+        "avgBattlesWon": 7.532,
+        "avgEliteWins": 0.775,
+        "avgBossWins": 0.364,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 15.22,
+        "avgRelics": 1.122,
+        "avgGoldEarned": 190.057,
+        "avgAmbushDamage": 9.737,
+        "avgCombatTurns": 20.555,
+        "topKillers": [
+          {
+            "killer": "Ave de Bronze (myth_daedalus)",
+            "count": 130,
+            "pct": 13.25178389398573
+          },
+          {
+            "killer": "Oni da Névoa (myth_orochi)",
+            "count": 104,
+            "pct": 10.601427115188583
+          },
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 99,
+            "pct": 10.091743119266056
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 95,
+            "pct": 9.683995922528032
+          },
+          {
+            "killer": "Tengu Corvo (myth_orochi)",
+            "count": 94,
+            "pct": 9.582059123343527
+          },
+          {
+            "killer": "Protótipo de Talos (myth_daedalus)",
+            "count": 85,
+            "pct": 8.664627930682975
+          },
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 63,
+            "pct": 6.422018348623854
+          },
+          {
+            "killer": "Autômato de Bronze (myth_daedalus)",
+            "count": 46,
+            "pct": 4.689092762487258
+          },
+          {
+            "killer": "Regin, o Ferreiro Traidor (myth_volsung)",
+            "count": 43,
+            "pct": 4.383282364933741
+          },
+          {
+            "killer": "Loba de Siggeir (myth_volsung)",
+            "count": 35,
+            "pct": 3.567787971457696
+          },
+          {
+            "killer": "Úlfhéðinn (myth_volsung)",
+            "count": 29,
+            "pct": 2.9561671763506627
+          },
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 28,
+            "pct": 2.854230377166157
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 3,
+            "winRate": 2.2388059701492535
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 2,
+            "winRate": 1.574803149606299
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 6,
+            "winRate": 4.25531914893617
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 0,
+            "winRate": 0
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 2,
+            "winRate": 1.7094017094017095
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 3,
+            "winRate": 2.586206896551724
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 3,
+            "winRate": 2.34375
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 0,
+            "winRate": 0
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "typhon_orthrus_bite",
+            "name": "Mordida Bicéfala",
+            "count": 30,
+            "winRate": 33.33333333333333
+          },
+          {
+            "cardId": "typhon_hydra_venom",
+            "name": "Sangue da Hidra",
+            "count": 31,
+            "winRate": 29.03225806451613
+          },
+          {
+            "cardId": "typhon_etna_bolt",
+            "name": "Raio do Etna",
+            "count": 35,
+            "winRate": 28.57142857142857
+          },
+          {
+            "cardId": "ragnarok_draugr_oath",
+            "name": "Juramento do Draugr",
+            "count": 33,
+            "winRate": 24.242424242424242
+          },
+          {
+            "cardId": "odyssey_circe_venom",
+            "name": "Filtro de Eéia",
+            "count": 70,
+            "winRate": 15.714285714285714
+          },
+          {
+            "cardId": "odyssey_nectar_draft",
+            "name": "Gole de Néctar",
+            "count": 102,
+            "winRate": 14.705882352941178
+          },
+          {
+            "cardId": "odyssey_shadow_strangle",
+            "name": "Aperto de Cila",
+            "count": 94,
+            "winRate": 12.76595744680851
+          },
+          {
+            "cardId": "odyssey_thunder_lance",
+            "name": "Lança de Relâmpago",
+            "count": 64,
+            "winRate": 10.9375
+          },
+          {
+            "cardId": "odyssey_trident_thrust",
+            "name": "Estocada Marítima",
+            "count": 94,
+            "winRate": 9.574468085106384
+          },
+          {
+            "cardId": "volsung_trench_ambush",
+            "name": "Emboscada da Vala",
+            "count": 63,
+            "winRate": 6.349206349206349
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 34,
+            "winRate": 5.88235294117647
+          },
+          {
+            "cardId": "volsung_gram_cleave",
+            "name": "Fender a Bigorna",
+            "count": 37,
+            "winRate": 5.405405405405405
+          },
+          {
+            "cardId": "volsung_odin_counsel",
+            "name": "Conselho do Andarilho",
+            "count": 65,
+            "winRate": 4.615384615384616
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 111,
+            "winRate": 4.504504504504505
+          },
+          {
+            "cardId": "volsung_wolf_pelt",
+            "name": "Pele de Úlfhéðinn",
+            "count": 120,
+            "winRate": 3.3333333333333335
+          },
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 64,
+            "winRate": 3.125
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 163,
+            "winRate": 3.067484662576687
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 309,
+            "winRate": 2.912621359223301
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 382,
+            "winRate": 2.6178010471204187
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 350,
+            "winRate": 2.571428571428571
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 273,
+            "winRate": 2.564102564102564
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 326,
+            "winRate": 2.4539877300613497
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 375,
+            "winRate": 2.4
+          },
+          {
+            "cardId": "volsung_dragon_blood",
+            "name": "Sangue do Dragão",
+            "count": 87,
+            "winRate": 2.2988505747126435
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 410,
+            "winRate": 2.195121951219512
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 277,
+            "winRate": 2.166064981949458
+          },
+          {
+            "cardId": "volsung_andvari_venom",
+            "name": "Peçonha de Gnitaheiðr",
+            "count": 99,
+            "winRate": 2.0202020202020203
+          },
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 1000,
+            "winRate": 1.9
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 1000,
+            "winRate": 1.9
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 1000,
+            "winRate": 1.9
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 152,
+            "winRate": 1.3157894736842104
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 157,
+            "winRate": 1.2738853503184715
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 174,
+            "winRate": 0.5747126436781609
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 931,
+            "winRate": 0.322234156820623
+          },
+          {
+            "cardId": "orochi_sake_daze",
+            "name": "Entorpecer dos Barris",
+            "count": 31,
+            "winRate": 0
+          }
+        ]
+      },
+      "defensivo": {
+        "winRate": 66.60000000000001,
+        "act1ClearRate": 88.4,
+        "act2ClearRate": 73.3,
+        "avgBattlesWon": 19.248,
+        "avgEliteWins": 2.754,
+        "avgBossWins": 2.283,
+        "escortRatePerRun": 0,
+        "avgDeckSize": 25.112,
+        "avgRelics": 5.129,
+        "avgGoldEarned": 567.142,
+        "avgAmbushDamage": 15.095,
+        "avgCombatTurns": 84.113,
+        "topKillers": [
+          {
+            "killer": "Cila (myth_odyssey)",
+            "count": 77,
+            "pct": 23.053892215568865
+          },
+          {
+            "killer": "Yamata no Orochi (myth_orochi)",
+            "count": 42,
+            "pct": 12.574850299401197
+          },
+          {
+            "killer": "Minotauro (myth_daedalus)",
+            "count": 35,
+            "pct": 10.479041916167663
+          },
+          {
+            "killer": "Fafnir (myth_volsung)",
+            "count": 33,
+            "pct": 9.880239520958083
+          },
+          {
+            "killer": "Loki (myth_ragnarok)",
+            "count": 30,
+            "pct": 8.982035928143713
+          },
+          {
+            "killer": "Loba de Siggeir (myth_volsung)",
+            "count": 20,
+            "pct": 5.9880239520958085
+          },
+          {
+            "killer": "Protótipo de Talos (myth_daedalus)",
+            "count": 13,
+            "pct": 3.8922155688622757
+          },
+          {
+            "killer": "Cabeça Desgarrada de Orochi (myth_orochi)",
+            "count": 13,
+            "pct": 3.8922155688622757
+          },
+          {
+            "killer": "Tífon (myth_typhon)",
+            "count": 11,
+            "pct": 3.293413173652695
+          },
+          {
+            "killer": "Sombra da Nekyia (myth_odyssey)",
+            "count": 11,
+            "pct": 3.293413173652695
+          },
+          {
+            "killer": "Equidna, Mãe dos Monstros (myth_typhon)",
+            "count": 8,
+            "pct": 2.3952095808383236
+          },
+          {
+            "killer": "Cão de Ortro (myth_typhon)",
+            "count": 7,
+            "pct": 2.095808383233533
+          }
+        ],
+        "byRoute": {
+          "Orochi → Odisseu → Ragnarök": {
+            "runs": 134,
+            "wins": 104,
+            "winRate": 77.61194029850746
+          },
+          "Dédalo → Fafnir → Tífon": {
+            "runs": 127,
+            "wins": 82,
+            "winRate": 64.56692913385827
+          },
+          "Orochi → Odisseu → Tífon": {
+            "runs": 141,
+            "wins": 103,
+            "winRate": 73.04964539007092
+          },
+          "Orochi → Fafnir → Ragnarök": {
+            "runs": 115,
+            "wins": 88,
+            "winRate": 76.52173913043478
+          },
+          "Dédalo → Fafnir → Ragnarök": {
+            "runs": 117,
+            "wins": 84,
+            "winRate": 71.7948717948718
+          },
+          "Dédalo → Odisseu → Tífon": {
+            "runs": 116,
+            "wins": 63,
+            "winRate": 54.310344827586206
+          },
+          "Dédalo → Odisseu → Ragnarök": {
+            "runs": 128,
+            "wins": 70,
+            "winRate": 54.6875
+          },
+          "Orochi → Fafnir → Tífon": {
+            "runs": 122,
+            "wins": 72,
+            "winRate": 59.01639344262295
+          }
+        },
+        "cardWinRateDelta": [
+          {
+            "cardId": "typhon_phoenix_ember",
+            "name": "Brasa Profunda",
+            "count": 31,
+            "winRate": 100
+          },
+          {
+            "cardId": "ragnarok_fenrir_rush",
+            "name": "Salto de Fenrir",
+            "count": 91,
+            "winRate": 96.7032967032967
+          },
+          {
+            "cardId": "ragnarok_jormungandr_fang",
+            "name": "Presa da Serpente",
+            "count": 197,
+            "winRate": 95.43147208121827
+          },
+          {
+            "cardId": "typhon_etna_bolt",
+            "name": "Raio do Etna",
+            "count": 205,
+            "winRate": 93.17073170731707
+          },
+          {
+            "cardId": "odyssey_circe_venom",
+            "name": "Filtro de Eéia",
+            "count": 290,
+            "winRate": 92.75862068965517
+          },
+          {
+            "cardId": "typhon_hydra_venom",
+            "name": "Sangue da Hidra",
+            "count": 279,
+            "winRate": 92.47311827956989
+          },
+          {
+            "cardId": "typhon_ash_surge",
+            "name": "Sopro das Cinzas",
+            "count": 52,
+            "winRate": 92.3076923076923
+          },
+          {
+            "cardId": "typhon_cilician_mist",
+            "name": "Névoa da Cilícia",
+            "count": 152,
+            "winRate": 92.10526315789474
+          },
+          {
+            "cardId": "typhon_volcanic_crust",
+            "name": "Crosta Vulcânica",
+            "count": 260,
+            "winRate": 91.92307692307692
+          },
+          {
+            "cardId": "ragnarok_yggdrasil_sap",
+            "name": "Seiva de Yggdrasil",
+            "count": 332,
+            "winRate": 91.86746987951807
+          },
+          {
+            "cardId": "ragnarok_helheim_shroud",
+            "name": "Mortalha de Helheim",
+            "count": 267,
+            "winRate": 91.76029962546816
+          },
+          {
+            "cardId": "ragnarok_bifrost_flash",
+            "name": "Fenda da Bifrost",
+            "count": 106,
+            "winRate": 91.50943396226415
+          },
+          {
+            "cardId": "ragnarok_surtr_cleave",
+            "name": "Corte de Muspelheim",
+            "count": 35,
+            "winRate": 91.42857142857143
+          },
+          {
+            "cardId": "ragnarok_draugr_oath",
+            "name": "Juramento do Draugr",
+            "count": 347,
+            "winRate": 91.35446685878964
+          },
+          {
+            "cardId": "typhon_echidna_coil",
+            "name": "Abraço de Equidna",
+            "count": 310,
+            "winRate": 91.29032258064517
+          },
+          {
+            "cardId": "typhon_orthrus_bite",
+            "name": "Mordida Bicéfala",
+            "count": 203,
+            "winRate": 91.13300492610837
+          },
+          {
+            "cardId": "odyssey_shadow_strangle",
+            "name": "Aperto de Cila",
+            "count": 45,
+            "winRate": 91.11111111111111
+          },
+          {
+            "cardId": "ragnarok_fimbulvetr_wall",
+            "name": "Muralha de Fimbulvetr",
+            "count": 233,
+            "winRate": 89.27038626609442
+          },
+          {
+            "cardId": "odyssey_tempest_surge",
+            "name": "Fúria da Borrasca",
+            "count": 43,
+            "winRate": 86.04651162790698
+          },
+          {
+            "cardId": "ragnarok_runic_storm",
+            "name": "Tempestade Rúnica",
+            "count": 49,
+            "winRate": 85.71428571428571
+          },
+          {
+            "cardId": "odyssey_thunder_lance",
+            "name": "Lança de Relâmpago",
+            "count": 61,
+            "winRate": 81.9672131147541
+          },
+          {
+            "cardId": "odyssey_cyclops_slam",
+            "name": "Impacto do Ciclope",
+            "count": 33,
+            "winRate": 81.81818181818183
+          },
+          {
+            "cardId": "volsung_hindarfjall_wall",
+            "name": "Muro de Hindarfjall",
+            "count": 192,
+            "winRate": 80.72916666666666
+          },
+          {
+            "cardId": "volsung_sigmund_toast",
+            "name": "Brinde Imune",
+            "count": 46,
+            "winRate": 80.43478260869566
+          },
+          {
+            "cardId": "volsung_valkyrie_feint",
+            "name": "Passo de Brynhild",
+            "count": 235,
+            "winRate": 80.42553191489363
+          },
+          {
+            "cardId": "orochi_tempest_slash",
+            "name": "Corte Tempestuoso",
+            "count": 65,
+            "winRate": 80
+          },
+          {
+            "cardId": "orochi_kusanagi_draw",
+            "name": "Desembainhar Celeste",
+            "count": 48,
+            "winRate": 79.16666666666666
+          },
+          {
+            "cardId": "volsung_andvari_venom",
+            "name": "Peçonha de Gnitaheiðr",
+            "count": 324,
+            "winRate": 79.01234567901234
+          },
+          {
+            "cardId": "volsung_trench_ambush",
+            "name": "Emboscada da Vala",
+            "count": 365,
+            "winRate": 78.9041095890411
+          },
+          {
+            "cardId": "volsung_wolf_pelt",
+            "name": "Pele de Úlfhéðinn",
+            "count": 126,
+            "winRate": 78.57142857142857
+          },
+          {
+            "cardId": "volsung_odin_counsel",
+            "name": "Conselho do Andarilho",
+            "count": 263,
+            "winRate": 78.32699619771863
+          },
+          {
+            "cardId": "orochi_kushinada_ward",
+            "name": "Amuleto do Pente",
+            "count": 282,
+            "winRate": 77.30496453900709
+          },
+          {
+            "cardId": "orochi_mist_fang",
+            "name": "Presa da Névoa",
+            "count": 366,
+            "winRate": 76.775956284153
+          },
+          {
+            "cardId": "volsung_dragon_blood",
+            "name": "Sangue do Dragão",
+            "count": 387,
+            "winRate": 76.48578811369508
+          },
+          {
+            "cardId": "odyssey_moly_infusion",
+            "name": "Essência de Moly",
+            "count": 394,
+            "winRate": 75.88832487309645
+          },
+          {
+            "cardId": "odyssey_nectar_draft",
+            "name": "Gole de Néctar",
+            "count": 424,
+            "winRate": 75.23584905660378
+          },
+          {
+            "cardId": "odyssey_siren_cadence",
+            "name": "Eco das Sereias",
+            "count": 370,
+            "winRate": 74.5945945945946
+          },
+          {
+            "cardId": "orochi_river_drag",
+            "name": "Corrente do Rio Hi",
+            "count": 434,
+            "winRate": 73.04147465437788
+          },
+          {
+            "cardId": "orochi_eight_gates_guard",
+            "name": "Cerca dos Oito Portões",
+            "count": 212,
+            "winRate": 72.64150943396226
+          },
+          {
+            "cardId": "orochi_izumo_thunder",
+            "name": "Trovão de Izumo",
+            "count": 112,
+            "winRate": 72.32142857142857
+          },
+          {
+            "cardId": "orochi_oni_stance",
+            "name": "Postura do Oni",
+            "count": 478,
+            "winRate": 72.17573221757321
+          },
+          {
+            "cardId": "odyssey_sea_mist",
+            "name": "Névoa do Egeu",
+            "count": 262,
+            "winRate": 70.99236641221374
+          },
+          {
+            "cardId": "daedalus_serpent_bite",
+            "name": "Picada de Estátua",
+            "count": 221,
+            "winRate": 70.13574660633483
+          },
+          {
+            "cardId": "orochi_tengu_gust",
+            "name": "Rajada de Tengu",
+            "count": 42,
+            "winRate": 69.04761904761905
+          },
+          {
+            "cardId": "orochi_sake_daze",
+            "name": "Entorpecer dos Barris",
+            "count": 297,
+            "winRate": 69.02356902356902
+          },
+          {
+            "cardId": "odyssey_trident_thrust",
+            "name": "Estocada Marítima",
+            "count": 40,
+            "winRate": 67.5
+          },
+          {
+            "cardId": "starter_defend",
+            "name": "Manto de Bruma",
+            "count": 1000,
+            "winRate": 66.60000000000001
+          },
+          {
+            "cardId": "starter_potion",
+            "name": "Poção de Vida",
+            "count": 1000,
+            "winRate": 66.60000000000001
+          },
+          {
+            "cardId": "starter_arcane_bolt",
+            "name": "Golpe Mágico",
+            "count": 1000,
+            "winRate": 66.60000000000001
+          },
+          {
+            "cardId": "daedalus_minotaur_roar",
+            "name": "Brado do Touro",
+            "count": 368,
+            "winRate": 64.13043478260869
+          },
+          {
+            "cardId": "daedalus_thread_pull",
+            "name": "Fio Guia",
+            "count": 336,
+            "winRate": 63.69047619047619
+          },
+          {
+            "cardId": "daedalus_labyrinth_vault",
+            "name": "Salto de Engrenagem",
+            "count": 431,
+            "winRate": 63.57308584686775
+          },
+          {
+            "cardId": "daedalus_bronze_slash",
+            "name": "Lâmina de Bronze",
+            "count": 43,
+            "winRate": 62.7906976744186
+          },
+          {
+            "cardId": "daedalus_oil_flask",
+            "name": "Ânfora Inflamável",
+            "count": 68,
+            "winRate": 61.76470588235294
+          },
+          {
+            "cardId": "daedalus_automaton_spark",
+            "name": "Centelha de Autômato",
+            "count": 117,
+            "winRate": 61.53846153846154
+          },
+          {
+            "cardId": "daedalus_heavy_halberd",
+            "name": "Alabarda Cretense",
+            "count": 44,
+            "winRate": 61.36363636363637
+          },
+          {
+            "cardId": "daedalus_echoing_focus",
+            "name": "Foco do Artesão",
+            "count": 452,
+            "winRate": 60.39823008849557
+          },
+          {
+            "cardId": "daedalus_stone_shield",
+            "name": "Égide do Corredor",
+            "count": 254,
+            "winRate": 60.23622047244095
+          },
+          {
+            "cardId": "starter_strike",
+            "name": "Golpe Sombrio",
+            "count": 164,
+            "winRate": 6.097560975609756
+          }
+        ]
+      }
+    },
+    "medianCharacters": {
+      "afterMyth1": {
+        "hp": 22.677100494233937,
+        "maxHp": 22.677100494233937,
+        "stats": {
+          "strength": 2.2298187808896213,
+          "agility": 2.919275123558484,
+          "intellect": 2.014003294892916,
+          "constitution": 2.267710049423394
+        },
+        "deckSize": 14.962932454695222,
+        "relics": 1.64168039538715
+      },
+      "afterMyth2": {
+        "hp": 40.63569682151589,
+        "maxHp": 40.63569682151589,
+        "stats": {
+          "strength": 3.32640586797066,
+          "agility": 4.081907090464548,
+          "intellect": 3.1687041564792175,
+          "constitution": 4.12958435207824
+        },
+        "deckSize": 21.625916870415647,
+        "relics": 3.874083129584352
+      }
+    }
+  },
+  "enemiesAfter": [
+    {
+      "enemyId": "tributo_perdido",
+      "name": "Tributo Perdido",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.044,
+          "avgRemainingHp": 9.28,
+          "avgRemainingHpOnWin": 9.28,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2,
+          "avgRemainingHp": 7.972,
+          "avgRemainingHpOnWin": 7.972,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.075,
+          "avgRemainingHp": 9.896,
+          "avgRemainingHpOnWin": 9.896,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "guarda_cretense",
+      "name": "Guarda Cretense",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 4.391,
+          "avgRemainingHp": 7.496,
+          "avgRemainingHpOnWin": 7.511022044088176,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.933,
+          "avgRemainingHp": 7.736,
+          "avgRemainingHpOnWin": 7.736,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.192,
+          "avgRemainingHp": 9.352,
+          "avgRemainingHpOnWin": 9.352,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "automato_bronze_menor",
+      "name": "Autômato de Bronze",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.946,
+          "avgRemainingHp": 7.312,
+          "avgRemainingHpOnWin": 7.312,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2,
+          "avgRemainingHp": 7,
+          "avgRemainingHpOnWin": 7,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.288,
+          "avgRemainingHp": 7.748,
+          "avgRemainingHpOnWin": 7.748,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "ave_bronze",
+      "name": "Ave de Bronze",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.622,
+          "avgRemainingHp": 7.207,
+          "avgRemainingHpOnWin": 7.207,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2,
+          "avgRemainingHp": 5.432,
+          "avgRemainingHpOnWin": 5.432,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.602,
+          "avgRemainingHp": 8.881,
+          "avgRemainingHpOnWin": 8.881,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "prototipo_talos",
+      "name": "Protótipo de Talos",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "ELITE",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 72.3,
+          "avgTurns": 6.512,
+          "avgRemainingHp": 3.18,
+          "avgRemainingHpOnWin": 4.398340248962656,
+          "avgAmbushLost": 6,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 93.7,
+          "avgTurns": 4.322,
+          "avgRemainingHp": 2.463,
+          "avgRemainingHpOnWin": 2.6286019210245466,
+          "avgAmbushLost": 6,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.345,
+          "avgRemainingHp": 8.384,
+          "avgRemainingHpOnWin": 8.384,
+          "avgAmbushLost": 6,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "minotauro",
+      "name": "Minotauro",
+      "mythId": "myth_daedalus",
+      "mythCategory": "MINOR",
+      "role": "BOSS",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.53,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.863,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.642,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "lestrigao_costeiro",
+      "name": "Lestrigão Costeiro",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 97.6,
+          "avgTurns": 4.55,
+          "avgRemainingHp": 12.86,
+          "avgRemainingHpOnWin": 13.176229508196721,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 3.105,
+          "avgRemainingHp": 14.453,
+          "avgRemainingHpOnWin": 14.48196392785571,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.781,
+          "avgRemainingHp": 17.602,
+          "avgRemainingHpOnWin": 17.602,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fera_enfeiticada",
+      "name": "Fera de Eéia",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.5,
+          "avgTurns": 3.957,
+          "avgRemainingHp": 12.487,
+          "avgRemainingHpOnWin": 12.549748743718594,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.776,
+          "avgRemainingHp": 13.669,
+          "avgRemainingHpOnWin": 13.669,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.079,
+          "avgRemainingHp": 16.321,
+          "avgRemainingHpOnWin": 16.321,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "sombra_nekyia",
+      "name": "Sombra da Nekyia",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.667,
+          "avgRemainingHp": 16.528,
+          "avgRemainingHpOnWin": 16.528,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.002,
+          "avgRemainingHp": 14.889,
+          "avgRemainingHpOnWin": 14.889,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.31,
+          "avgRemainingHp": 18.71,
+          "avgRemainingHpOnWin": 18.71,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "sereia_homerica",
+      "name": "Sereia Homérica",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.3,
+          "avgTurns": 4.865,
+          "avgRemainingHp": 16.323,
+          "avgRemainingHpOnWin": 16.438066465256796,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.074,
+          "avgRemainingHp": 16.4,
+          "avgRemainingHpOnWin": 16.4,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.27,
+          "avgRemainingHp": 19.061,
+          "avgRemainingHpOnWin": 19.061,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "polifemo",
+      "name": "Polifemo",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 22.1,
+          "avgTurns": 8.031,
+          "avgRemainingHp": 1.496,
+          "avgRemainingHpOnWin": 6.769230769230769,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 65.2,
+          "avgTurns": 7.23,
+          "avgRemainingHp": 3.146,
+          "avgRemainingHpOnWin": 4.825153374233129,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 93.30000000000001,
+          "avgTurns": 8.658,
+          "avgRemainingHp": 11.865,
+          "avgRemainingHpOnWin": 12.717041800643086,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cila",
+      "name": "Cila",
+      "mythId": "myth_odyssey",
+      "mythCategory": "EPIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.619,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.08,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 7.879,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "jotun_fimbulvetr",
+      "name": "Jotun do Fimbulvetr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.6,
+          "avgTurns": 7.869,
+          "avgRemainingHp": 30.349,
+          "avgRemainingHpOnWin": 30.470883534136547,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.331,
+          "avgRemainingHp": 28.824,
+          "avgRemainingHpOnWin": 28.824,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.943,
+          "avgRemainingHp": 38.306,
+          "avgRemainingHpOnWin": 38.306,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "vargr_jarnvidr",
+      "name": "Vargr de Járnviðr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 5.332,
+          "avgRemainingHp": 30.205,
+          "avgRemainingHpOnWin": 30.235235235235237,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.636,
+          "avgRemainingHp": 25.215,
+          "avgRemainingHpOnWin": 25.215,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.247,
+          "avgRemainingHp": 37.731,
+          "avgRemainingHpOnWin": 37.731,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "guerreiro_draugr",
+      "name": "Guerreiro Draugr",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 95.5,
+          "avgTurns": 5.751,
+          "avgRemainingHp": 17.677,
+          "avgRemainingHpOnWin": 18.509947643979057,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 3.999,
+          "avgRemainingHp": 18.964,
+          "avgRemainingHpOnWin": 18.982982982982982,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.491,
+          "avgRemainingHp": 30.359,
+          "avgRemainingHpOnWin": 30.359,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "batedor_muspelheim",
+      "name": "Batedor de Muspelheim",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 5.097,
+          "avgRemainingHp": 23.718,
+          "avgRemainingHpOnWin": 23.76553106212425,
+          "avgAmbushLost": 10,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.484,
+          "avgRemainingHp": 19.463,
+          "avgRemainingHpOnWin": 19.463,
+          "avgAmbushLost": 10,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.814,
+          "avgRemainingHp": 26.918,
+          "avgRemainingHpOnWin": 26.918,
+          "avgAmbushLost": 10,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fenrir",
+      "name": "Fenrir",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 46.300000000000004,
+          "avgTurns": 9.368,
+          "avgRemainingHp": 5.852,
+          "avgRemainingHpOnWin": 12.639308855291576,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 63.3,
+          "avgTurns": 7.544,
+          "avgRemainingHp": 3.928,
+          "avgRemainingHpOnWin": 6.205371248025276,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 98.1,
+          "avgTurns": 9.648,
+          "avgRemainingHp": 27.97,
+          "avgRemainingHpOnWin": 28.511722731906218,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "loki",
+      "name": "Loki",
+      "mythId": "myth_ragnarok",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 8.61,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 8.916,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 11.243,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "serpente_orochi",
+      "name": "Serpente de Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.397,
+          "avgRemainingHp": 8.599,
+          "avgRemainingHpOnWin": 8.599,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 1.615,
+          "avgRemainingHp": 9.512,
+          "avgRemainingHpOnWin": 9.512,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 1.974,
+          "avgRemainingHp": 10,
+          "avgRemainingHpOnWin": 10,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "oni_nevoa",
+      "name": "Oni da Névoa",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 3.898,
+          "avgRemainingHp": 7.346,
+          "avgRemainingHpOnWin": 7.353353353353353,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.348,
+          "avgRemainingHp": 6.604,
+          "avgRemainingHpOnWin": 6.604,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.21,
+          "avgRemainingHp": 9.13,
+          "avgRemainingHpOnWin": 9.13,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "kappa_rio_hi",
+      "name": "Kappa do Rio Hi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.14,
+          "avgRemainingHp": 9.179,
+          "avgRemainingHpOnWin": 9.179,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.07,
+          "avgRemainingHp": 9.65,
+          "avgRemainingHpOnWin": 9.65,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.081,
+          "avgRemainingHp": 9.902,
+          "avgRemainingHpOnWin": 9.902,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "tengu_corvo",
+      "name": "Tengu Corvo",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BASIC",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.659,
+          "avgRemainingHp": 7.295,
+          "avgRemainingHpOnWin": 7.295,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2,
+          "avgRemainingHp": 5.432,
+          "avgRemainingHpOnWin": 5.432,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.516,
+          "avgRemainingHp": 8.891,
+          "avgRemainingHpOnWin": 8.891,
+          "avgAmbushLost": 3,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cabeca_desgarrada",
+      "name": "Cabeça Desgarrada de Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "ELITE",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 69.19999999999999,
+          "avgTurns": 5.449,
+          "avgRemainingHp": 3.426,
+          "avgRemainingHpOnWin": 4.9508670520231215,
+          "avgAmbushLost": 5,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 93.60000000000001,
+          "avgTurns": 4.291,
+          "avgRemainingHp": 7.549,
+          "avgRemainingHpOnWin": 8.06517094017094,
+          "avgAmbushLost": 5,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.163,
+          "avgRemainingHp": 7.496,
+          "avgRemainingHpOnWin": 7.496,
+          "avgAmbushLost": 5,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "yamata_no_orochi",
+      "name": "Yamata no Orochi",
+      "mythId": "myth_orochi",
+      "mythCategory": "MINOR",
+      "role": "BOSS",
+      "baselineTier": "Ato 1 Inicial (10 HP, 1/1/1/1, 8 cartas)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.726,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 3.944,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 5.754,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "ulfhedinn",
+      "name": "Úlfhéðinn",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 4.144,
+          "avgRemainingHp": 15.869,
+          "avgRemainingHpOnWin": 15.884884884884885,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.867,
+          "avgRemainingHp": 15.278,
+          "avgRemainingHpOnWin": 15.278,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.195,
+          "avgRemainingHp": 18.89,
+          "avgRemainingHpOnWin": 18.89,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "loba_siggeir",
+      "name": "Loba de Siggeir",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 98.3,
+          "avgTurns": 5.257,
+          "avgRemainingHp": 13.524,
+          "avgRemainingHpOnWin": 13.757884028484233,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.422,
+          "avgRemainingHp": 9.597,
+          "avgRemainingHpOnWin": 9.597,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.981,
+          "avgRemainingHp": 18.557,
+          "avgRemainingHpOnWin": 18.557,
+          "avgAmbushLost": 8,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "anao_andvari",
+      "name": "Anão de Andvari",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 98.1,
+          "avgTurns": 5.841,
+          "avgRemainingHp": 13.476,
+          "avgRemainingHpOnWin": 13.737003058103976,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.943,
+          "avgRemainingHp": 17.281,
+          "avgRemainingHpOnWin": 17.281,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.25,
+          "avgRemainingHp": 18.782,
+          "avgRemainingHpOnWin": 18.782,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "serpente_gnitaheidr",
+      "name": "Serpente de Gnitaheiðr",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.7,
+          "avgTurns": 3.781,
+          "avgRemainingHp": 13.1,
+          "avgRemainingHpOnWin": 13.139418254764292,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.723,
+          "avgRemainingHp": 13.82,
+          "avgRemainingHpOnWin": 13.82,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 2.968,
+          "avgRemainingHp": 16.622,
+          "avgRemainingHpOnWin": 16.622,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "regin_ferreiro",
+      "name": "Regin, o Ferreiro Traidor",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 13.8,
+          "avgTurns": 7.507,
+          "avgRemainingHp": 0.91,
+          "avgRemainingHpOnWin": 6.594202898550725,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 51.5,
+          "avgTurns": 7.072,
+          "avgRemainingHp": 2.237,
+          "avgRemainingHpOnWin": 4.343689320388349,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 87.5,
+          "avgTurns": 8.767,
+          "avgRemainingHp": 10.38,
+          "avgRemainingHpOnWin": 11.862857142857143,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "fafnir",
+      "name": "Fafnir",
+      "mythId": "myth_volsung",
+      "mythCategory": "EPIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 2 Pós-Dádiva (20 HP, 2/3/2/2, 14 cartas, 1 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 4.499,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 4.981,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 0,
+          "avgTurns": 6.019,
+          "avgRemainingHp": 0,
+          "avgRemainingHpOnWin": 0,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cria_equidna",
+      "name": "Cria de Equidna",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 94.3,
+          "avgTurns": 5.463,
+          "avgRemainingHp": 16.307,
+          "avgRemainingHpOnWin": 17.29268292682927,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.755,
+          "avgRemainingHp": 20.082,
+          "avgRemainingHpOnWin": 20.082,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.25,
+          "avgRemainingHp": 29.227,
+          "avgRemainingHpOnWin": 29.227,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "hidra_menor",
+      "name": "Hidra Menor",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.8,
+          "avgTurns": 7.546,
+          "avgRemainingHp": 31.448,
+          "avgRemainingHpOnWin": 31.511022044088175,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.984,
+          "avgRemainingHp": 29.88,
+          "avgRemainingHpOnWin": 29.88,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.623,
+          "avgRemainingHp": 38.536,
+          "avgRemainingHpOnWin": 38.536,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "cao_ortro",
+      "name": "Cão de Ortro",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.199,
+          "avgRemainingHp": 32.082,
+          "avgRemainingHpOnWin": 32.082,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 3.494,
+          "avgRemainingHp": 28.176,
+          "avgRemainingHpOnWin": 28.176,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 4.108,
+          "avgRemainingHp": 38.181,
+          "avgRemainingHpOnWin": 38.181,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "harpia_tempestade",
+      "name": "Harpia da Tempestade",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BASIC",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 99.9,
+          "avgTurns": 7.913,
+          "avgRemainingHp": 31.809,
+          "avgRemainingHpOnWin": 31.84084084084084,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 5.68,
+          "avgRemainingHp": 32.64,
+          "avgRemainingHpOnWin": 32.64,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 100,
+          "avgTurns": 6.158,
+          "avgRemainingHp": 38.882,
+          "avgRemainingHpOnWin": 38.882,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "equidna",
+      "name": "Equidna, Mãe dos Monstros",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "ELITE",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 0.3,
+          "avgTurns": 7.298,
+          "avgRemainingHp": 0.004,
+          "avgRemainingHpOnWin": 1.3333333333333333,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 5.4,
+          "avgTurns": 6.465,
+          "avgRemainingHp": 0.268,
+          "avgRemainingHpOnWin": 4.962962962962963,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 43.9,
+          "avgTurns": 8.159,
+          "avgRemainingHp": 2.65,
+          "avgRemainingHpOnWin": 6.0364464692482915,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    {
+      "enemyId": "tifon",
+      "name": "Tífon",
+      "mythId": "myth_typhon",
+      "mythCategory": "APOCALYPTIC",
+      "role": "BOSS",
+      "baselineTier": "Ato 3 Pós-2 Dádivas (40 HP, 3/4/3/4, 19 cartas, 3 rel.)",
+      "byProfile": {
+        "aleatorio": {
+          "fights": 1000,
+          "winRate": 1.0999999999999999,
+          "avgTurns": 8.575,
+          "avgRemainingHp": 0.07,
+          "avgRemainingHpOnWin": 6.363636363636363,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "agressivo": {
+          "fights": 1000,
+          "winRate": 25.900000000000002,
+          "avgTurns": 9.603,
+          "avgRemainingHp": 1.093,
+          "avgRemainingHpOnWin": 4.22007722007722,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        },
+        "defensivo": {
+          "fights": 1000,
+          "winRate": 73,
+          "avgTurns": 11.976,
+          "avgRemainingHp": 10.596,
+          "avgRemainingHpOnWin": 14.515068493150684,
+          "avgAmbushLost": 0,
+          "stalemates": 0
+        }
+      }
+    }
+  ]
+}
