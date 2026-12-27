@@ -66,13 +66,14 @@ Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite d
 Convertido o indicador `F · A · I · C` da barra superior em botão interativo com guia explicativo acessível (`hud-stats-guide`) e adicionada prévia dinâmica do impacto em HP Máx e atributos em `DivineChoiceScreen` usando `applyDivineElementChoice`.
 Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem`), valores numéricos dinâmicos e rótulos de nós no mapa (`0.74rem`/`0.78rem` e badge AGI `0.7rem`), expandindo `.descChamber` (`top: 60.5%`, `portraitWindow` `height: 60.5%`, margens `10px`) para evitar cortes em cartas com 3 linhas.
 
-### Issues Travadas ou Puladas (`7`)
+### Issues Travadas ou Puladas (`8`)
 - `#71` (*Pulada — Decisão de Design*): Parte (b) contraria regra travada de progressão (`+2/+1`, `character-progression.md`) e parte (a) (rebalance de `WEAK`/`POISON`/`BURN`) altera regras de combate sem aprovação definitiva — programada para análise quantitativa na Fase 2 (`/simulador/RELATORIO.md`).
 - `#74` (*Pulada — Decisão de Design*): Conforme parecer oficial de validação, apenas o subitem `(c)` (acessibilidade monocromática e indicadores geométricos não-cor) foi incorporado via `#66`; `(a)` (*Undo* por snapshot de turno) foi rejeitado pelo risco de *RNG-scum* em `DRAW`, e `(b)` foi adiado para o backlog futuro pós-rebalanceamento (mantendo os 2 `CHALLENGE_PACTS` existentes).
 - `#20` (*Pulada — Decisão de Design*): Issue classificada como `validation: deferred`; upgrades pontuais '+' em cartas foram postergados ao backlog pós-MVP por redundância com o escalonamento dinâmico de atributos (`character-progression.md`).
 - `#24` (*Pulada — Decisão de Design*): Issue classificada como `validation: duplicate`; seus objetivos já foram implementados em `#4`, `#6`, `#53`, `#60` e `#75`.
 - **`#37` [REPLAYABILITY] Segundo Elite e Evento por mito (`validation: deferred`):** Pulada conforme validação — expansão substancial de conteúdo/arte reservada para pós-v0.1.
 - **`#42` [EDGE-CASE] Seed personalizada inválida (`validation: deferred`):** Pulada conforme validação (`Backlog futuro` P3 pós-estabilização).
+- **`#43` [EDGE-CASE] Reload durante `MythRouletteOverlay` (`validation: deferred`):** Pulada conforme validação (`Backlog futuro` pós-estabilização).
 
 ### Como Testar
 - **Instalar dependências (se necessário):** `npm ci`
@@ -171,7 +172,7 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 | 61 | #37 | `low` | `deferred` | #6 | — | 2026-12-24 | [REPLAYABILITY] Apenas 1 Elite e 1 Evento por mito tornam a segunda visita ao mesmo mito previsível | Pulada (Decisão de Design) | Etiquetada `validation: deferred` pela equipe de validação (`Backlog futuro` pós-v0.1): adicionar um segundo Elite e um segundo Evento por mito exige criar 6 novos Eventos (18 escolhas balanceadas), 6 novos Elites e suas artes LIMBO. |
 | 62 | #40 | `low` | `changes-required` | #44, #69 | — | 2026-12-24 | [ACCESSIBILITY] Inconsistência terminológica na localização (Defesa vs Bloqueio e mistura PT/EN no título) | Resolvida | Padronização concluída sem alterar `<title>` (decisão pendente em `project-overview.md` conforme relatório de validação): `Grimório`/`grimório` substituído por `Baralho`/`baralho` (`DeckModal.tsx`, `HudBar.tsx`, `RewardScreen.tsx`) e `Bloqueio`/`(Bloqueado)` substituído por `Defesa`/`(Defendido)` em `CombatScreen.tsx` e nos guias de arquitetura (`README.md`, `combat-system.md`, `bestiary.md`, `art-and-ui-direction.md`), coberto por `uiIntegrity.test.ts`. |
 | 63 | #42 | `low` | `deferred` | — | — | 2026-12-24 | [EDGE-CASE] Entrada de Seed personalizada inválida ou negativa em StartScreen cai silenciosamente em Date.now() | Pulada (Decisão de Design) | Etiquetada `validation: deferred` pela equipe de validação (`Backlog futuro` pós-estabilização P3; issue original com corpo truncado). |
-| 64 | #43 | `low` | `deferred` | #3 | — | 2026-12-24 | [EDGE-CASE] Reload (F5) durante MythRouletteOverlay reexibe a animação mesmo após o jogador já ter visto o sorteio | Pendente | — |
+| 64 | #43 | `low` | `deferred` | #3 | — | 2026-12-24 | [EDGE-CASE] Reload (F5) durante MythRouletteOverlay reexibe a animação mesmo após o jogador já ter visto o sorteio | Pulada (Decisão de Design) | Etiquetada `validation: deferred` pela equipe de validação (`Backlog futuro` pós-P0/P1; estado cosmético da roleta não deve acoplar `RunState`). |
 
 ---
 
@@ -307,3 +308,4 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 - **#37 (low)** — `[REPLAYABILITY] Apenas 1 Elite e 1 Evento por mito` | **Pulada (Decisão de Design):** Mantida como `validation: deferred` (requer criação substancial de novos Elites, Eventos e sprites LIMBO pós-v0.1).
 - **#40 (low)** — `[ACCESSIBILITY] Inconsistência terminológica na localização` | Resolvida: Padronização de `Defesa` (eliminando `Bloqueio`/`(Bloqueado)`) e `Baralho` (eliminando `Grimório`/`grimório`) em `DeckModal.tsx`, `HudBar.tsx`, `RewardScreen.tsx`, `CombatScreen.tsx` e `docs/architecture/{README,combat-system,bestiary,art-and-ui-direction}.md`, validada por `uiIntegrity.test.ts`, `npm run typecheck`, `npx vitest run` e `npm run build`.
 - **#42 (low)** — `[EDGE-CASE] Entrada de Seed personalizada inválida` | **Pulada (Decisão de Design):** Mantida como `validation: deferred` (P3 cosmético com corpo truncado; `createRng` já normaliza inteiros com `>>> 0`).
+- **#43 (low)** — `[EDGE-CASE] Reload (F5) durante MythRouletteOverlay` | **Pulada (Decisão de Design):** Mantida como `validation: deferred` (edge-case cosmético no Hex 1; evita acoplar flag puramente visual em `RunState`).
