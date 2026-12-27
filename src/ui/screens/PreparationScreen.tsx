@@ -3,6 +3,7 @@ import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
+import { ModalDialog } from '../components/ModalDialog';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
 
@@ -89,8 +90,10 @@ export function PreparationScreen() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '24px 36px 24px',
-        overflow: 'hidden',
+        gap: 16,
+        padding: 'clamp(14px, 3vw, 24px) clamp(14px, 4vw, 36px)',
+        overflowY: 'auto',
+        overflowX: 'hidden',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.42), rgba(5, 6, 8, 0.72)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -102,7 +105,7 @@ export function PreparationScreen() {
       <section
         style={{
           marginTop: 12,
-          padding: '26px 46px',
+          padding: 'clamp(16px, 3vw, 26px) clamp(16px, 5vw, 46px)',
           borderRadius: '50% 45% 48% 42%',
           background:
             'radial-gradient(ellipse at center, rgba(207, 212, 214, 0.14) 0%, rgba(137, 143, 146, 0.06) 55%, rgba(5, 6, 8, 0) 76%)',
@@ -112,12 +115,13 @@ export function PreparationScreen() {
           gap: 14,
           zIndex: 5,
           textAlign: 'center',
+          maxWidth: '100%',
         }}
       >
         <h2
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '1.3rem',
+            fontSize: 'clamp(1.06rem, 2.6vw, 1.3rem)',
             color: '#f2ead7',
             textShadow: '0 2px 8px #000',
           }}
@@ -125,7 +129,15 @@ export function PreparationScreen() {
           Hex 9 • Santuário de Preparação
         </h2>
 
-        <div style={{ display: 'flex', gap: 36, alignItems: 'flex-start', justifyContent: 'center' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 'clamp(16px, 4vw, 36px)',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+          }}
+        >
           {/* Binary Option 1: Heal 25% */}
           <button
             type="button"
@@ -263,9 +275,11 @@ export function PreparationScreen() {
           width: '100%',
           maxWidth: 1080,
           display: 'flex',
+          flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
-          padding: '0 32px',
+          gap: 12,
+          padding: '0 clamp(8px, 3vw, 32px)',
           pointerEvents: 'none',
         }}
       >
@@ -275,7 +289,7 @@ export function PreparationScreen() {
             wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
             equippedDivineIds={state.character.divineElementIds}
             divineCatalog={catalogs.divineElements}
-            size={225}
+            size={200}
             className="shadow-idle"
           />
         </div>
@@ -284,8 +298,8 @@ export function PreparationScreen() {
           src={HUD_UI_ASSETS.prepBrazier}
           alt="Braseiro do Santuário"
           style={{
-            width: 225,
-            height: 225,
+            width: 'clamp(140px, 24vw, 220px)',
+            height: 'clamp(140px, 24vw, 220px)',
             objectFit: 'contain',
             filter: 'drop-shadow(0 14px 28px rgba(0, 0, 0, 0.92))',
           }}
@@ -294,22 +308,15 @@ export function PreparationScreen() {
 
       {/* 5-Column Modal for Choosing Card to Discard into Gacha */}
       {choosingGachaCard && !prep.gachaUsed && !deckTooSmall && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 55,
-            overflowY: 'auto',
-            padding: '24px 20px 80px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
+        <ModalDialog
+          onClose={() => setChoosingGachaCard(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(8, 10, 12, 0.9)"
+          padding="24px 20px 104px"
+          ariaLabel="Escolha 1 Carta para Sacrificar"
+          testId="prep-gacha-modal"
+          contentStyle={{ maxWidth: 920 }}
         >
           <RibbonTitle title="Escolha 1 Carta para Sacrificar" />
           <div
@@ -340,7 +347,7 @@ export function PreparationScreen() {
             ))}
           </div>
 
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
@@ -350,7 +357,7 @@ export function PreparationScreen() {
               }}
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </main>
   );

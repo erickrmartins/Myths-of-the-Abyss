@@ -4,6 +4,7 @@ import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
+import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
 /**
@@ -31,9 +32,11 @@ export function EventScreen() {
         minHeight: 0,
         position: 'relative',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: 'clamp(14px, 3vw, 24px)',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -45,16 +48,17 @@ export function EventScreen() {
         style={{
           width: '100%',
           maxWidth: 940,
+          margin: 'auto 0',
           background: '#080a0c',
           border: '1px solid rgba(207, 212, 214, 0.24)',
           borderRadius: 4,
-          padding: '12px 28px 28px',
+          padding: '12px clamp(16px, 3vw, 28px) 28px',
           boxShadow: '0 22px 54px rgba(0, 0, 0, 0.9)',
           position: 'relative',
         }}
       >
         {/* Top-left overhanging Event Ribbon matching StS The Cleric */}
-        <div style={{ marginTop: -28, marginLeft: -36 }}>
+        <div style={{ marginTop: -24, marginLeft: 'clamp(-36px, -2vw, -12px)' }}>
           <RibbonTitle title={event.title} align="left" size="md" />
         </div>
 
@@ -208,22 +212,15 @@ export function EventScreen() {
 
       {/* 5-Column Modal for Deck Card Removal Option */}
       {removingChoiceId && !selectedChoiceId && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 44,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(8, 10, 12, 0.88)',
-            zIndex: 55,
-            overflowY: 'auto',
-            padding: '24px 20px 80px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-          }}
+        <ModalDialog
+          onClose={() => setRemovingChoiceId(null)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(8, 10, 12, 0.9)"
+          padding="24px 20px 104px"
+          ariaLabel="Escolha 1 Carta para Remover"
+          testId="event-removal-modal"
+          contentStyle={{ maxWidth: 920 }}
         >
           <RibbonTitle title="Escolha 1 Carta para Remover" />
           <div
@@ -255,7 +252,7 @@ export function EventScreen() {
             ))}
           </div>
 
-          <div style={{ position: 'fixed', bottom: 22, left: 0 }}>
+          <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
@@ -265,7 +262,7 @@ export function EventScreen() {
               }}
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </main>
   );

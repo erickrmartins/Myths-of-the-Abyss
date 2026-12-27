@@ -173,6 +173,17 @@ export function CardView({
       />
 
       <span className={styles.cost}>{card.cost}</span>
+      <span
+        className={`${styles.kindPill} ${
+          card.type === 'ATTACK'
+            ? styles.kindPillAttack
+            : card.type === 'SKILL'
+            ? styles.kindPillSkill
+            : styles.kindPillPower
+        }`}
+      >
+        {KIND_LABELS[card.type]}
+      </span>
 
       <div className={styles.descChamber}>
         <span className={styles.name}>{card.name}</span>
