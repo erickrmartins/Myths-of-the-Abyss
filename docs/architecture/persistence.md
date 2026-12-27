@@ -8,19 +8,22 @@ Definir como o estado da partida é armazenado e restaurado localmente no navega
 ## 2. Descrição do Sistema
 Aplicação *single-player* no cliente utilizando exclusivamente **`localStorage`**, sem necessidade de servidor ou banco de dados remoto.
 
-## 3. Política de Auto-Save (Decidido — Entre Nós e Fases)
-- **Momento do Salvamento:** O adaptador de persistência grava o `RunState` em JSON sob chave versionada (ex.: `shadow_myths_run_v1`) sempre que ocorre transição segura fora de um turno de combate (`MAP`, `REWARD`, `SHOP`, `PREPARATION`, `EVENT`, `DIVINE_CHOICE`, `VICTORY`, `DEFEAT`), removendo `combat` antes de persistir.
-- **Comportamento em `F5` Durante Combate:** Se a página for recarregada no meio de um combate, o jogador retoma a partida no ponto de entrada do nó atual (reiniciando aquele combate com o `rngState` e o estado de personagem salvos antes da luta).
-- **Limpeza Pós-Partida:** Na derrota ou vitória, `EndRunScreen` preserva o resumo (`summary`) mesmo em caso de `F5`, e o registro salvo só é apagado ao sair de `EndRunScreen` (`EXIT_END_RUN`) para respeitar *permadeath*.
+## 3. Política de Auto-Save (Implementada — Entre Nós e Fases)
+- **Chaves de Armazenamento (`src/ui/hooks/storageAdapter.ts`):**
+  - `SAVE_STORAGE_KEY = 'shadow_myths_run_v1'`: snapshot da partida em andamento nas fases persistíveis (`MAP`, `REWARD`, `SHOP`, `PREPARATION`, `EVENT`, `DIVINE_CHOICE`), omitindo estado transitório de combate (`activeCombat`).
+  - `HISTORY_STORAGE_KEY = 'shadow_myths_history_v1'`: Crônica Abissal (`RunHistoryState` — vitórias, derrotas, mitos superados e últimas 8 execuções).
+- **Preservação na Montagem (`START`) e Pausa:** Quando a aplicação monta em `START`, `syncRunPersistence` **não apaga** o save ativo em `localStorage`; durante uma partida aberta, `saveAndReturnToMenu()` permite retornar ao Menu Inicial mantendo inclusive retomada em memória (`pausedToStart`) de um combate em andamento sem perder a gravação em disco.
+- **Comportamento em `F5` Durante Combate:** Se a página for recarregada no meio de um combate, o jogador retoma no último checkpoint salvo antes da batalha (`MAP`).
+- **Limpeza Pós-Partida (*Permadeath*):** Ao atingir `VICTORY`, `DEFEAT` ou derrota fatal no Turno 0 (`COMBAT` com `outcome === 'DEFEAT'`), `syncRunPersistence` remove imediatamente `SAVE_STORAGE_KEY`, enquanto `GameContext` registra o resumo na Crônica (`recordCompletedRun`) e mantém `EndRunScreen` em memória até `EXIT_END_RUN`.
 
-## 4. Tratamento de Erros e Migração
-- O `RunState` inclui `version: number`. Se o JSON salvo estiver corrompido, ilegível ou pertencer a uma versão incompatível sem migrador, o adaptador descarta o save com fallback seguro para `START`.
-- Chamadas a `localStorage` devem ficar encapsuladas em `src/ui/hooks/` com `try/catch` para suportar modos privados/restrições de cota sem travar o jogo.
+## 4. Tratamento de Erros e Validação de Schema
+- `isValidSavedRun` valida estruturalmente tipos, intervalos de HP (`1 <= hp <= maxHp`), atributos, baralho mínimo (`deck.length >= 1`), nós do mapa e subestados obrigatórios da fase salva (`pendingReward`, `shopState`, `preparationState`, `eventState`, `divineChoices`). Payloads inválidos ou JSON corrompido retornam `null` com fallback seguro para `START`.
+- Todo acesso a `localStorage` passa por `src/ui/hooks/safeStorage.ts` (`try/catch`), protegendo ambientes restritos (`SecurityError` em *iframe*/itch.io ou cota cheia) tanto em `storageAdapter.ts` quanto em `soundEngine.ts`.
 
 ## 5. Relacionamento com Outros Sistemas
-- Serialização e campo `version` em `RunState`: [Modelos de Dados](data-models.md).
-- Transições de fase e descarte de `CombatState`: [Gerenciamento de Estado](state-management.md).
+- Contratos de `RunState` e `RunSummary`: [Modelos de Dados](data-models.md).
+- Transições de fase e pausa: [Gerenciamento de Estado](state-management.md).
 - Inexistência de backend: [Stack Tecnológica](technology-stack.md).
 
 ## 6. Estado Atual
-- **Estado de Implementação:** **Não implementado.**
+- **Estado de Implementação:** **Implementado** (`src/ui/hooks/safeStorage.ts` e `src/ui/hooks/storageAdapter.ts`) e testado em `tests/core/persistence.test.ts`.

@@ -9,6 +9,7 @@ import {
 } from '../../src/ui/audio/soundEngine';
 import {
   clearSavedRun,
+  HISTORY_STORAGE_KEY,
   isValidSavedRun,
   loadRunHistory,
   loadSavedRun,
@@ -190,5 +191,121 @@ describe('storageAdapter, safeStorage & soundEngine safety (#3, #17, #54)', () =
         victory: false,
       })
     ).not.toThrow();
+  });
+
+  it('tracks victories/defeats, deduplicates wonMythIds, caps chronicle length, and tolerates corrupt JSON (#19/#36)', () => {
+    const { store } = installMemoryStorageMock();
+
+    // Corrupt chronicle payload falls back safely
+    store.set(HISTORY_STORAGE_KEY, '{broken-json');
+    expect(loadRunHistory()).toEqual({
+      victories: 0,
+      defeats: 0,
+      clearedMythIds: [],
+      wonMythIds: [],
+      recentRuns: [],
+    });
+
+    // Record 9 runs cleanly: keeps 8 recentEntries while accumulating totals & unique wonMythIds
+    for (let i = 1; i <= 9; i++) {
+      const victory = i % 2 === 1;
+      recordCompletedRun({
+        seed: 100 + i,
+        mythsCleared: victory ? 3 : 1,
+        totalMyths: 3,
+        finalHp: victory ? 12 : 0,
+        maxHp: 16,
+        goldEarned: 80,
+        battlesWon: 12,
+        eliteWins: 2,
+        bossWins: victory ? 3 : 0,
+        divineElementsChosen: ['deity_hephaestus'],
+        deckSize: 12,
+        victory,
+        mythOrder: ['myth_daedalus', 'myth_odyssey', 'myth_ragnarok'],
+        clearedMythIds: victory
+          ? ['myth_daedalus', 'myth_odyssey', 'myth_ragnarok']
+          : ['myth_daedalus'],
+        challengePactIds: victory ? ['PACT_HASTE'] : [],
+      });
+    }
+
+    const history = loadRunHistory();
+    expect(history.victories).toBe(5);
+    expect(history.defeats).toBe(4);
+    expect(history.wonMythIds).toEqual(['myth_daedalus', 'myth_odyssey', 'myth_ragnarok']);
+    expect(history.recentRuns.length).toBe(8);
+    expect(history.recentRuns[0].seed).toBe(109);
+  });
+
+  it('round-trips MAP, REWARD, SHOP, PREPARATION, EVENT, and DIVINE_CHOICE checkpoints while ignoring COMBAT (#3/#50)', () => {
+    installMemoryStorageMock();
+
+    const mapState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    expect(syncRunPersistence(mapState)).toBe(true);
+    expect(loadSavedRun()?.phase).toBe('MAP');
+
+    // COMBAT does not overwrite prior MAP checkpoint in storage
+    const firstNode = mapState.currentMapNodes.find((n) => n.unlocked)!;
+    const combatState = runReducer(
+      mapState,
+      { type: 'SELECT_MAP_NODE', nodeId: firstNode.id },
+      GAME_CATALOGS
+    );
+    expect(combatState.phase).toBe('COMBAT');
+    expect(syncRunPersistence(combatState)).toBe(true);
+    expect(loadSavedRun()?.phase).toBe('MAP');
+
+    // Non-combat phases round-trip cleanly through syncRunPersistence -> loadSavedRun
+    const rewardState = {
+      ...mapState,
+      phase: 'REWARD' as const,
+      pendingReward: {
+        gold: 15,
+        goldClaimed: false,
+        cardChoices: [GAME_CATALOGS.cards.starter_strike],
+        cardClaimed: false,
+        relicClaimed: false,
+        isElite: false,
+        isBoss: false,
+        grantsDivineChoice: false,
+      },
+    };
+    const shopState = {
+      ...mapState,
+      phase: 'SHOP' as const,
+      shopState: {
+        cardOffers: [
+          { offerId: 'c1', card: GAME_CATALOGS.cards.starter_strike, price: 30, sold: false },
+        ],
+        relicOffers: [],
+        cardRemovalPrice: 40,
+        cardRemoved: false,
+      },
+    };
+    const prepState = {
+      ...mapState,
+      phase: 'PREPARATION' as const,
+      preparationState: { healUsed: false, gachaUsed: false },
+    };
+    const eventState = {
+      ...mapState,
+      phase: 'EVENT' as const,
+      eventState: { event: Object.values(GAME_CATALOGS.events)[0] },
+    };
+    const divineState = {
+      ...mapState,
+      phase: 'DIVINE_CHOICE' as const,
+      divineChoices: Object.values(GAME_CATALOGS.divineElements).slice(0, 4),
+    };
+
+    for (const checkpoint of [rewardState, shopState, prepState, eventState, divineState]) {
+      expect(syncRunPersistence(checkpoint)).toBe(true);
+      expect(loadSavedRun()?.phase).toBe(checkpoint.phase);
+    }
   });
 });

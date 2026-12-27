@@ -1,8 +1,8 @@
 # Modelos de Dados
 
-> **SSOT (Fonte Única de Verdade):** Este documento define os contratos e interfaces TypeScript planejados para `src/core/types/`.
+> **SSOT (Fonte Única de Verdade):** Este documento reflete os contratos TypeScript reais implementados em `src/core/types/` (`stats.ts`, `cards.ts`, `relics.ts`, `combat.ts`, `map.ts`, `events.ts`, `run.ts`).
 >
-> **Estado Atual:** **Especificação planejada (não implementada).** Nenhum arquivo `.ts` existe ainda no repositório.
+> **Estado Atual:** **Implementado (`v0.1`) e verificado com TypeScript `strict: true`.**
 
 ## 1. Objetivo do Documento
 Especificar todos os contratos de dados em TypeScript para representar origem jogável, atributos, cartas escaláveis, combate, Elementos Divinos, Relíquias híbridas, mitos, lojas, mapa e estado da jornada.
@@ -15,197 +15,399 @@ erDiagram
     RUN_STATE ||--o{ MAP_NODE : percorre
     CHARACTER_STATE ||--|| STATS : tem
     CHARACTER_STATE ||--o{ DIVINE_ELEMENT : incorpora_ate_2
-    CHARACTER_STATE ||--o{ RELIC_INSTANCE : equipa_de_elites
-    RELIC_INSTANCE }o--|| RELIC_EFFECT : usa_habilidade_unica
+    CHARACTER_STATE ||--o{ RELIC_INSTANCE : equipa
+    RELIC_INSTANCE }o--|| RELIC_EFFECT : referencia
     MYTH_DEFINITION ||--o{ DIVINE_ELEMENT : define_4_se_menor_ou_epico
     CARD_DEFINITION ||--|{ CARD_EFFECT : executa
 ```
 
-## 3. Contratos TypeScript Planejados
+## 3. Contratos TypeScript Implementados (`src/core/types/`)
 
-### Atributos e Origem (`Stats`, `RaceDefinition`)
+### Atributos, Origem e Modificadores (`src/core/types/stats.ts`)
 ```ts
 export type StatKey = 'strength' | 'agility' | 'intellect' | 'constitution';
 
 export interface Stats {
-  strength: number;      // Forca (inicia em 1)
-  agility: number;       // Agilidade (inicia em 1)
-  intellect: number;     // Intelecto (inicia em 1)
-  constitution: number;  // Constituicao (inicia em 1; maxHp = constitution * 10)
+  strength: number;
+  agility: number;
+  intellect: number;
+  constitution: number;
 }
 
 export interface RaceDefinition {
-  id: string;            // MVP: 'shadow'
-  name: string;          // 'A Sombra'
-  initialStats: Stats;   // { strength: 1, agility: 1, intellect: 1, constitution: 1 }
-  initialGold: number;   // 0
+  id: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  initialStats: Stats;
+  initialGold: number;
   starterDeckIds: string[];
-  baseSpritePath: string; // Ex: './assets/characters/shadow.png' (relativo para base: './')
+  baseSpritePath: string;
+  shadowWispFrames?: string[];
+}
+
+export interface ModifierDefinition {
+  id: string;
+  name: string;
+  description: string;
+  statModifiers?: Partial<Stats>;
+  maxHpDelta?: number;
 }
 ```
 
-### Cartas e Efeitos Escaláveis (`CardDefinition`, `CardEffect`)
+### Cartas e Efeitos Escaláveis (`src/core/types/cards.ts`)
 ```ts
 export type StatusId = 'POISON' | 'BURN' | 'STRENGTH' | 'WEAK';
 
-export type EffectType = 'DAMAGE' | 'BLOCK' | 'HEAL' | 'APPLY_STATUS' | 'DRAW' | 'GAIN_ENERGY';
+export type EffectType =
+  | 'DAMAGE'
+  | 'BLOCK'
+  | 'HEAL'
+  | 'APPLY_STATUS'
+  | 'DRAW'
+  | 'GAIN_ENERGY';
+
+export type CardTarget = 'ENEMY' | 'ALL_ENEMIES' | 'SELF';
 
 export interface CardEffect {
   type: EffectType;
   baseValue: number;
-  scaleStat?: StatKey;     // Valor = Math.ceil(baseValue + stats[scaleStat] * (scaleRatio ?? 1))
+  scaleStat?: StatKey;
   scaleRatio?: number;
-  hits?: number;           // Para ataques multiplos (padrao: 1)
   statusId?: StatusId;
-  target?: 'SELF' | 'SINGLE_ENEMY' | 'ALL_ENEMIES';
+  target?: CardTarget;
+  hits?: number;
 }
+
+export type CardKind = 'ATTACK' | 'SKILL' | 'POWER';
 
 export interface CardDefinition {
   id: string;
   name: string;
   cost: number;
-  category: 'ATTACK' | 'SKILL' | 'POWER';
-  rarity: 'STARTER' | 'COMMON' | 'RARE';
-  mythId?: string;         // Opcional: cartas tematicas ligadas a um mito especifico
-  tags: string[];          // Ex: ['starter'], ['consumable']
+  type: CardKind;
+  description: string;
+  mythPoolId?: string;
+  price?: number;
+  exhaust?: boolean;
   effects: CardEffect[];
 }
 ```
 
-### Elementos Divinos e Relíquias Híbridas
+### Elementos Divinos e Relíquias Híbridas (`src/core/types/relics.ts`)
 ```ts
 export interface DivineElementDefinition {
   id: string;
-  name: string;
-  mythId: string;                 // Apenas mitos 'MINOR' e 'EPIC'
+  mythId: string;
   deityName: string;
-  primaryStat: StatKey;           // +2 no atributo principal, +1 nos demais 3
-  itemSpriteLayerPath: string;    // PNG 384x384 transparente (sobreposto em camada)
-  layerOrder: 'BACK' | 'FRONT';   // Ordem de composicao em relacao ao sprite base da Sombra
-  iconPath: string;               // Icone para DivineChoiceScreen e HUD
+  elementName: string;
+  description: string;
+  primaryStat: StatKey;
+  layerOrder: 'BACK' | 'FRONT';
+  itemSpriteLayerPath: string;
+  iconPath: string;
 }
 
 export interface RelicVisualTemplate {
-  id: string;                     // Ex: 'ariadne_thread', 'loki_shoes'
-  name: string;
+  id: string;
   mythId: string;
+  name: string;
+  loreText: string;
   iconPath: string;
 }
 
+export type RelicHookType = 'COMBAT_HOOK' | 'MAP_BYPASS';
+
+export type RelicTrigger =
+  | 'ON_COMBAT_START'
+  | 'ON_TURN_START'
+  | 'ON_TURN_END'
+  | 'ON_ATTACK_PLAYED'
+  | 'ON_SKILL_PLAYED'
+  | 'ON_DAMAGE_TAKEN'
+  | 'ON_ENEMY_KILLED'
+  | 'ON_HEAL';
+
+export type RelicEffectKind =
+  | 'GAIN_BLOCK'
+  | 'HEAL'
+  | 'GAIN_ENERGY'
+  | 'LOW_HP_ENERGY'
+  | 'DRAW_CARDS'
+  | 'RETAIN_BLOCK'
+  | 'APPLY_SELF_STATUS'
+  | 'APPLY_ALL_ENEMIES_STATUS'
+  | 'RETALIATE_STATUS'
+  | 'DAMAGE_ALL_ENEMIES'
+  | 'BYPASS_MAP';
+
 export interface RelicEffectDefinition {
-  id: string;                     // Pool global unico na run (sem repeticoes)
+  id: string;
+  name: string;
   description: string;
-  hookType: 'COMBAT_HOOK' | 'MAP_BYPASS';
-  maxUses?: number;               // Ex: 3 usos para ignorar rotas no mapa
+  hookType: RelicHookType;
+  trigger?: RelicTrigger;
+  effectKind: RelicEffectKind;
+  value?: number;
+  statusId?: StatusId;
+  secondaryStatusId?: StatusId;
+  secondaryValue?: number;
+  maxUses?: number;
 }
 
 export interface RelicInstance {
-  instanceId: string;
-  visualId: string;               // Nome e icone do mito
+  id: string;
+  effectId: string;
+  visualId: string;
   name: string;
+  description: string;
+  loreText: string;
   iconPath: string;
-  effectId: string;               // Habilidade unica sorteada do pool global
-  usesRemaining?: number;
+  hookType: RelicHookType;
+  remainingUses?: number;
 }
 ```
 
-### Personagem (`CharacterState`)
+### Personagem, Inimigos e Combate (`src/core/types/combat.ts`)
 ```ts
 export interface CharacterState {
-  raceId: string;                 // MVP: 'shadow'
-  hp: number;                     // Inicia em 10 (constitution * 10)
-  maxHp: number;                  // Sempre recalculado como stats.constitution * 10
-  gold: number;                   // Inicia em 0
+  raceId: string;
+  hp: number;
+  maxHp: number;
+  gold: number;
   stats: Stats;
-  deck: string[];                 // IDs de CardDefinition
-  divineElementIds: string[];     // Ate 2 Elementos Divinos (Mito 1 e Mito 2)
-  relics: RelicInstance[];        // Reliquias obtidas em Elites (habilidades unicas)
-  mutationIds: string[];          // Reservado para futuras mutacoes
+  deck: CardDefinition[];
+  divineElementIds: string[];
+  relics: RelicInstance[];
+  mutationIds: string[];
 }
-```
 
-### Inimigos e Combate (`EnemyDefinition`, `CombatState`)
-```ts
+export type EnemyCategory = 'BASIC' | 'ELITE' | 'BOSS';
+
+export type EnemyIntentType = 'ATTACK' | 'DEFEND' | 'BUFF' | 'DEBUFF';
+
 export interface EnemyIntent {
-  type: 'ATTACK' | 'BLOCK' | 'APPLY_STATUS' | 'BUFF';
+  type: EnemyIntentType;
   value: number;
-  hits?: number;                  // Ex: 3 acertos de Cila ou Ave de Bronze
+  hits?: number;
   statusId?: StatusId;
+  blockValue?: number;
+  description?: string;
 }
 
 export interface EnemyDefinition {
   id: string;
   name: string;
   mythId: string;
-  tier: 'BASIC' | 'ELITE' | 'BOSS';
+  category: EnemyCategory;
   maxHp: number;
-  agility: number;                // Comparada com player.agility a cada turno
-  spritePath: string;             // 384x384 (BASIC/ELITE) ou 512x512 (BOSS)
-  intents: EnemyIntent[];         // Padrao ciclico ou ponderado
+  agility: number;
+  spritePath: string;
+  loreText: string;
+  intents: EnemyIntent[];
 }
 
 export interface CombatCardInstance {
-  instanceId: string;             // ID unico na luta para distinguir cartas repetidas na mao
-  cardId: string;
+  instanceId: string;
+  definition: CardDefinition;
 }
 
 export interface CombatEnemyState {
   instanceId: string;
-  enemyId: string;
+  definitionId: string;
+  name: string;
+  category: EnemyCategory;
   hp: number;
   maxHp: number;
   agility: number;
   block: number;
-  statuses: Partial<Record<StatusId, number>>;
-  currentIntent: EnemyIntent;
-  intentIndex: number;
+  spritePath: string;
+  statuses: Record<StatusId, number>;
+  intents: EnemyIntent[];
+  currentIntentIndex: number;
+}
+
+export type TurnOrder = 'PLAYER_FIRST' | 'ENEMY_FIRST';
+
+export type CombatOutcome = 'ONGOING' | 'VICTORY' | 'DEFEAT';
+
+export interface OpeningAmbushInfo {
+  attackers: string[];
+  totalHpLost: number;
+  playerAgility: number;
+  highestEnemyAgility: number;
 }
 
 export interface CombatState {
   turn: number;
-  activeTurnOrder: 'PLAYER_FIRST' | 'ENEMY_FIRST';
+  activeTurnOrder: TurnOrder;
   energy: number;
   maxEnergy: number;
   playerBlock: number;
-  playerStatuses: Partial<Record<StatusId, number>>;
+  retainedBlock?: number;
+  playerStatuses: Record<StatusId, number>;
   drawPile: CombatCardInstance[];
   hand: CombatCardInstance[];
   discardPile: CombatCardInstance[];
+  exhaustPile: CombatCardInstance[];
+  activePowers?: CombatCardInstance[];
   enemies: CombatEnemyState[];
+  isBossCombat: boolean;
+  isEliteCombat: boolean;
+  outcome: CombatOutcome;
+  openingAmbush?: OpeningAmbushInfo;
+  log: string[];
 }
 ```
 
-### Mitos, Mapa, Lojas e Estado da Partida (`MythDefinition`, `MapNode`, `RunState`, `RunAction`)
+### Mitos e Mapa (`src/core/types/map.ts`)
 ```ts
 export type MythCategory = 'MINOR' | 'EPIC' | 'APOCALYPTIC';
 
+export type NodeType =
+  | 'COMBAT'
+  | 'ELITE'
+  | 'EVENT'
+  | 'SHOP'
+  | 'PREPARATION'
+  | 'BOSS';
+
 export interface FixedMythHex {
-  layer: number;                  // 1 a 10
+  id?: string;
+  hexNumber: number;
+  lane?: number;
   type: NodeType;
-  encounterId?: string;           // Inimigo/Elite/Boss/Evento especifico da lista do mito
+  label: string;
+  nextIds?: string[];
+  enemyIds?: string[];
+  eventId?: string;
+  narrativeText?: string;
 }
 
 export interface MythDefinition {
   id: string;
   name: string;
   category: MythCategory;
-  hexSequence: FixedMythHex[];    // Lista exata dos 10 hexagonos para v0.1
-  relicVisualPool: RelicVisualTemplate[];
-  divineElementIds?: [string, string, string, string]; // Apenas MINOR e EPIC
+  culture: string;
+  description: string;
+  paletteAccent: string;
+  backdropPath: string;
+  hexes: FixedMythHex[];
+  basicEnemyIds: string[];
+  eliteEnemyIds: string[];
+  bossEnemyId: string;
+  eventIds: string[];
+  divineElementIds: string[];
+  relicVisualIds: string[];
+  cardPoolIds: string[];
 }
-
-export type NodeType = 'COMBAT' | 'ELITE' | 'EVENT' | 'SHOP' | 'PREPARATION' | 'BOSS';
 
 export interface MapNode {
   id: string;
-  layer: number;                  // 1 a 10 dentro do mito atual
-  column: number;                 // 0 no modo linear v0.1; pronto para ramificacao futura
+  mythId: string;
+  hexNumber: number;
+  lane?: number;
   type: NodeType;
-  encounterId?: string;
-  nextNodeIds: string[];          // Suporta ramificacao futura e atalho de Reliquia
-  visited: boolean;
+  label: string;
+  completed: boolean;
+  unlocked: boolean;
+  nextNodeIds: string[];
+  enemyIds?: string[];
+  eventId?: string;
+  narrativeText?: string;
+  bypassed?: boolean;
+}
+```
+
+### Recompensas, Lojas, Preparação e Eventos (`src/core/types/events.ts`)
+```ts
+export interface PendingReward {
+  gold: number;
+  goldClaimed: boolean;
+  cardChoices: CardDefinition[];
+  cardClaimed: boolean;
+  relicChoice?: RelicInstance;
+  relicClaimed: boolean;
+  isElite: boolean;
+  isBoss: boolean;
+  grantsDivineChoice: boolean;
 }
 
+export interface ShopOfferCard {
+  offerId: string;
+  card: CardDefinition;
+  price: number;
+  sold: boolean;
+}
+
+export interface ShopOfferRelic {
+  offerId: string;
+  relic: RelicInstance;
+  price: number;
+  sold: boolean;
+}
+
+export interface ShopState {
+  cardOffers: ShopOfferCard[];
+  relicOffers: ShopOfferRelic[];
+  cardRemovalPrice: number;
+  cardRemoved: boolean;
+}
+
+export interface GachaFeedback {
+  resolved: true;
+  wonCard?: CardDefinition;
+  discardedCardName: string;
+}
+
+export interface PreparationState {
+  healUsed: boolean;
+  gachaUsed: boolean;
+  gachaFeedback?: GachaFeedback;
+}
+
+export interface EventChoiceOutcome {
+  id: string;
+  description: string;
+  hpDelta?: number;
+  maxHpDelta?: number;
+  goldDelta?: number;
+  addCardId?: string;
+  removeCard?: boolean;
+  statModifiers?: Partial<Stats>;
+  addRelic?: boolean;
+  triggerCombatEnemyIds?: string[];
+  applyModifierId?: string;
+}
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  description: string;
+  requiresGold?: number;
+  requiresDeckCard?: boolean;
+  outcome: EventChoiceOutcome;
+}
+
+export interface EventDefinition {
+  id: string;
+  mythId: string;
+  title: string;
+  narrative: string;
+  artworkPath?: string;
+  choices: EventChoice[];
+}
+
+export interface EventState {
+  event: EventDefinition;
+  selectedChoiceId?: string;
+  outcomeText?: string;
+  pendingCombatEnemyIds?: string[];
+}
+```
+
+### Estado da Partida e Ações (`src/core/types/run.ts`)
+```ts
 export type RunPhase =
   | 'START'
   | 'MAP'
@@ -218,117 +420,103 @@ export type RunPhase =
   | 'VICTORY'
   | 'DEFEAT';
 
-export interface PendingReward {
-  gold: number;
-  cardChoices: string[];          // 3 opcoes de carta
-  relicOffer?: RelicInstance;     // Presente ao derrotar Elite
-}
-
-export interface ShopState {
-  cardOffers: Array<{ cardId: string; price: number; sold: boolean }>;
-  relicOffers: Array<{ relic: RelicInstance; price: number; sold: boolean }>;
-  removeCardPrice: number;
-  cardRemoved: boolean;
-}
-
-export interface PreparationState {
-  gachaFeedback?: {
-    resolved: true;
-    wonCardId?: string;           // undefined representa a chance de 10% de nada
-  };
-}
+export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
 
 export interface RunSummary {
-  mythsCompleted: number;
-  enemiesDefeated: number;
-  causeOfDeath?: string;
+  seed: number;
+  mythsCleared: number;
+  totalMyths: number;
+  finalHp: number;
+  maxHp: number;
+  goldEarned: number;
+  battlesWon: number;
+  eliteWins: number;
+  bossWins: number;
+  divineElementsChosen: string[];
+  deckSize: number;
+  victory: boolean;
+  mythOrder?: string[];
+  clearedMythIds?: string[];
+  challengePactIds?: ChallengePactId[];
 }
 
 export interface RunState {
-  version: number;
-  seed: string;
-  rngState: number;
+  seed: number;
+  rng: RngState;
   phase: RunPhase;
-  selectedMythIds: [string, string, string]; // 1 Menor, 1 Epico, 1 Apocaliptico
-  currentMythIndex: 0 | 1 | 2;
-  usedRelicEffectIds: string[];   // Garante que nenhuma habilidade de Reliquia se repita na run
-  currentNodeId: string | null;
   character: CharacterState;
-  map: MapNode[];
-  combat?: CombatState;           // Presente apenas durante fase COMBAT (transitorio no save entre nos)
-  pendingReward?: PendingReward;
-  shopState?: ShopState;
-  preparationState?: PreparationState;
-  activeEventId?: string;
-  summary: RunSummary;
+  mythOrder: string[];
+  currentMythIndex: number;
+  currentMapNodes: MapNode[];
+  currentNodeId: string | null;
+  battlesInCurrentMyth: number;
+  totalBattlesWon: number;
+  eliteWins: number;
+  bossWins: number;
+  goldEarned: number;
+  usedRelicEffectIds: string[];
+  activeCombat: CombatState | null;
+  pendingReward: PendingReward | null;
+  shopState: ShopState | null;
+  preparationState: PreparationState | null;
+  eventState: EventState | null;
+  divineChoices: DivineElementDefinition[];
+  modifierIds: string[];
+  challengePactIds?: ChallengePactId[];
+  runSummary: RunSummary | null;
+}
+
+export interface GameCatalogs {
+  races: Record<string, RaceDefinition>;
+  cards: Record<string, CardDefinition>;
+  enemies: Record<string, EnemyDefinition>;
+  myths: Record<string, MythDefinition>;
+  divineElements: Record<string, DivineElementDefinition>;
+  relicEffects: Record<string, RelicEffectDefinition>;
+  relicVisuals: Record<string, RelicVisualTemplate>;
+  events: Record<string, EventDefinition>;
+  modifiers: Record<string, ModifierDefinition>;
 }
 
 export type RunAction =
-  | { type: 'START_NEW_RUN'; seed?: string }
+  | {
+      type: 'START_RUN';
+      raceId?: string;
+      seed?: number;
+      openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
+      challengePactIds?: ChallengePactId[];
+    }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
-  | { type: 'SELECT_NODE'; nodeId: string; useBypassRelic?: boolean }
-  | { type: 'PLAY_CARD'; instanceId: string; targetEnemyId?: string }
-  | { type: 'END_TURN' }
-  | { type: 'CLAIM_REWARD_CARD'; cardId?: string } // undefined = pular carta
-  | { type: 'CHOOSE_PREPARATION_HEAL' }
-  | { type: 'CHOOSE_PREPARATION_GACHA'; discardCardIndex: number } // Requer deck.length > 0
-  | { type: 'DISMISS_PREPARATION_FEEDBACK' }
-  | { type: 'SHOP_BUY_CARD'; offerIndex: number }
-  | { type: 'SHOP_BUY_RELIC'; offerIndex: number }
-  | { type: 'SHOP_REMOVE_CARD'; deckIndex: number }
+  | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
+  | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
+  | { type: 'END_PLAYER_TURN' }
+  | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
+  | { type: 'CLAIM_REWARD_GOLD' }
+  | { type: 'CLAIM_REWARD_CARD'; cardId: string }
+  | { type: 'CLAIM_REWARD_RELIC' }
+  | { type: 'FINISH_REWARD' }
+  | { type: 'BUY_SHOP_CARD'; offerId: string }
+  | { type: 'BUY_SHOP_RELIC'; offerId: string }
+  | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
   | { type: 'LEAVE_SHOP' }
-  | { type: 'RESOLVE_EVENT'; choiceIndex: number }
-  | { type: 'CHOOSE_DIVINE_ELEMENT'; divineElementId: string }
+  | { type: 'CHOOSE_PREPARATION_HEAL' }
+  | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }
+  | { type: 'DISMISS_PREPARATION_FEEDBACK' }
+  | { type: 'CHOOSE_EVENT_OPTION'; choiceId: string; discardDeckIndex?: number }
+  | { type: 'ACKNOWLEDGE_EVENT_OUTCOME' }
+  | { type: 'CHOOSE_DIVINE_ELEMENT'; elementId: string }
   | { type: 'EXIT_END_RUN' };
 ```
 
-### Eventos e Modificadores (`EventDefinition`, `ModifierDefinition`)
-```ts
-export interface EventChoiceOutcome {
-  hpDelta?: number;               // Valor negativo ou positivo (limitado a maxHp)
-  goldDelta?: number;
-  addCardId?: string;
-  applyStatusToNextCombat?: { statusId: StatusId; amount: number };
-}
-
-export interface EventChoice {
-  label: string;
-  description: string;
-  requiresGold?: number;
-  requiresMinHp?: number;
-  outcome: EventChoiceOutcome;
-}
-
-export interface EventDefinition {
-  id: string;
-  mythId: string;
-  title: string;
-  narrative: string;
-  choices: EventChoice[];
-}
-
-export interface ModifierDefinition {
-  id: string;
-  onCombatStart?: { block?: number; energy?: number; draw?: number };
-  onTurnStart?: { block?: number; energy?: number; draw?: number };
-  onAttackDamageBonus?: number;
-  onHealBonus?: number;
-  onCombatVictoryHeal?: number;
-  shopDiscountPercent?: number;
-  statusDamageReduction?: number;
-  mapBypassUses?: number;
-}
-```
-
 ## 4. Responsabilidades e Regras
-- **Zero `any`:** Todos os contratos permanecem estritamente tipados.
+- **Zero `any`:** Todos os contratos permanecem estritamente tipados em `tsconfig.json` e `tsconfig.app.json`.
 - **Serialização Segura:** Todos os objetos em `RunState` são JSON-serializáveis para persistência direta em `localStorage`.
 
 ## 5. Relacionamento com Outros Sistemas
 - Regras de combate e status: [Sistema de Combate](combat-system.md).
 - Regras de HP (`Constitution * 10`) e Elementos Divinos: [Progressão de Personagem](character-progression.md).
 - Máquina de estados e despacho de `RunAction`: [Gerenciamento de Estado](state-management.md).
-- Persistência e versionamento: [Persistência](persistence.md).
+- Persistência e crônica local: [Persistência](persistence.md).
 
 ## 6. Estado Atual
-- Contratos completos definidos para implementação em `src/core/types/` nas Etapas 1 e 2.
+- Contratos implementados em `src/core/types/` e validados sob TypeScript strict (`tsconfig.app.json` + `tsconfig.json`).

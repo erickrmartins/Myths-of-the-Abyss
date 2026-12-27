@@ -25,7 +25,7 @@ flowchart TD
 ## 4. Mecanismos-Chave
 
 ### A. Efeitos Componíveis e Cálculo Único
-Cartas declaram `CardEffect[]`. Tanto o combate quanto a pré-visualização nas cartas da UI usam a função pura `resolveCardValue(effect, stats, activeModifiers)` (arredondamento `Math.ceil`), garantindo que o número exibido na mão seja idêntico ao aplicado no turno.
+Cartas declaram `CardEffect[]`. Tanto o combate quanto a pré-visualização em `CardView` usam as funções puras `resolveCardBaseValue(effect, stats)` e `resolveCardAttackDamage(effect, stats, playerStatuses)` em `src/core/combat/resolveCardValue.ts` (arredondamento `Math.ceil`), garantindo que o número exibido na mão seja idêntico ao aplicado no turno.
 
 ### B. Sistema de Modificadores por Event Hooks
 **Relíquias obtidas de Elites** (e futuras mutações) utilizam ouvintes de eventos síncronos (*Event Hooks*) sem acoplar regras específicas por ID dentro do loop principal:
@@ -47,5 +47,5 @@ Toda aleatoriedade (sorteio dos 3 mitos, ordem de compra, drops de combate, Gach
 - Testes unitários no `core/`: [Estratégia de Testes](testing-strategy.md).
 
 ## 7. Estado Atual e Pontos em Aberto
-- **Estado de Implementação:** **Não implementado.**
-- **Pendente:** Definir ordem de precedência simples caso múltiplas Relíquias alterem o mesmo evento de cálculo de dano.
+- **Estado de Implementação:** **Implementado (`v0.1`).** As 3 camadas (`src/core/`, `src/data/`, `src/ui/`), `resolveCardValue.ts`, `applyRelicHooks`, `drawCards` em `combatEngine.ts`, RNG determinístico (`seededRng.ts`) e motor de áudio (`soundEngine.ts`) estão ativos nesta branch.
+- **Refinamento Futuro:** Evoluir modularização de `runReducer.ts` em sub-redutores e regras avançadas de precedência entre Relíquias.
