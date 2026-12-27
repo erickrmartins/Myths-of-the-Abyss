@@ -562,4 +562,62 @@ describe('combatEngine & card scaling', () => {
     expect(ctx.combat.enemies[1].statuses.WEAK).toBe(2);
     expect(ctx.combat.enemies[1].statuses.BURN).toBe(2);
   });
+
+  it('prevents instant Burn/Poison cascade tick on ENEMY_FIRST pre-turn actions (#72)', () => {
+    const burner = makeDummy({
+      id: 'ambush_burner',
+      maxHp: 30,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 5, statusId: 'BURN' },
+        { type: 'ATTACK', value: 10 },
+      ],
+    });
+    const char1 = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+    });
+
+    // Turn-0 BURN ambush leaves BURN 5 visible on Turn 1 without instant -5 HP cascade
+    let ctxBurn = initCombat(char1, [burner], createRng(5), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxBurn.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    expect(ctxBurn.character.hp).toBe(20);
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(5);
+    expect(ctxBurn.combat.playerBlock).toBe(0);
+
+    // When Turn 1 ends -> BURN 5 ticks once cleanly at Turn 2 start
+    ctxBurn = endPlayerTurn(ctxBurn, RELIC_EFFECTS);
+    expect(ctxBurn.combat.playerStatuses.BURN).toBe(0);
+    expect(ctxBurn.character.hp).toBe(5); // 20 - 10 attack - 5 burn
+
+    // Turn >= 2 ENEMY_FIRST adds POISON/BURN without double-ticking the newly added stacks (#72)
+    const multiStatusFoe = makeDummy({
+      id: 'multi_status_foe',
+      maxHp: 40,
+      agility: 4,
+      intents: [
+        { type: 'DEBUFF', value: 2, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 3, statusId: 'POISON' },
+        { type: 'DEBUFF', value: 4, statusId: 'BURN' },
+      ],
+    });
+    let ctxMulti = initCombat(char1, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxMulti.character.hp).toBe(20);
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(2);
+
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(18);
+    expect(ctxMulti.combat.playerStatuses.POISON).toBe(5);
+
+    ctxMulti = endPlayerTurn(ctxMulti, RELIC_EFFECTS);
+    expect(ctxMulti.character.hp).toBe(13);
+    expect(ctxMulti.combat.playerStatuses.BURN).toBe(4);
+  });
 });

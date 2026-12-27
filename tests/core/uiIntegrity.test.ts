@@ -104,4 +104,12 @@ describe('UI z-index layering invariants (#64)', () => {
       expect(readSrc(rel), `${rel} should render ModalDialog (#65)`).toContain('<ModalDialog');
     }
   });
+
+  it('displays enemy AGI badge, initiative warning, and boss escort indicator on map nodes (#72)', () => {
+    const mapNodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
+    expect(mapNodeSrc).toContain('map-node-agi-');
+    expect(mapNodeSrc).toContain('AGI {maxEnemyAgility}');
+    expect(mapNodeSrc).toContain('Inimigo age primeiro');
+    expect(mapNodeSrc).toContain('Escolta ativa');
+  });
 });

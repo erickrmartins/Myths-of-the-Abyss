@@ -9,6 +9,7 @@ import type {
   CombatState,
   EnemyDefinition,
   RelicEffectDefinition,
+  StatusId,
   TurnOrder,
 } from '../types';
 import {
@@ -326,6 +327,7 @@ function beginPlayerTurn(
     isFirstTurnStartOfCombat: boolean;
     preserveOpeningEnergy: boolean;
     drawNeeded: boolean;
+    preEnemyStatuses?: Record<StatusId, number>;
   }
 ): CombatContext {
   let nextChar = character;
@@ -340,14 +342,32 @@ function beginPlayerTurn(
     retainedBlock: 0,
   };
 
-  // Tick player statuses (Poison / Burn) at start of player turn
-  const tick = tickTurnStatuses(nextChar.hp, nextCombat.playerStatuses, 'A Sombra');
-  nextChar = { ...nextChar, hp: tick.hp };
-  nextCombat = {
-    ...nextCombat,
-    playerStatuses: tick.statuses,
-    log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
-  };
+  // Tick player statuses (Poison / Burn) at start of player turn.
+  // Any Poison/Burn newly applied during a pre-turn ENEMY_FIRST action is visible first and ticks next turn (#72).
+  if (options.preEnemyStatuses) {
+    const pre = options.preEnemyStatuses;
+    const tick = tickTurnStatuses(nextChar.hp, pre, 'A Sombra');
+    const addedPoison = Math.max(0, nextCombat.playerStatuses.POISON - pre.POISON);
+    const addedBurn = Math.max(0, nextCombat.playerStatuses.BURN - pre.BURN);
+    nextChar = { ...nextChar, hp: tick.hp };
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: {
+        ...nextCombat.playerStatuses,
+        POISON: tick.statuses.POISON + addedPoison,
+        BURN: tick.statuses.BURN + addedBurn,
+      },
+      log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
+    };
+  } else {
+    const tick = tickTurnStatuses(nextChar.hp, nextCombat.playerStatuses, 'A Sombra');
+    nextChar = { ...nextChar, hp: tick.hp };
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: tick.statuses,
+      log: tick.logs.length > 0 ? [...nextCombat.log, ...tick.logs] : nextCombat.log,
+    };
+  }
 
   nextCombat = updateCombatOutcome(nextChar, nextCombat);
   if (nextCombat.outcome !== 'ONGOING') {
@@ -521,6 +541,7 @@ export function initCombat(
     const hpBeforeAmbush = nextChar.hp;
     const blockBeforeAmbush = nextCombat.playerBlock;
     const ambushGuard = Math.max(0, nextChar.stats.constitution);
+    const statusesBeforeAmbush = nextCombat.playerStatuses;
 
     // Smooth Turn-0 ambush spikes: only the fastest living enemy ambushes before Turn 1 (#1),
     // and Constitution grants temporary reflex guard strictly during Turn-0 ambush (#5).
@@ -565,6 +586,7 @@ export function initCombat(
       isFirstTurnStartOfCombat: true,
       preserveOpeningEnergy: true,
       drawNeeded: false,
+      preEnemyStatuses: statusesBeforeAmbush,
     });
   }
 
@@ -961,7 +983,9 @@ export function endPlayerTurn(
     ],
   };
 
+  let preEnemyStatusesForTurn: Record<StatusId, number> | undefined;
   if (nextTurnOrder === 'ENEMY_FIRST') {
+    preEnemyStatusesForTurn = nextCombat.playerStatuses;
     const enemyRes = runEnemyPhase(nextChar, nextCombat, relicEffects);
     nextChar = enemyRes.character;
     nextCombat = enemyRes.combat;
@@ -985,5 +1009,6 @@ export function endPlayerTurn(
     isFirstTurnStartOfCombat: false,
     preserveOpeningEnergy: false,
     drawNeeded: true,
+    preEnemyStatuses: preEnemyStatusesForTurn,
   });
 }
