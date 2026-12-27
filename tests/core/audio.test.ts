@@ -100,7 +100,9 @@ describe('soundEngine & Audio Feedback Integration (#18)', () => {
     };
 
     vi.stubGlobal('window', {
-      AudioContext: vi.fn(() => ctxObj),
+      AudioContext: vi.fn(function MockAudioContext() {
+        return ctxObj;
+      }),
     });
 
     playCombatSfx('STATUS');
