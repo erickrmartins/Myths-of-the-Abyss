@@ -54,10 +54,10 @@ sequenceDiagram
 | **Compra por turno** | **5 cartas** (se a pilha de compras acabar, embaralha o descarte na pilha de compras determinísticamente) |
 | **Limite máximo de mão** | **10 cartas** (cartas compradas acima de 10 vão direto para o descarte) |
 | **Defesa** | Absorve dano até o início do próximo turno do portador, quando **zera** |
-| **Veneno (`X`)** | Causa **`-X` de HP por turno** e **dura o combate todo** (sem decair automaticamente) |
+| **Veneno (`X`)** | Causa **`-X` de HP por turno** e **dura o combate todo** (na Sombra, limitado ao teto de `max(3, floor(HP máx × 0.2))` para evitar acúmulo infinito) |
 | **Queimadura (`X`)** | Causa **`-X` de HP no turno** e **passa em seguida** (expira após aplicar o dano do turno) |
 | **Força (`X`)** | Concede **`+X` de dano por golpe/ataque** (em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
-| **Fraqueza (`X`)** | Aplica **`-X` de dano por golpe/ataque** (mínimo `0`, em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
+| **Fraqueza (`X`)** | Reduz o dano por golpe proporcionalmente em **`-20%` por pilha** (teto `-50%`, arredondado para baixo com mínimo `1` quando o dano bruto `> 0`) e **dura o combate todo** |
 | **Intenções** | Sempre visíveis antes da ação do jogador (ataque simples, ataque múltiplo `Dano × N`, defesa ou aplicação de status) |
 
 ## 5. Relacionamento com Outros Sistemas

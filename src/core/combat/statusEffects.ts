@@ -12,6 +12,10 @@ export function createEmptyStatuses(): Record<StatusId, number> {
   };
 }
 
+export function resolvePlayerPoisonCap(maxHp: number): number {
+  return Math.max(3, Math.floor(Math.max(1, maxHp) * 0.2));
+}
+
 /**
  * Returns a new status map with delta added (clamped >= 0).
  */
@@ -26,6 +30,25 @@ export function applyStatus(
   };
 }
 
+/**
+ * Applies a status delta onto the player, capping POISON stacks at 20% of maxHp (min 3) (#71).
+ */
+export function applyPlayerStatusWithCaps(
+  statuses: Record<StatusId, number>,
+  statusId: StatusId,
+  delta: number,
+  playerMaxHp: number
+): Record<StatusId, number> {
+  const next = applyStatus(statuses, statusId, delta);
+  if (statusId !== 'POISON') {
+    return next;
+  }
+  return {
+    ...next,
+    POISON: Math.min(resolvePlayerPoisonCap(playerMaxHp), next.POISON),
+  };
+}
+
 export interface StatusTickResult {
   hp: number;
   statuses: Record<StatusId, number>;
@@ -33,8 +56,8 @@ export interface StatusTickResult {
 }
 
 /**
- * Applies start-of-turn status damage per locked rules:
- * - POISON deals X HP damage directly and persists for the entire combat.
+ * Applies start-of-turn status damage:
+ * - POISON deals X HP damage directly and lasts the entire combat (capped on player to avoid runaway locks, #71).
  * - BURN deals X HP damage once and immediately expires to 0.
  * - STRENGTH and WEAK persist for the entire combat.
  */

@@ -69,13 +69,14 @@ describe('combatEngine & card scaling', () => {
     ).toBe(9);
 
     const statuses = { ...createEmptyStatuses(), STRENGTH: 2, WEAK: 1 };
+    // (9 + 2 STR = 11) with proportional WEAK 1 (-20% => floor(11 * 0.8) = 8)
     expect(
       resolveCardAttackDamage(
         CARDS.daedalus_bronze_slash.effects[0],
         stats,
         statuses
       )
-    ).toBe(10);
+    ).toBe(8);
   });
 
   it('orders Turn 1 by Agilidade: faster enemy attacks BEFORE player plays cards', () => {
@@ -607,7 +608,9 @@ describe('combatEngine & card scaling', () => {
         { type: 'DEBUFF', value: 4, statusId: 'BURN' },
       ],
     });
-    let ctxMulti = initCombat(char1, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
+    // Use maxHp 30 (Poison cap 6) so cascade 2+3=5 is preserved independently of player cap (#72/#71)
+    const charMulti = makeChar({ hp: 20, maxHp: 30 });
+    let ctxMulti = initCombat(charMulti, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
     });
@@ -703,6 +706,74 @@ describe('combatEngine & card scaling', () => {
       ],
       9
     );
-    expect(threat).toEqual({ totalThreat: 15, netHpLoss: 6 });
+    // Attacker1 deals 5x2=10; Weak-2 enemy (7 * 0.6 = 4.2 -> 4) => totalThreat=14, net=5
+    expect(threat).toEqual({ totalThreat: 14, netHpLoss: 5 });
+  });
+
+  it('applies proportional WEAK (-20%/stack, max -50%, min 1) without zeroing low multi-hits and caps player POISON (#71)', () => {
+    const lowStats = { strength: 0, agility: 1, intellect: 1, constitution: 1 };
+    const multiHitEffect = {
+      type: 'DAMAGE' as const,
+      baseValue: 2,
+      target: 'ENEMY' as const,
+      hits: 3,
+    };
+    expect(
+      resolveCardAttackDamage(multiHitEffect, lowStats, {
+        ...createEmptyStatuses(),
+        WEAK: 1,
+      })
+    ).toBe(1);
+    expect(
+      resolveCardAttackDamage(multiHitEffect, lowStats, {
+        ...createEmptyStatuses(),
+        WEAK: 4,
+      })
+    ).toBe(1); // Capped at -50% with minimum 1 damage per positive hit
+
+    const heavyEffect = {
+      type: 'DAMAGE' as const,
+      baseValue: 20,
+      target: 'ENEMY' as const,
+    };
+    expect(
+      resolveCardAttackDamage(heavyEffect, lowStats, {
+        ...createEmptyStatuses(),
+        WEAK: 1,
+      })
+    ).toBe(16); // -20%
+    expect(
+      resolveCardAttackDamage(heavyEffect, lowStats, {
+        ...createEmptyStatuses(),
+        WEAK: 2,
+      })
+    ).toBe(12); // -40%
+    expect(
+      resolveCardAttackDamage(heavyEffect, lowStats, {
+        ...createEmptyStatuses(),
+        WEAK: 5,
+      })
+    ).toBe(10); // Capped at -50%
+
+    // Player POISON caps at max(3, floor(maxHp * 0.2)), preventing runaway stacks in long Act 1-2 fights
+    const smallChar = makeChar({
+      hp: 10,
+      maxHp: 10,
+      stats: { strength: 1, agility: 5, intellect: 1, constitution: 1 },
+    });
+    const poisoner = makeDummy({
+      id: 'poison-cap-tester',
+      maxHp: 40,
+      agility: 1,
+      intents: [{ type: 'DEBUFF', value: 3, statusId: 'POISON' }],
+    });
+    let ctx = initCombat(smallChar, [poisoner], createRng(71), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    expect(ctx.combat.playerStatuses.POISON).toBe(3); // 3 <= cap(3)
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
+    expect(ctx.combat.playerStatuses.POISON).toBe(3); // Re-application capped at 3 instead of stacking to 6
   });
 });

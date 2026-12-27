@@ -22,6 +22,7 @@ import {
   resolveEnemyAttackDamage,
 } from './resolveCardValue';
 import {
+  applyPlayerStatusWithCaps,
   applyStatus,
   createEmptyStatuses,
   tickTurnStatuses,
@@ -229,13 +230,15 @@ function runEnemyPhase(
         };
       } else if (intent.type === 'DEBUFF') {
         const statusId = intent.statusId ?? 'WEAK';
+        const updatedPlayerStatuses = applyPlayerStatusWithCaps(
+          nextCombat.playerStatuses,
+          statusId,
+          intent.value,
+          nextChar.maxHp
+        );
         nextCombat = {
           ...nextCombat,
-          playerStatuses: applyStatus(
-            nextCombat.playerStatuses,
-            statusId,
-            intent.value
-          ),
+          playerStatuses: updatedPlayerStatuses,
           log: [
             ...nextCombat.log,
             `${enemy.name} aplicou ${intent.value} ${statusId} em A Sombra.`,

@@ -20,15 +20,23 @@ export function resolveCardBaseValue(effect: CardEffect, stats: Stats): number {
 }
 
 /**
- * Applies STRENGTH (+X) and WEAK (-X) modifiers to damage per hit, clamped at >= 0.
+ * Applies STRENGTH (+X) and proportional WEAK (-20% per stack, capped at -50%, min 1 dmg) (#71).
  */
 export function applyDamageModifiers(
   baseDamage: number,
   attackerStatuses: Record<StatusId, number>
 ): number {
   const bonus = attackerStatuses.STRENGTH ?? 0;
-  const penalty = attackerStatuses.WEAK ?? 0;
-  return Math.max(0, baseDamage + bonus - penalty);
+  const gross = Math.max(0, baseDamage + bonus);
+  if (gross === 0) {
+    return 0;
+  }
+  const weakStacks = Math.max(0, attackerStatuses.WEAK ?? 0);
+  if (weakStacks === 0) {
+    return gross;
+  }
+  const reduction = Math.min(0.5, weakStacks * 0.2);
+  return Math.max(1, Math.floor(gross * (1 - reduction)));
 }
 
 /**

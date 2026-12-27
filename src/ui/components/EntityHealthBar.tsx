@@ -15,7 +15,7 @@ const STATUS_META: Record<StatusId, { label: string; color: string; hint: string
   POISON: {
     label: 'Veneno',
     color: '#8B9470',
-    hint: 'Causa dano de HP todo turno até o fim do combate.',
+    hint: 'Causa dano de HP todo turno até o fim do combate (teto na Sombra: 20% HP máx., mín. 3).',
   },
   BURN: {
     label: 'Queimadura',
@@ -30,7 +30,7 @@ const STATUS_META: Record<StatusId, { label: string; color: string; hint: string
   WEAK: {
     label: 'Fraqueza',
     color: '#7A5366',
-    hint: 'Reduz o dano por golpe durante todo o combate.',
+    hint: 'Reduz dano por golpe em 20% por pilha (máx. -50%, mín. 1) durante todo o combate.',
   },
 };
 

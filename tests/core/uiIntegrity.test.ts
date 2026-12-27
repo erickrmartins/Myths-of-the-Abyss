@@ -455,4 +455,14 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('após sua Defesa');
     expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('(Defendido)');
   });
+
+  it('documents proportional WEAK (-20%/stack max -50%) and capped player POISON in HUD tooltips and StartScreen (#71)', () => {
+    const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
+    expect(barSrc).toContain('20% por pilha (máx. -50%, mín. 1)');
+    expect(barSrc).toContain('teto na Sombra: 20% HP máx., mín. 3');
+
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('Fraqueza reduz 20%/pilha (máx. -50%)');
+    expect(startSrc).toContain('teto na Sombra: 20% HP máx.');
+  });
 });
