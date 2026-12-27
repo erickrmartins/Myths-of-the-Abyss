@@ -7,6 +7,8 @@ import {
   playCard,
 } from '../../src/core/combat/combatEngine';
 import {
+  computeTotalEnemyThreat,
+  previewCardDamageOnEnemy,
   resolveCardAttackDamage,
   resolveCardBaseValue,
 } from '../../src/core/combat/resolveCardValue';
@@ -298,5 +300,92 @@ describe('combatEngine & card scaling', () => {
     expect(ENEMIES.fafnir.intents[1].type).toBe('ATTACK');
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.enemies[0].currentIntentIndex).toBe(1);
+  });
+
+  it('previews post-block multi-hit / AoE card damage and total enemy threat accurately (#21)', () => {
+    const stats = { strength: 2, agility: 2, intellect: 2, constitution: 2 };
+    const statuses = { ...createEmptyStatuses(), STRENGTH: 1 };
+    // starter_strike = 3 + floor/ceil(2 * 1) => 5 base + 1 STR = 6 damage
+    const selectedBlockPreview = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 4 },
+      true,
+      stats,
+      statuses
+    );
+    expect(selectedBlockPreview).toEqual({
+      totalHpDamage: 2,
+      totalBlocked: 4,
+      totalRawDamage: 6,
+    });
+
+    // Unselected enemy takes 0 from single-target card, but full AoE damage
+    const unselectedSingle = previewCardDamageOnEnemy(
+      CARDS.starter_strike,
+      { hp: 15, block: 0 },
+      false,
+      stats,
+      statuses
+    );
+    expect(unselectedSingle.totalRawDamage).toBe(0);
+
+    const aoeStrike = previewCardDamageOnEnemy(
+      CARDS.daedalus_automaton_spark, // ALL_ENEMIES: 3 + INT(2) + STR(1) = 6
+      { hp: 15, block: 2 },
+      false,
+      stats,
+      statuses
+    );
+    expect(aoeStrike).toEqual({
+      totalHpDamage: 4,
+      totalBlocked: 2,
+      totalRawDamage: 6,
+    });
+
+    // Multi-hit vs partial block (typhon_orthrus_bite: 5 + ceil(2 * 1.5)=8 + STR 1 = 9 x 2 = 18; 10 block -> 8 HP)
+    const multiHit = previewCardDamageOnEnemy(
+      CARDS.typhon_orthrus_bite,
+      { hp: 30, block: 10 },
+      true,
+      stats,
+      statuses
+    );
+    expect(multiHit).toEqual({
+      totalHpDamage: 8,
+      totalBlocked: 10,
+      totalRawDamage: 18,
+    });
+
+    // Threat sums only living attackers including multi-hit intents and enemy STRENGTH/WEAK
+    const threat = computeTotalEnemyThreat(
+      [
+        {
+          hp: 20,
+          intents: [{ type: 'ATTACK', value: 4, hits: 2 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), STRENGTH: 1 }, // 5 x 2 = 10
+        },
+        {
+          hp: 0, // dead enemy ignored
+          intents: [{ type: 'ATTACK', value: 12 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 15,
+          intents: [{ type: 'DEFEND', value: 6 }],
+          currentIntentIndex: 0,
+          statuses: createEmptyStatuses(),
+        },
+        {
+          hp: 18,
+          intents: [{ type: 'ATTACK', value: 7 }],
+          currentIntentIndex: 0,
+          statuses: { ...createEmptyStatuses(), WEAK: 2 }, // 5
+        },
+      ],
+      9
+    );
+    expect(threat).toEqual({ totalThreat: 15, netHpLoss: 6 });
   });
 });
