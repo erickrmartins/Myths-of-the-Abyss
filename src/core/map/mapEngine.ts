@@ -103,11 +103,13 @@ function buildProceduralMythMapNodes(
     nodeKey: string,
     candidate: NodeType,
     strictSibling: boolean,
-    strictParentChild: boolean
+    strictParentChild: boolean,
+    enforceShopFloor = true
   ): boolean => {
     const [fStr] = nodeKey.split('-');
     const floor = Number(fStr);
     if (candidate === 'ELITE' && floor < 4) return false;
+    if (candidate === 'SHOP' && enforceShopFloor && floor < 4) return false;
     const parents = parentsOf.get(nodeKey) ?? [];
     const children = childrenOf.get(nodeKey) ?? [];
 
@@ -134,14 +136,35 @@ function buildProceduralMythMapNodes(
   for (const special of orderedSpecials) {
     const chosenSlot =
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, true)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, true, true)
       ) ??
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, false)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, true, false, true)
       ) ??
       candidateSlots.find(
-        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false)
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false, true)
+      ) ??
+      candidateSlots.find(
+        (k) => !assignedType.has(k) && isSpecialAllowed(k, special, false, false, false)
       );
+
+    // Guarantee 100% bucket placement even in tight layouts (#6): if ELITE needs a >=4 floor
+    // slot taken by SHOP/EVENT, relocate that non-ELITE entry to an open <4 slot.
+    if (!chosenSlot && special === 'ELITE') {
+      const lowerFree = candidateSlots.find(
+        (k) => !assignedType.has(k) && Number(k.split('-')[0]) < 4
+      );
+      const upperSwappable = candidateSlots.find((k) => {
+        const existing = assignedType.get(k);
+        return Number(k.split('-')[0]) >= 4 && (existing === 'SHOP' || existing === 'EVENT');
+      });
+      if (lowerFree && upperSwappable) {
+        assignedType.set(lowerFree, assignedType.get(upperSwappable)!);
+        assignedType.set(upperSwappable, 'ELITE');
+        continue;
+      }
+    }
+
     if (chosenSlot) {
       assignedType.set(chosenSlot, special);
     }
@@ -154,6 +177,8 @@ function buildProceduralMythMapNodes(
   }
 
   const combatTemplates = myth.hexes.filter((h) => h.type === 'COMBAT' && h.enemyIds?.length);
+  const soloTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) === 1);
+  const doubleTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) > 1);
   const eliteTemplate = myth.hexes.find((h) => h.type === 'ELITE');
   const eventTemplate = myth.hexes.find((h) => h.type === 'EVENT');
   const prepTemplate = myth.hexes.find((h) => h.type === 'PREPARATION');
@@ -161,6 +186,17 @@ function buildProceduralMythMapNodes(
 
   const nodes: MapNode[] = [];
   for (let f = 1; f <= 8; f++) {
+    const floorPool =
+      f <= 4
+        ? soloTemplates.length > 0
+          ? soloTemplates
+          : combatTemplates
+        : f >= 7
+        ? doubleTemplates.length > 0
+          ? doubleTemplates
+          : combatTemplates
+        : combatTemplates;
+
     for (const l of LANES) {
       const k = key(f, l);
       if (!activeNodes.has(k)) continue;
@@ -172,8 +208,8 @@ function buildProceduralMythMapNodes(
           : [`${myth.id}-prep`];
 
       let combatPick: (typeof combatTemplates)[number] | undefined;
-      if (combatTemplates.length > 0) {
-        const picked = pickOne(combatTemplates, currentRng);
+      if (floorPool.length > 0) {
+        const picked = pickOne(floorPool, currentRng);
         currentRng = picked.nextRng;
         combatPick = picked.item;
       }

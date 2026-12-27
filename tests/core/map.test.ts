@@ -120,6 +120,12 @@ describe('mapEngine', () => {
         // ELITE strictly floor >= 4
         expect(elites.every((n) => n.hexNumber >= 4)).toBe(true);
 
+        // #6: Floors 1..4 COMBAT encounters strictly single-enemy (no early doubles)
+        const earlyCombats = nodes.filter(
+          (n) => n.type === 'COMBAT' && n.hexNumber <= 4
+        );
+        expect(earlyCombats.every((n) => (n.enemyIds?.length ?? 0) === 1)).toBe(true);
+
         // Hex 9 Preparation & Hex 10 Boss exist cleanly
         expect(nodes.find((n) => n.type === 'PREPARATION')?.hexNumber).toBe(9);
         expect(nodes.find((n) => n.type === 'BOSS')?.hexNumber).toBe(10);
