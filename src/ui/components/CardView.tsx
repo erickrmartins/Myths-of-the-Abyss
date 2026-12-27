@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type React from 'react';
 import {
   resolveCardAttackDamage,
@@ -20,6 +21,8 @@ interface CardViewProps {
   onClick?: () => void;
   onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onMouseLeave?: () => void;
+  onFocus?: (e: React.FocusEvent<HTMLButtonElement>) => void;
+  onBlur?: () => void;
 }
 
 const KIND_LABELS: Record<CardDefinition['type'], string> = {
@@ -136,7 +139,10 @@ export function CardView({
   onClick,
   onMouseEnter,
   onMouseLeave,
+  onFocus,
+  onBlur,
 }: CardViewProps) {
+  const isHoveredRef = useRef(false);
   const kindClass =
     card.type === 'ATTACK'
       ? styles.cardAttack
@@ -150,12 +156,23 @@ export function CardView({
       disabled={disabled}
       onClick={onClick}
       onMouseEnter={(e) => {
+        isHoveredRef.current = true;
         if (!disabled && (playable || Boolean(onClick))) {
           playUiSfx('CARD_HOVER');
         }
         onMouseEnter?.(e);
       }}
-      onMouseLeave={onMouseLeave}
+      onMouseLeave={() => {
+        isHoveredRef.current = false;
+        onMouseLeave?.();
+      }}
+      onFocus={(e) => {
+        if (!isHoveredRef.current && !disabled && (playable || Boolean(onClick))) {
+          playUiSfx('CARD_HOVER');
+        }
+        onFocus?.(e);
+      }}
+      onBlur={onBlur}
       style={style}
       title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
       className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}

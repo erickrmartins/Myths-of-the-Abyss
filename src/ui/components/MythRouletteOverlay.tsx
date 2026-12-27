@@ -55,6 +55,17 @@ export function MythRouletteOverlay({
     const viewportWidth = viewportRef.current?.clientWidth ?? 820;
     const centerOffset = viewportWidth / 2 - CARD_WIDTH / 2;
     const finalX = -(targetSlotIndex * STEP) + centerOffset;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduceMotion) {
+      setAnimate(false);
+      setTranslateX(finalX);
+      setSettled(true);
+      playUiSfx('ROULETTE_SETTLE');
+      return;
+    }
 
     const rafId = requestAnimationFrame(() => {
       setAnimate(true);
