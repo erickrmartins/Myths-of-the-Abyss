@@ -4,6 +4,7 @@ import {
   resolveCardBaseValue,
 } from '../../core/combat/resolveCardValue';
 import type { CardDefinition, Stats, StatusId } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { CardArtwork } from './CardArtwork';
 import styles from './CardView.module.css';
 import { HUD_UI_ASSETS } from './GameIcons';
@@ -152,7 +153,12 @@ export function CardView({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={(e) => {
+        if (!disabled && (playable || Boolean(onClick))) {
+          playUiSfx('CARD_HOVER');
+        }
+        onMouseEnter?.(e);
+      }}
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}
       onBlur={onBlur}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DivineElementDefinition } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { RibbonTitle } from '../components/DiegeticUi';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
@@ -191,7 +192,10 @@ export function DivineChoiceScreen() {
                   onMouseLeave={() => setHoveredElementId(null)}
                   onFocus={() => setHoveredElementId(el.id)}
                   onBlur={() => setHoveredElementId(null)}
-                  onClick={() => setSelectedElementId(el.id)}
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    setSelectedElementId(el.id);
+                  }}
                   data-testid={`divine-${el.id}`}
                   style={{
                     display: 'flex',
@@ -264,12 +268,13 @@ export function DivineChoiceScreen() {
               type="button"
               className="btn-primary"
               data-testid="confirm-divine-btn"
-              onClick={() =>
+              onClick={() => {
+                playUiSfx('DIVINE_CHOOSE');
                 dispatch({
                   type: 'CHOOSE_DIVINE_ELEMENT',
                   elementId: confirmedTarget.id,
-                })
-              }
+                });
+              }}
             >
               Incorporar Dádiva: {confirmedTarget.deityName}
             </button>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MythCategory, MythDefinition } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { ModalDialog } from './ModalDialog';
 import styles from './MythRouletteOverlay.module.css';
 
@@ -62,6 +63,7 @@ export function MythRouletteOverlay({
 
     const settleTimer = window.setTimeout(() => {
       setSettled(true);
+      playUiSfx('ROULETTE_SETTLE');
     }, 2400);
 
     return () => {
@@ -137,7 +139,10 @@ export function MythRouletteOverlay({
               type="button"
               className="btn-primary"
               data-autofocus
-              onClick={onComplete}
+              onClick={() => {
+                playUiSfx('CLICK');
+                onComplete();
+              }}
               data-testid="enter-myth-btn"
             >
               Entrar no Mito
@@ -148,7 +153,10 @@ export function MythRouletteOverlay({
             type="button"
             className="btn-secondary"
             data-autofocus
-            onClick={onComplete}
+            onClick={() => {
+              playUiSfx('CLICK');
+              onComplete();
+            }}
             style={{ fontSize: '0.8rem', padding: '5px 14px' }}
           >
             Pular animação
