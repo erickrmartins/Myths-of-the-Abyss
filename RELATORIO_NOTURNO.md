@@ -63,9 +63,11 @@ Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite d
 Convertido o indicador `F · A · I · C` da barra superior em botão interativo com guia explicativo acessível (`hud-stats-guide`) e adicionada prévia dinâmica do impacto em HP Máx e atributos em `DivineChoiceScreen` usando `applyDivineElementChoice`.
 Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem`), valores numéricos dinâmicos e rótulos de nós no mapa (`0.74rem`/`0.78rem` e badge AGI `0.7rem`), expandindo `.descChamber` (`top: 60.5%`, `portraitWindow` `height: 60.5%`, margens `10px`) para evitar cortes em cartas com 3 linhas.
 
-### Issues Travadas ou Puladas (`3`)
+### Issues Travadas ou Puladas (`5`)
 - `#71` (*Pulada — Decisão de Design*): Parte (b) contraria regra travada de progressão (`+2/+1`, `character-progression.md`) e parte (a) (rebalance de `WEAK`/`POISON`/`BURN`) altera regras de combate sem aprovação definitiva — programada para análise quantitativa na Fase 2 (`/simulador/RELATORIO.md`).
 - `#74` (*Pulada — Decisão de Design*): Conforme parecer oficial de validação, apenas o subitem `(c)` (acessibilidade monocromática e indicadores geométricos não-cor) foi incorporado via `#66`; `(a)` (*Undo* por snapshot de turno) foi rejeitado pelo risco de *RNG-scum* em `DRAW`, e `(b)` foi adiado para o backlog futuro pós-rebalanceamento (mantendo os 2 `CHALLENGE_PACTS` existentes).
+- `#20` (*Pulada — Decisão de Design*): Issue classificada como `validation: deferred`; upgrades pontuais '+' em cartas foram postergados ao backlog pós-MVP por redundância com o escalonamento dinâmico de atributos (`character-progression.md`).
+- `#24` (*Pulada — Decisão de Design*): Issue classificada como `validation: duplicate`; seus objetivos já foram implementados em `#4`, `#6`, `#53`, `#60` e `#75`.
 
 ### Como Testar
 - **Instalar dependências (se necessário):** `npm ci`
@@ -157,8 +159,8 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 | 54 | #44 | `low` | `changes-required` | #6, #56 | #40, #69 | 2026-12-24 | [VISION] Documentação de visão (myths-system.md / map-and-exploration.md) ainda cita mapa linear v0.1 e apenas 3 mitos | Resolvida | Documentação de visão, mitos, bestiário e exploração (`myths-system.md`, `map-and-exploration.md`, `bestiary.md`, `project-overview.md`) sincronizada com os 6 mitos jogáveis (`v0.1`), roleta de sorteio, mapa procedural ramificado em 3 raias/10 hexágonos e Santuário atual. |
 | 55 | #29 | `low` | `approved` | #66 | #22 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: dar presença visual e ambiental à Chave Ancestral nas transições entre mitos | Resolvida | Ícone minimalista `AncestralKeyIcon` em latão fosco `#9e7d4a` adicionado a `GameIcons.tsx`, integrado com animação discreta (respeitando `prefers-reduced-motion`) no cabeçalho de `MythRouletteOverlay.tsx` (`ancestral-key-glyph`) e linha poética sobre o destino da Chave na Vitória em `EndRunScreen.tsx` (`end-run-victory-key-echo`), testado em `uiIntegrity.test.ts`. |
 | 56 | #16 | `low` | `changes-required` | #51, #56 | — | 2026-12-24 | [ARCHITECTURE] RunState plano com objetos embutidos, runReducer monolítico e drawCards duplicado em hooks.ts | Resolvida | Deduplicado `drawCards`/`drawHookCards` no módulo neutro `src/core/combat/deckDraw.ts` e modularizado o monolítico `runReducer.ts` (1101 linhas -> ~220 linhas) nos módulos coesos `runRewardsAndSummary.ts`, `runCombatHandlers.ts` e `runNonCombatHandlers.ts`, preservando `RunState` e `RunAction` sem breaking changes. |
-| 57 | #20 | `low` | `deferred` | #45, #60 | — | 2026-12-24 | [RESEARCH] Melhoria pontual de cartas na Loja ou Preparação (referência: Monster Train) | Pendente | — |
-| 58 | #24 | `low` | `duplicate` | #4, #6, #53, #60, #75 | — | 2026-12-24 | [RESEARCH] Alerta de design: evitar gargalo punitivo de remoção de cartas iniciais (lição de Slay the Spire) | Pendente | — |
+| 57 | #20 | `low` | `deferred` | #45, #60 | — | 2026-12-24 | [RESEARCH] Melhoria pontual de cartas na Loja ou Preparação (referência: Monster Train) | Pulada (Decisão de Design) | Issue marcada como `validation: deferred` (Adiada para pós-MVP): upgrades de cartas com '+' causariam redundância com o escalonamento dinâmico por atributos F/A/I/C, inflariam a complexidade numérica (#45) e exigiriam refatorar `CardDefinition[]` em todo `core`/`UI`/saves. |
+| 58 | #24 | `low` | `duplicate` | #4, #6, #53, #60, #75 | — | 2026-12-24 | [RESEARCH] Alerta de design: evitar gargalo punitivo de remoção de cartas iniciais (lição de Slay the Spire) | Pulada (Decisão de Design) | Issue marcada como `validation: duplicate`: mitigação e gargalos reais de deck/economia já endereçados integralmente nas issues executáveis `#4`, `#6`, `#53`, `#60` e `#75`. |
 | 59 | #30 | `low` | `changes-required` | #6 | — | 2026-12-24 | [NARRATIVE] Falta de contexto ambiental: apenas O Labirinto de Dédalo utiliza narrativeText nos nós do mapa | Pendente | — |
 | 60 | #34 | `low` | `deferred` | #18, #32, #33, #54 | — | 2026-12-24 | [AUDIO] Oportunidade: ambiência minimalista (vento/eco grave) por categoria de mito sem música tradicional | Pendente | — |
 | 61 | #37 | `low` | `deferred` | #6 | — | 2026-12-24 | [REPLAYABILITY] Apenas 1 Elite e 1 Evento por mito tornam a segunda visita ao mesmo mito previsível | Pendente | — |
@@ -286,3 +288,9 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 - **Causa raiz:** `hooks.ts` duplicava a lógica de compra (`drawHookCards`, inclusive omitindo logs de mão cheia) e `runReducer.ts` concentrava 1101 linhas de múltiplos domínios (conforme parecer de validação, `RunState` plano foi mantido para não quebrar saves/telas).
 - **Alteração aplicada:** Extraído `src/core/combat/deckDraw.ts` consumido por `combatEngine.ts` e `hooks.ts`, e modularizado `runReducer.ts` em `runRewardsAndSummary.ts`, `runCombatHandlers.ts` e `runNonCombatHandlers.ts`.
 - **Testes:** Novo teste de paridade em `tests/core/relics.test.ts` + `npm run typecheck`, `npx vitest run` e `npm run build` aprovados.
+### #20 — [RESEARCH] Melhoria pontual de cartas na Loja ou Preparação (`low`)
+- **Decisão:** `Pulada (Decisão de Design)`.
+- **Motivo:** Validation Report definiu `DEFERRED` por redundância com o sistema central de escalonamento dinâmico por atributos (`combat-system.md:44-47`) e alto custo estrutural fora do escopo do MVP (`Closes #20` omitido no PR final).
+### #24 — [RESEARCH] Alerta de design: evitar gargalo punitivo de remoção de cartas iniciais (`low`)
+- **Decisão:** `Pulada (Decisão de Design)`.
+- **Motivo:** Validation Report classificou como `DUPLICATE` sem entregas isoladas; todos os pontos concretos foram atendidos em `#4`, `#6`, `#53`, `#60` e `#75` (`Closes #24` omitido no PR final).
