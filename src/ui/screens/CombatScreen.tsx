@@ -58,6 +58,8 @@ export function CombatScreen() {
   const clearPopupsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const secondarySfxTimerRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const attackSfxHandledOnClickRef = useRef(false);
+  const lastSubmittedEndTurnRef = useRef<number | null>(null);
+  const pendingPlayedCardIdsRef = useRef<Set<string>>(new Set());
   const prevSnapshotRef = useRef<{
     hp: number;
     block: number;
@@ -104,9 +106,18 @@ export function CombatScreen() {
       prevSnapshotRef.current = null;
       ambushShownKeyRef.current = null;
       attackSfxHandledOnClickRef.current = false;
+      lastSubmittedEndTurnRef.current = null;
+      pendingPlayedCardIdsRef.current.clear();
       setLungingEnemyIds({});
       setPreviewCardId(null);
       return;
+    }
+    pendingPlayedCardIdsRef.current.clear();
+    if (
+      lastSubmittedEndTurnRef.current !== null &&
+      lastSubmittedEndTurnRef.current !== combat.turn
+    ) {
+      lastSubmittedEndTurnRef.current = null;
     }
     const stillAlive = combat.enemies.some(
       (e) => e.instanceId === selectedEnemyId && e.hp > 0
@@ -356,7 +367,30 @@ export function CombatScreen() {
     };
   }, [combat, state.character.hp, state.currentNodeId]);
 
+  const handleEndTurn = () => {
+    if (
+      !combat ||
+      combat.outcome !== 'ONGOING' ||
+      lastSubmittedEndTurnRef.current === combat.turn
+    ) {
+      return;
+    }
+    lastSubmittedEndTurnRef.current = combat.turn;
+    setPreviewCardId(null);
+    setTargetArc(null);
+    dispatch({ type: 'END_PLAYER_TURN', expectedTurn: combat.turn });
+  };
+
   const handlePlayCard = (cardInstance: CombatCardInstance) => {
+    if (
+      !combat ||
+      combat.outcome !== 'ONGOING' ||
+      lastSubmittedEndTurnRef.current === combat.turn ||
+      pendingPlayedCardIdsRef.current.has(cardInstance.instanceId)
+    ) {
+      return;
+    }
+    pendingPlayedCardIdsRef.current.add(cardInstance.instanceId);
     setPreviewCardId(null);
     setTargetArc(null);
     if (cardInstance.definition.type === 'ATTACK') {
@@ -418,9 +452,7 @@ export function CombatScreen() {
 
       if (event.key === 'e' || event.key === 'E') {
         event.preventDefault();
-        setPreviewCardId(null);
-        setTargetArc(null);
-        dispatch({ type: 'END_PLAYER_TURN' });
+        handleEndTurn();
       }
     };
 
@@ -915,7 +947,7 @@ export function CombatScreen() {
             label="Encerrar Turno"
             highlighted={!anyPlayableCard && !isDefeated}
             disabled={isDefeated}
-            onClick={() => dispatch({ type: 'END_PLAYER_TURN' })}
+            onClick={handleEndTurn}
             testId="end-turn-btn"
           />
 

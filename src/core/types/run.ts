@@ -108,7 +108,7 @@ export type RunAction =
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
-  | { type: 'END_PLAYER_TURN' }
+  | { type: 'END_PLAYER_TURN'; expectedTurn?: number }
   | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
   | { type: 'CLAIM_REWARD_GOLD' }
   | { type: 'CLAIM_REWARD_CARD'; cardId: string }

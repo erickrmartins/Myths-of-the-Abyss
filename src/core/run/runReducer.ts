@@ -342,6 +342,13 @@ function handleCombatOutcome(
   catalogs: GameCatalogs
 ): RunState {
   if (nextCombat.outcome === 'ONGOING') {
+    if (
+      nextChar === state.character &&
+      nextCombat === state.activeCombat &&
+      nextRng === state.rng
+    ) {
+      return state;
+    }
     return {
       ...state,
       character: nextChar,
@@ -647,7 +654,9 @@ export function runReducer(
       if (
         state.phase !== 'COMBAT' ||
         !state.activeCombat ||
-        state.activeCombat.outcome !== 'ONGOING'
+        state.activeCombat.outcome !== 'ONGOING' ||
+        (action.expectedTurn !== undefined &&
+          action.expectedTurn !== state.activeCombat.turn)
       ) {
         return state;
       }

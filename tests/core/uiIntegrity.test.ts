@@ -344,4 +344,11 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(combatSrc).toContain("event.key === 'e' || event.key === 'E'");
     expect(combatSrc).toContain('[1–0] Carta');
   });
+
+  it('guards repeated END_PLAYER_TURN and PLAY_CARD dispatches within the same frame/turn (#41)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('lastSubmittedEndTurnRef');
+    expect(combatSrc).toContain('pendingPlayedCardIdsRef');
+    expect(combatSrc).toContain("type: 'END_PLAYER_TURN', expectedTurn: combat.turn");
+  });
 });

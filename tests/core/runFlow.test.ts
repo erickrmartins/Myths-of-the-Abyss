@@ -558,4 +558,58 @@ describe('runReducer full lifecycle', () => {
     expect(epicSolo).toBe(minorSolo + 8);
     expect(apocalypticSolo).toBe(minorSolo + 14);
   });
+
+  it('rejects duplicate/stale END_PLAYER_TURN and PLAY_CARD dispatches via expectedTurn guard (#41)', () => {
+    const base = createInitialRunState(GAME_CATALOGS, 'shadow', 321);
+    const start = runReducer(
+      base,
+      { type: 'START_RUN', raceId: 'shadow', seed: 321 },
+      GAME_CATALOGS
+    );
+    const combatHex = start.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    const inCombat = runReducer(
+      start,
+      { type: 'SELECT_MAP_NODE', nodeId: combatHex.id },
+      GAME_CATALOGS
+    );
+    const currentTurn = inCombat.activeCombat!.turn;
+    const firstCardId = inCombat.activeCombat!.hand[0].instanceId;
+
+    // Duplicate PLAY_CARD on same cardInstanceId leaves second call as no-op
+    const afterPlay1 = runReducer(
+      inCombat,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: firstCardId,
+        targetEnemyInstanceId: inCombat.activeCombat!.enemies[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    const afterPlay2 = runReducer(
+      afterPlay1,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: firstCardId,
+        targetEnemyInstanceId: afterPlay1.activeCombat!.enemies[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    expect(afterPlay2).toBe(afterPlay1);
+
+    // Valid END_PLAYER_TURN advances once; stale expectedTurn from previous turn is ignored
+    const afterEndTurn = runReducer(
+      afterPlay1,
+      { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
+      GAME_CATALOGS
+    );
+    if (afterEndTurn.phase === 'COMBAT' && afterEndTurn.activeCombat?.outcome === 'ONGOING') {
+      expect(afterEndTurn.activeCombat.turn).toBe(currentTurn + 1);
+      const staleRetry = runReducer(
+        afterEndTurn,
+        { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
+        GAME_CATALOGS
+      );
+      expect(staleRetry).toBe(afterEndTurn);
+    }
+  });
 });
