@@ -21,15 +21,13 @@ export function RibbonTitle({
       className={styles.ribbonWrapper}
       style={{
         justifyContent: align === 'left' ? 'flex-start' : 'center',
-        paddingLeft: align === 'left' ? 20 : 0,
+        paddingLeft: align === 'left' ? 'clamp(6px, 2vw, 20px)' : 0,
       }}
     >
       <div
-        className={styles.ribbonBanner}
-        style={{
-          fontSize: size === 'md' ? '1.04rem' : '1.24rem',
-          padding: size === 'md' ? '12px 76px 14px' : '14px 96px 16px',
-        }}
+        className={`${styles.ribbonBanner} ${
+          size === 'md' ? styles.ribbonBannerMd : styles.ribbonBannerLg
+        }`}
       >
         <img
           src={HUD_UI_ASSETS.ribbonTitle}

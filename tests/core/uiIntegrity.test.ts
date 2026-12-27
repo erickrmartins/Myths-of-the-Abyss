@@ -215,4 +215,19 @@ describe('UI z-index layering invariants (#64)', () => {
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
     expect(startSrc).toContain('`✓ ${label}`');
   });
+
+  it('uses unique SVG IDs in CardArtwork, renders card type tags, and scales RibbonTitle responsively (#67)', () => {
+    const artworkSrc = readSrc('src/ui/components/CardArtwork.tsx');
+    expect(artworkSrc).toContain('useId');
+    expect(artworkSrc).toContain('gradId');
+    expect(artworkSrc).toContain('glowId');
+    expect(artworkSrc).not.toContain('url(#caGlow)');
+
+    const cardViewSrc = readSrc('src/ui/components/CardView.tsx');
+    expect(cardViewSrc).toContain('styles.kindPill');
+
+    const diegeticCss = readSrc('src/ui/components/DiegeticUi.module.css');
+    expect(diegeticCss).toContain('.ribbonBannerMd');
+    expect(diegeticCss).toContain('@media (max-width: 600px)');
+  });
 });
