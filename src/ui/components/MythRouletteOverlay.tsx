@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MythCategory, MythDefinition } from '../../core/types';
-import { playUiSfx } from '../audio/soundEngine';
+import { playMythSelectedSfx, playUiSfx } from '../audio/soundEngine';
 import { ModalDialog } from './ModalDialog';
 import styles from './MythRouletteOverlay.module.css';
 
@@ -33,6 +33,7 @@ export function MythRouletteOverlay({
 }: MythRouletteOverlayProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const enterBtnRef = useRef<HTMLButtonElement>(null);
+  const settledSoundMythIdRef = useRef<string | null>(null);
   const [settled, setSettled] = useState(false);
   const [translateX, setTranslateX] = useState(0);
   const [animate, setAnimate] = useState(false);
@@ -59,11 +60,18 @@ export function MythRouletteOverlay({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+    const triggerSettleAudio = () => {
+      if (settledSoundMythIdRef.current !== selectedMyth.id) {
+        settledSoundMythIdRef.current = selectedMyth.id;
+        playMythSelectedSfx(selectedMyth.id);
+      }
+    };
+
     if (reduceMotion) {
       setAnimate(false);
       setTranslateX(finalX);
       setSettled(true);
-      playUiSfx('ROULETTE_SETTLE');
+      triggerSettleAudio();
       return;
     }
 
@@ -74,14 +82,14 @@ export function MythRouletteOverlay({
 
     const settleTimer = window.setTimeout(() => {
       setSettled(true);
-      playUiSfx('ROULETTE_SETTLE');
+      triggerSettleAudio();
     }, 2400);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(settleTimer);
     };
-  }, [targetSlotIndex]);
+  }, [targetSlotIndex, selectedMyth.id]);
 
   useEffect(() => {
     if (settled) {

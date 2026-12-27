@@ -7,9 +7,11 @@ import {
   isEffectivelyMuted,
   isSoundMuted,
   playCombatSfx,
+  playMythSelectedSfx,
   playUiSfx,
   resetAudioStateForTests,
   resolveBgmTrack,
+  resolveMythSelectedAudioKey,
   resolvePhaseTransitionCues,
   setMasterVolume,
   setSoundMuted,
@@ -29,15 +31,92 @@ describe('soundEngine & Audio Assets Integration (#18, #32, #33, #34)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('verifies all 15 AUDIO_ASSETS MP3 files exist under public/assets/audio/', () => {
+  it('verifies all 18 AUDIO_ASSETS MP3 files exist under public/assets/audio/', () => {
     const assetPaths = Object.values(AUDIO_ASSETS);
-    expect(assetPaths.length).toBe(15);
+    expect(assetPaths.length).toBe(18);
 
     for (const rel of assetPaths) {
       expect(rel.startsWith('./assets/audio/')).toBe(true);
       const fullPath = path.resolve('public', rel.replace(/^\.\//, ''));
       expect(fs.existsSync(fullPath), `Missing audio asset: ${fullPath}`).toBe(true);
     }
+  });
+
+  it('plays dedicated myth selection MP3s only for matching myths and falls back to ROULETTE_SETTLE otherwise', () => {
+    expect(resolveMythSelectedAudioKey('myth_daedalus')).toBe('sfxMythDaedalusSelected');
+    expect(resolveMythSelectedAudioKey('myth_odyssey')).toBe('sfxMythOdysseySelected');
+    expect(resolveMythSelectedAudioKey('myth_ragnarok')).toBe('sfxMythRagnarokSelected');
+    expect(resolveMythSelectedAudioKey('myth_orochi')).toBeNull();
+    expect(resolveMythSelectedAudioKey('myth_volsung')).toBeNull();
+    expect(resolveMythSelectedAudioKey('myth_typhon')).toBeNull();
+
+    const playedSrcs: string[] = [];
+    class MockMythAudio {
+      src: string;
+      loop = false;
+      preload = '';
+      volume = 1;
+      paused = true;
+      ended = false;
+      currentTime = 0;
+      play = vi.fn(() => {
+        this.paused = false;
+        return Promise.resolve();
+      });
+      pause = vi.fn(() => {
+        this.paused = true;
+      });
+      constructor(src = '') {
+        this.src = src;
+        playedSrcs.push(src);
+      }
+    }
+
+    const oscStart = vi.fn();
+    vi.stubGlobal('Audio', MockMythAudio);
+    vi.stubGlobal('window', {
+      AudioContext: vi.fn(() => ({
+        state: 'running',
+        currentTime: 0,
+        destination: {},
+        resume: vi.fn(),
+        createOscillator: vi.fn(() => ({
+          type: 'sine',
+          frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+          connect: vi.fn(),
+          start: oscStart,
+          stop: vi.fn(),
+        })),
+        createGain: vi.fn(() => ({
+          gain: {
+            setValueAtTime: vi.fn(),
+            linearRampToValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+        })),
+      })),
+    });
+
+    playMythSelectedSfx('myth_daedalus');
+    playMythSelectedSfx('myth_odyssey');
+    playMythSelectedSfx('myth_ragnarok');
+    expect(playedSrcs).toEqual([
+      AUDIO_ASSETS.sfxMythDaedalusSelected,
+      AUDIO_ASSETS.sfxMythOdysseySelected,
+      AUDIO_ASSETS.sfxMythRagnarokSelected,
+    ]);
+    expect(oscStart).not.toHaveBeenCalled();
+
+    playMythSelectedSfx('myth_orochi');
+    playMythSelectedSfx('myth_volsung');
+    playMythSelectedSfx('myth_typhon');
+    expect(playedSrcs).toHaveLength(3);
+    expect(oscStart).toHaveBeenCalled();
+
+    setSoundMuted(true);
+    playMythSelectedSfx('myth_daedalus');
+    expect(playedSrcs).toHaveLength(3);
   });
 
   it('resolves looping BGM per phase, pause menu, tier fallback, Boss state, and Defeat silence', () => {

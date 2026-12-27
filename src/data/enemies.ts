@@ -159,7 +159,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 110,
     agility: 2,
-    spritePath: './assets/enemies/polifemo.svg',
+    spritePath: './assets/enemies/polifemo.png',
     loreText: 'Ciclope solitário cujo olho único reluz na caverna escura.',
     intents: [
       { type: 'ATTACK', value: 16, description: 'Clava colossal (16)' },
@@ -174,7 +174,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 165,
     agility: 3,
-    spritePath: './assets/enemies/cila.svg',
+    spritePath: './assets/enemies/cila.png',
     loreText: 'Horror de múltiplas cabeças que devora seis marinheiros por passagem.',
     intents: [
       { type: 'ATTACK', value: 6, hits: 3, description: 'Seis Cabeças (6×3)' },
@@ -248,7 +248,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 165,
     agility: 4,
-    spritePath: './assets/enemies/fenrir.svg',
+    spritePath: './assets/enemies/fenrir.png',
     loreText: 'O lobo gigantesco recém-liberto de Gleipnir.',
     intents: [
       { type: 'ATTACK', value: 12, hits: 2, description: 'Mandíbulas do Fim (12×2)' },
@@ -263,7 +263,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 240,
     agility: 4,
-    spritePath: './assets/enemies/loki.svg',
+    spritePath: './assets/enemies/loki.png',
     loreText: 'Comandante de Naglfar e arauto final do crepúsculo dos deuses.',
     intents: [
       { type: 'DEBUFF', value: 2, statusId: 'WEAK', description: 'Ilusão pérfida (Fraqueza 2)' },
@@ -339,7 +339,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 44,
     agility: 2,
-    spritePath: './assets/enemies/cabeca_desgarrada.svg',
+    spritePath: './assets/enemies/cabeca_desgarrada.png',
     loreText: 'Um dos pescoços colossais da serpente avançando entre os vales.',
     intents: [
       { type: 'ATTACK', value: 8, description: 'Mordida de Oito Vales (8)' },
@@ -354,7 +354,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 72,
     agility: 2,
-    spritePath: './assets/enemies/yamata_no_orochi.svg',
+    spritePath: './assets/enemies/yamata_no_orochi.png',
     loreText: 'A serpente colossal de oito cabeças e oito caudas que assola o vale de Izumo.',
     intents: [
       { type: 'ATTACK', value: 4, hits: 2, description: 'Bote das Oito Cabeças (4×2)' },
@@ -427,7 +427,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 112,
     agility: 3,
-    spritePath: './assets/enemies/regin_ferreiro.svg',
+    spritePath: './assets/enemies/regin_ferreiro.png',
     loreText: 'Irmão de Fafnir que forjou Gram para reivindicar o tesouro para si.',
     intents: [
       { type: 'ATTACK', value: 15, description: 'Golpe de bigorna (15)' },
@@ -442,7 +442,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 170,
     agility: 3,
-    spritePath: './assets/enemies/fafnir.svg',
+    spritePath: './assets/enemies/fafnir.png',
     loreText: 'O anão corrompido pelo ouro de Andvari, transformado em dragão sobre Gnitaheiðr.',
     intents: [
       { type: 'BUFF', value: 3, statusId: 'STRENGTH', blockValue: 14, description: 'Escamas de Ouro (+3 Força, +14 Def)' },
@@ -516,7 +516,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'ELITE',
     maxHp: 170,
     agility: 4,
-    spritePath: './assets/enemies/equidna.svg',
+    spritePath: './assets/enemies/equidna.png',
     loreText: 'Metade ninfa, metade serpente colossal, genitora de todas as pragas.',
     intents: [
       { type: 'ATTACK', value: 11, hits: 2, description: 'Chicote de cauda (11×2)' },
@@ -531,7 +531,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     category: 'BOSS',
     maxHp: 250,
     agility: 4,
-    spritePath: './assets/enemies/tifon.svg',
+    spritePath: './assets/enemies/tifon.png',
     loreText: 'O terror de cem cabeças de serpente e olhos de fogo que quase derrubou o Olimpo.',
     intents: [
       { type: 'DEBUFF', value: 5, statusId: 'BURN', description: 'Sopro do Monte Etna (Queimadura 5)' },

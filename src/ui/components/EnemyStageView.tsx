@@ -39,6 +39,7 @@ interface EnemyStageViewProps {
   enemy: CombatEnemyState;
   selected: boolean;
   showTargetHint: boolean;
+  compact?: boolean;
   hurt?: boolean;
   lunging?: boolean;
   popups?: FloatingPopup[];
@@ -56,6 +57,7 @@ export function EnemyStageView({
   enemy,
   selected,
   showTargetHint,
+  compact = false,
   hurt = false,
   lunging = false,
   popups,
@@ -104,7 +106,30 @@ export function EnemyStageView({
     }
   }
 
-  const spriteSize = enemy.category === 'BOSS' ? 208 : 176;
+  const spriteMaxHeight =
+    enemy.category === 'BOSS'
+      ? compact
+        ? 184
+        : 212
+      : enemy.category === 'ELITE'
+      ? compact
+        ? 160
+        : 184
+      : compact
+      ? 150
+      : 172;
+  const spriteMaxWidth =
+    enemy.category === 'BOSS'
+      ? compact
+        ? 232
+        : 288
+      : enemy.category === 'ELITE'
+      ? compact
+        ? 192
+        : 236
+      : compact
+      ? 168
+      : 188;
 
   return (
     <div
@@ -239,9 +264,10 @@ export function EnemyStageView({
       <div
         style={{
           position: 'relative',
-          width: spriteSize,
-          height: spriteSize,
-          display: 'flex',
+          minWidth: 108,
+          minHeight: 112,
+          padding: '6px 10px',
+          display: 'inline-flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
           transform: hurt
@@ -342,8 +368,11 @@ export function EnemyStageView({
           src={enemy.spritePath}
           alt={enemy.name}
           style={{
-            width: '100%',
-            height: '100%',
+            display: 'block',
+            width: 'auto',
+            height: 'auto',
+            maxWidth: spriteMaxWidth,
+            maxHeight: spriteMaxHeight,
             objectFit: 'contain',
           }}
         />
