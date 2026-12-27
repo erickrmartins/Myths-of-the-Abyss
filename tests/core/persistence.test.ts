@@ -3,6 +3,7 @@ import { createInitialRunState, runReducer } from '../../src/core/run/runReducer
 import { GAME_CATALOGS } from '../../src/data';
 import {
   clearSavedRun,
+  isValidSavedRun,
   loadSavedRun,
   SAVE_STORAGE_KEY,
   syncRunPersistence,
@@ -63,5 +64,78 @@ describe('storageAdapter persistence (#3)', () => {
     expect(resolveContinueStrategy(false, 'START', true)).toBe('LOAD_SAVED');
     expect(resolveContinueStrategy(true, 'VICTORY', true)).toBe('LOAD_SAVED');
     expect(resolveContinueStrategy(false, 'START', false)).toBe('NONE');
+  });
+
+  it('validates saved run schema strictly and preserves memory resume if storage fails (#17)', () => {
+    const { store } = installMemoryStorageMock();
+
+    const mapState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 42),
+      { type: 'START_RUN', raceId: 'shadow', seed: 42 },
+      GAME_CATALOGS
+    );
+    expect(isValidSavedRun(mapState)).toBe(true);
+    store.set(SAVE_STORAGE_KEY, JSON.stringify(mapState));
+    expect(loadSavedRun()?.seed).toBe(42);
+
+    expect(isValidSavedRun(null)).toBe(false);
+    expect(isValidSavedRun({ ...mapState, phase: 'COMBAT' })).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        character: { ...mapState.character, hp: 0 },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        character: { ...mapState.character, hp: mapState.character.maxHp + 5 },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        character: { ...mapState.character, deck: [] },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        character: { ...mapState.character, deck: [{ id: 'broken' }] },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        character: { ...mapState.character, stats: { strength: 1 } },
+      })
+    ).toBe(false);
+    expect(isValidSavedRun({ ...mapState, phase: 'SHOP', shopState: null })).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...mapState,
+        phase: 'SHOP',
+        shopState: { cardOffers: [{ broken: true }], relicOffers: [], cardRemovalPrice: 40, cardRemoved: false },
+      })
+    ).toBe(false);
+    expect(isValidSavedRun({ ...mapState, phase: 'EVENT', eventState: null })).toBe(false);
+    expect(isValidSavedRun({ ...mapState, phase: 'PREPARATION', preparationState: null })).toBe(false);
+    expect(isValidSavedRun({ ...mapState, phase: 'DIVINE_CHOICE', divineChoices: [] })).toBe(false);
+
+    store.set(SAVE_STORAGE_KEY, '{"seed":1,"phase":"SHOP"}');
+    expect(loadSavedRun()).toBeNull();
+
+    // If localStorage fails when saveAndReturnToMenu runs, in-memory continuation still remains reachable
+    const win = {};
+    Object.defineProperty(win, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+    vi.stubGlobal('window', win);
+    expect(syncRunPersistence(mapState)).toBe(false);
+    expect(resolveContinueStrategy(true, mapState.phase, Boolean(loadSavedRun()))).toBe(
+      'RESUME_MEMORY'
+    );
   });
 });
