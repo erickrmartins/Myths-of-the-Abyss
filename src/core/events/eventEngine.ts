@@ -2,7 +2,9 @@ import type { RngState } from '../rng/seededRng';
 import type {
   CharacterState,
   EventChoice,
+  EventChoiceOutcome,
   GameCatalogs,
+  ModifierDefinition,
   MythDefinition,
   StatKey,
   Stats,
@@ -28,6 +30,59 @@ function applyStatDelta(base: Stats, delta?: Partial<Stats>): Stats {
     }
   }
   return next;
+}
+
+export interface EventStatAndHpPreview {
+  stats: Stats;
+  maxHp: number;
+  hp: number;
+  addedModifierId?: string;
+}
+
+/**
+ * Computes post-choice stats, maxHp, and hp for an event outcome, applying
+ * Constitution gains (+10 maxHp/+10 hp) before explicit maxHpDelta/hpDelta.
+ */
+export function previewEventOutcomeHpAndStats(
+  character: Pick<CharacterState, 'hp' | 'maxHp' | 'stats'>,
+  outcome: EventChoiceOutcome,
+  modifiers: Record<string, ModifierDefinition>
+): EventStatAndHpPreview {
+  let stats = character.stats;
+  let maxHp = character.maxHp;
+  let hp = character.hp;
+  let addedModifierId: string | undefined;
+
+  if (outcome.statModifiers) {
+    const prevCon = stats.constitution;
+    stats = applyStatDelta(stats, outcome.statModifiers);
+    const conDiff = stats.constitution - prevCon;
+    maxHp = Math.max(1, maxHp + conDiff * 10);
+    hp = Math.min(maxHp, Math.max(0, hp + conDiff * 10));
+  }
+
+  if (outcome.applyModifierId) {
+    const modifier = modifiers[outcome.applyModifierId];
+    if (modifier) {
+      addedModifierId = modifier.id;
+      const prevCon = stats.constitution;
+      stats = applyStatDelta(stats, modifier.statModifiers);
+      const conDiff = stats.constitution - prevCon;
+      maxHp = Math.max(1, maxHp + conDiff * 10 + (modifier.maxHpDelta ?? 0));
+      hp = Math.min(maxHp, Math.max(0, hp + conDiff * 10));
+    }
+  }
+
+  if (outcome.maxHpDelta) {
+    maxHp = Math.max(1, maxHp + outcome.maxHpDelta);
+    hp = Math.min(maxHp, hp);
+  }
+
+  if (outcome.hpDelta) {
+    hp = Math.min(maxHp, Math.max(0, hp + outcome.hpDelta));
+  }
+
+  return { stats, maxHp, hp, addedModifierId };
 }
 
 export interface AppliedEventResult {
@@ -94,54 +149,18 @@ export function resolveEventChoice(
     }
   }
 
-  if (outcome.statModifiers) {
-    const prevCon = nextChar.stats.constitution;
-    const nextStats = applyStatDelta(nextChar.stats, outcome.statModifiers);
-    const conDiff = nextStats.constitution - prevCon;
-    const nextMaxHp = Math.max(1, nextChar.maxHp + conDiff * 10);
-    const nextHp = Math.min(nextMaxHp, Math.max(0, nextChar.hp + conDiff * 10));
-    nextChar = {
-      ...nextChar,
-      stats: nextStats,
-      maxHp: nextMaxHp,
-      hp: nextHp,
-    };
-  }
-
-  if (outcome.applyModifierId) {
-    const modifier = catalogs.modifiers[outcome.applyModifierId];
-    if (modifier) {
-      addedModifierId = modifier.id;
-      const prevCon = nextChar.stats.constitution;
-      const nextStats = applyStatDelta(nextChar.stats, modifier.statModifiers);
-      const conDiff = nextStats.constitution - prevCon;
-      const nextMaxHp = Math.max(
-        1,
-        nextChar.maxHp + conDiff * 10 + (modifier.maxHpDelta ?? 0)
-      );
-      const nextHp = Math.min(nextMaxHp, Math.max(0, nextChar.hp + conDiff * 10));
-      nextChar = {
-        ...nextChar,
-        stats: nextStats,
-        maxHp: nextMaxHp,
-        hp: nextHp,
-      };
-    }
-  }
-
-  if (outcome.maxHpDelta) {
-    const nextMaxHp = Math.max(1, nextChar.maxHp + outcome.maxHpDelta);
-    nextChar = {
-      ...nextChar,
-      maxHp: nextMaxHp,
-      hp: Math.min(nextMaxHp, nextChar.hp),
-    };
-  }
-
-  if (outcome.hpDelta) {
-    const nextHp = Math.min(nextChar.maxHp, Math.max(0, nextChar.hp + outcome.hpDelta));
-    nextChar = { ...nextChar, hp: nextHp };
-  }
+  const preview = previewEventOutcomeHpAndStats(
+    nextChar,
+    outcome,
+    catalogs.modifiers
+  );
+  addedModifierId = preview.addedModifierId;
+  nextChar = {
+    ...nextChar,
+    stats: preview.stats,
+    maxHp: preview.maxHp,
+    hp: preview.hp,
+  };
 
   if (outcome.goldDelta) {
     const nextGold = Math.max(0, nextChar.gold + outcome.goldDelta);

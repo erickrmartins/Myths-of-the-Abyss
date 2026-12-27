@@ -45,7 +45,7 @@ Sempre que houver dúvida sobre um assunto específico, o documento abaixo tem a
 - [Sistema de Combate](combat-system.md) — Combate por turnos, escalonamento (`Math.ceil`), mão (`10`) e status (`Bloqueio`, `Veneno`, `Queimadura`, `Força`, `Fraqueza`).
 - [Bestiário](bestiary.md) — Elenco completo dos 6 mitos implementados em `src/data/enemies.ts`.
 - [Mapa e Exploração](map-and-exploration.md) — Mapas procedurais ramificados de 10 hexágonos em 3 raias e regra mínima de 5 batalhas.
-- [Eventos e Recompensas](events-and-rewards.md) — Relíquias híbridas de Elites, Preparação (Cura 25% / Gacha 10% nada), Lojas (`SHOP`) e eventos.
+- [Eventos e Recompensas](events-and-rewards.md) — Relíquias híbridas de Elites, Preparação (Cura 25% / Altar de Transmutação garantido), Lojas (`SHOP`) e eventos.
 
 ### Engenharia, Dados e Qualidade
 - [Modelos de Dados](data-models.md) — Contratos TypeScript completos em `src/core/types/`.

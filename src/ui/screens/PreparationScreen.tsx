@@ -234,7 +234,7 @@ export function PreparationScreen() {
                 textShadow: '0 2px 4px #000',
               }}
             >
-              {deckTooSmall ? 'Mínimo 1 Carta' : 'Altar Gacha'}
+              {deckTooSmall ? 'Mínimo 1 Carta' : 'Altar de Transmutação'}
             </span>
           </button>
         </div>
@@ -253,7 +253,7 @@ export function PreparationScreen() {
             ? `Recupera 25% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
             : deckTooSmall
             ? 'Altar indisponível com apenas 1 carta no baralho (mínimo exigido).'
-            : 'Descarte 1 carta permanente para invocar 1 carta aleatória do mito (10% chance de nada).'}
+            : 'Sacrifique 1 carta permanente para transmutá-la em 1 carta garantida deste mito.'}
         </p>
       </section>
 

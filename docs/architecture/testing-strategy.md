@@ -15,7 +15,7 @@ Estabelecer como os sistemas críticos serão validados automaticamente para evi
 |---|---|
 | `combat.test.ts` | Escalonamento (`Math.ceil`), Energia (`3`), compra (`5`), mão máxima (`10`), `drawCards`, status (`POISON`, `BURN`, `WEAK`, `STRENGTH`), ordem de turno por Agilidade e Turn-0 Emboscada. |
 | `divine.test.ts` | Escolha de 1 entre 4 Elementos Divinos (`+2/+1`), preservação de bônus permanentes de HP (`maxHpDelta`), acúmulo entre Mitos 1–2 e ausência de Dádivas no Mito 3 (`VICTORY`). |
-| `events.test.ts` & `eventsAndShop.test.ts` | Resolução de escolhas de Eventos narrativos, Loja (`SHOP`), compra/remoção de cartas com piso mínimo de 1 carta, Preparação (Cura 25% e Descarte + Gacha 90%/10%). |
+| `events.test.ts` & `eventsAndShop.test.ts` | Resolução de escolhas de Eventos narrativos, preview líquido de HP letal, Loja (`SHOP`), compra/remoção de cartas com piso mínimo de 1 carta e Preparação (Cura 25% + Altar de Transmutação 100%). |
 | `map.test.ts` | Topologia procedural multi-raia em 10 hexes (`200` seeds × 6 mitos), `ELITE >= 4`, zero colisões não-combate e zero descarte de especiais, punição `< 5` batalhas no Chefe (2 Elites) e `MAP_BYPASS`. |
 | `relics.test.ts` | Pool único de Relíquias de Elite sem repetição na partida e hooks síncronos (`ON_COMBAT_START`, `ON_DAMAGE_TAKEN`, `ON_ENEMY_KILLED`, etc.). |
 | `persistence.test.ts` | Preservação de save na montagem em `START` e durante `COMBAT`, round-trip em `MAP`/`REWARD`/`SHOP`/`PREPARATION`/`EVENT`/`DIVINE_CHOICE`, limpeza terminal em `VICTORY`/`DEFEAT`, validação estrita de schema (`isValidSavedRun`), tolerância a `SecurityError` (`safeStorage`) e Crônica (`recordCompletedRun`). |

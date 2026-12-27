@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { previewEventOutcomeHpAndStats } from '../../core/events/eventEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
@@ -113,10 +114,13 @@ export function EventScreen() {
                     (choice.requiresDeckCard || choice.outcome.removeCard) &&
                     state.character.deck.length <= 1;
                   const disabled = Boolean(missingGold || missingCard);
-                  const isLethal =
-                    choice.outcome.hpDelta !== undefined &&
-                    choice.outcome.hpDelta < 0 &&
-                    state.character.hp + choice.outcome.hpDelta <= 0;
+                  const projected = previewEventOutcomeHpAndStats(
+                    state.character,
+                    choice.outcome,
+                    catalogs.modifiers
+                  );
+                  const netHpDelta = projected.hp - state.character.hp;
+                  const isLethal = state.character.hp > 0 && projected.hp <= 0;
 
                   return (
                     <button
@@ -128,12 +132,11 @@ export function EventScreen() {
                           playUiSfx('CLICK');
                           setRemovingChoiceId(choice.id);
                         } else {
-                          const hpDelta = choice.outcome.hpDelta ?? 0;
-                          if (hpDelta > 0) {
+                          if (netHpDelta > 0) {
                             playCombatSfx('HEAL');
-                          } else if (hpDelta < 0 && state.character.hp + hpDelta > 0) {
+                          } else if (netHpDelta < 0 && projected.hp > 0) {
                             playCombatSfx('HIT_PLAYER');
-                          } else if (hpDelta === 0) {
+                          } else if (netHpDelta === 0) {
                             playUiSfx('EVENT_CHOICE');
                           }
                           dispatch({
