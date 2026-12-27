@@ -8,8 +8,8 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`0`)
-- Nenhuma ainda (execução iniciando pela fila prioritária abaixo).
+### Issues Resolvidas (`1`)
+- `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 
 ### Issues Travadas ou Puladas (`0`)
 - Nenhuma ainda.
@@ -48,7 +48,7 @@
 
 | Ordem | Issue | Prioridade | Validação | Depende de | Desbloqueia | Criada em | Título | Status | Observações / Commit |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | #1 | `critical` | `changes-required` | — | #51, #72 | 2026-12-24 | [GAMEPLAY] ON_TURN_END (Bastião Etéreo) resolve antes da fase inimiga em turnos ENEMY_FIRST e troca de iniciativa pula ações | Pendente | — |
+| 1 | #1 | `critical` | `changes-required` | — | #51, #72 | 2026-12-24 | [GAMEPLAY] ON_TURN_END (Bastião Etéreo) resolve antes da fase inimiga em turnos ENEMY_FIRST e troca de iniciativa pula ações | Resolvida | `endPlayerTurn` + `initCombat` + 2 testes em `combat.test.ts` (`npx tsc --noEmit`, `32/32` testes) |
 | 2 | #3 | `critical` | `approved` | #54 | #17, #19, #43, #50, #69 | 2026-12-24 | [TECH UI] GameProvider apaga o save do localStorage imediatamente no mount / reload da página | Pendente | — |
 | 3 | #51 | `critical` | `approved` | #1 | #2, #16, #41 | 2026-12-26 | [BUG] playCard envia carta à discardPile antes de resolver efeitos DRAW (loop infinito com Fio Guia) e startCombatForEnemyIds trava em VICTORY no Turno 0 | Pendente | — |
 | 4 | #50 | `critical` | `approved` | #3 | #17, #19, #69 | 2026-12-26 | [BUG] Retomar partida do Menu Principal durante Combate descarta combate ativo e volta ao checkpoint de Mapa | Pendente | — |
@@ -117,4 +117,4 @@
 
 ## Registro Detalhado por Issue
 
-*(Entradas serão adicionadas sequencialmente durante a execução da Fase 1.)*
+- **#1 (`critical`) — Resolvida:** Reproduzida a execução prematura de `ON_TURN_END` (Bastião Etéreo retendo Block indevido em `ENEMY_FIRST`), o salto de aliados mais lentos quando a iniciativa vira `ENEMY_FIRST -> PLAYER_FIRST` após Turno 1 e o `determineTurnOrder`/`fastestIdx` ignorando abates em `ON_COMBAT_START`. Aplicada correção isolada em `src/core/types/combat.ts` (`ambushActedEnemyIds`), `src/core/combat/combatEngine.ts` (`runUnactedAmbushEnemiesPhase`, ordem em `endPlayerTurn` e recomputação em `initCombat`) e coberta por 2 novos testes em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` (0 erros) e `npx vitest run` (`9/9` arquivos, `32/32` testes).

@@ -153,12 +153,12 @@ function updateCombatOutcome(
   combat: CombatState
 ): CombatState {
   if (character.hp <= 0) {
-    return { ...combat, outcome: 'DEFEAT' };
+    return combat.outcome === 'DEFEAT' ? combat : { ...combat, outcome: 'DEFEAT' };
   }
   if (combat.enemies.every((enemy) => enemy.hp <= 0)) {
-    return { ...combat, outcome: 'VICTORY' };
+    return combat.outcome === 'VICTORY' ? combat : { ...combat, outcome: 'VICTORY' };
   }
-  return combat;
+  return combat.outcome === 'ONGOING' ? combat : { ...combat, outcome: 'ONGOING' };
 }
 
 function runEnemyPhase(
@@ -408,8 +408,6 @@ export function initCombat(
   }));
 
   const shuffled = shuffle(deckInstances, rng);
-  const highestEnemyAgility =
-    enemies.length > 0 ? Math.max(...enemies.map((e) => e.agility)) : 0;
   const turnOrder = determineTurnOrder(character.stats.agility, enemies);
 
   let nextCombat: CombatState = {
@@ -429,13 +427,7 @@ export function initCombat(
     isBossCombat: flags.isBossCombat,
     isEliteCombat: flags.isEliteCombat,
     outcome: 'ONGOING',
-    log: [
-      `Combate iniciado! Ordem no Turno 1: ${
-        turnOrder === 'PLAYER_FIRST'
-          ? 'A Sombra age primeiro (Agilidade)'
-          : 'Inimigo age primeiro (Agilidade)'
-      }.`,
-    ],
+    log: ['Combate iniciado!'],
   };
 
   let nextChar = character;
@@ -474,13 +466,36 @@ export function initCombat(
     return { character: nextChar, combat: nextCombat, rng: nextRng };
   }
 
-  if (turnOrder === 'ENEMY_FIRST') {
+  const effectiveTurnOrder = determineTurnOrder(
+    nextChar.stats.agility,
+    nextCombat.enemies
+  );
+  const livingHighestEnemyAgility = nextCombat.enemies.reduce(
+    (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
+    0
+  );
+  nextCombat = {
+    ...nextCombat,
+    activeTurnOrder: effectiveTurnOrder,
+    log: [
+      ...nextCombat.log,
+      `Ordem no Turno 1: ${
+        effectiveTurnOrder === 'PLAYER_FIRST'
+          ? 'A Sombra age primeiro (Agilidade)'
+          : 'Inimigo age primeiro (Agilidade)'
+      }.`,
+    ],
+  };
+
+  if (effectiveTurnOrder === 'ENEMY_FIRST') {
     const hpBeforeAmbush = nextChar.hp;
-    // Smooth Turn-0 ambush spikes: only the fastest enemy ambushes before Turn 1
-    const fastestIdx = nextCombat.enemies.reduce(
-      (best, e, idx, arr) => (e.agility > arr[best].agility ? idx : best),
-      0
-    );
+    // Smooth Turn-0 ambush spikes: only the fastest living enemy ambushes before Turn 1 (#1)
+    const fastestIdx = nextCombat.enemies.reduce((best, e, idx, arr) => {
+      if (e.hp <= 0) return best;
+      if (best === -1 || e.agility > arr[best].agility) return idx;
+      return best;
+    }, -1);
+    const fastestEnemy = fastestIdx >= 0 ? nextCombat.enemies[fastestIdx] : undefined;
     const ambushEnemies = nextCombat.enemies.map((e, idx) =>
       idx === fastestIdx ? e : { ...e, hp: 0 }
     );
@@ -493,16 +508,17 @@ export function initCombat(
       idx === fastestIdx ? e : nextCombat.enemies[idx]
     );
     nextChar = enemyRes.character;
-    nextCombat = {
+    nextCombat = updateCombatOutcome(nextChar, {
       ...enemyRes.combat,
       enemies: restoredEnemies,
+      ambushActedEnemyIds: fastestEnemy ? [fastestEnemy.instanceId] : [],
       openingAmbush: {
         attackers: enemyRes.attackers,
         totalHpLost: Math.max(0, hpBeforeAmbush - nextChar.hp),
         playerAgility: nextChar.stats.agility,
-        highestEnemyAgility,
+        highestEnemyAgility: livingHighestEnemyAgility,
       },
-    };
+    });
     if (nextCombat.outcome !== 'ONGOING') {
       return { character: nextChar, combat: nextCombat, rng: nextRng };
     }
@@ -797,9 +813,41 @@ export function playCard(
   return { character: nextChar, combat: nextCombat, rng: nextRng };
 }
 
+function runUnactedAmbushEnemiesPhase(
+  character: CharacterState,
+  combat: CombatState,
+  relicEffects: Record<string, RelicEffectDefinition>
+): { character: CharacterState; combat: CombatState } {
+  const actedSet = new Set(combat.ambushActedEnemyIds ?? []);
+  const unactedLiving = combat.enemies.some(
+    (enemy) => enemy.hp > 0 && !actedSet.has(enemy.instanceId)
+  );
+  if (!unactedLiving) {
+    return { character, combat };
+  }
+
+  const savedHp = combat.enemies.map((e) => e.hp);
+  const maskedEnemies = combat.enemies.map((e) =>
+    actedSet.has(e.instanceId) ? { ...e, hp: 0 } : e
+  );
+  const res = runEnemyPhase(
+    character,
+    { ...combat, enemies: maskedEnemies },
+    relicEffects
+  );
+  const restoredEnemies = res.combat.enemies.map((e, idx) =>
+    actedSet.has(e.instanceId) ? { ...e, hp: savedHp[idx] } : e
+  );
+  const updatedCombat = updateCombatOutcome(res.character, {
+    ...res.combat,
+    enemies: restoredEnemies,
+  });
+  return { character: res.character, combat: updatedCombat };
+}
+
 /**
- * Ends the player's action phase, discards remaining hand, executes enemy turn if turn order was PLAYER_FIRST,
- * advances turn counter, recomputes Agilidade initiative, and begins the next turn.
+ * Ends the player's action phase, discards remaining hand, runs enemy turns cleanly across initiative
+ * transitions, triggers ON_TURN_END strictly after enemy attacks, and begins the next turn.
  */
 export function endPlayerTurn(
   ctx: CombatContext,
@@ -827,22 +875,30 @@ export function endPlayerTurn(
     }
   }
 
-  // Trigger ON_TURN_END relics (e.g., Bastião Etéreo retaining unspent Block before turn reset)
-  const endHook = applyRelicHooks('ON_TURN_END', {
-    character: nextChar,
-    combat: nextCombat,
-    relicEffects,
-    rng: nextRng,
-  });
-  nextChar = endHook.character;
-  nextCombat = endHook.combat;
-  nextRng = endHook.rng ?? nextRng;
-
   const nextTurnNumber = nextCombat.turn + 1;
   const nextTurnOrder = determineTurnOrder(
     nextChar.stats.agility,
     nextCombat.enemies
   );
+
+  // On ENEMY_FIRST -> PLAYER_FIRST flip after Turn 1 ambush, let unacted slower allies take Turn 1 (#1).
+  if (
+    nextCombat.activeTurnOrder === 'ENEMY_FIRST' &&
+    nextTurnOrder === 'PLAYER_FIRST' &&
+    nextCombat.ambushActedEnemyIds &&
+    nextCombat.turn === 1
+  ) {
+    const catchupRes = runUnactedAmbushEnemiesPhase(
+      nextChar,
+      nextCombat,
+      relicEffects
+    );
+    nextChar = catchupRes.character;
+    nextCombat = catchupRes.combat;
+    if (nextCombat.outcome !== 'ONGOING') {
+      return { character: nextChar, combat: nextCombat, rng: nextRng };
+    }
+  }
 
   // Revert Turn-1 temporary ON_COMBAT_START energy boost back to baseline ceiling from Turn 2 onward
   nextCombat = {
@@ -850,6 +906,7 @@ export function endPlayerTurn(
     turn: nextTurnNumber,
     maxEnergy: BASE_MAX_ENERGY,
     activeTurnOrder: nextTurnOrder,
+    ambushActedEnemyIds: undefined,
     log: [
       ...nextCombat.log,
       `--- Turno ${nextTurnNumber} (${
@@ -866,6 +923,17 @@ export function endPlayerTurn(
       return { character: nextChar, combat: nextCombat, rng: nextRng };
     }
   }
+
+  // Trigger ON_TURN_END relics AFTER all enemy attacks against current playerBlock have resolved (#1).
+  const endHook = applyRelicHooks('ON_TURN_END', {
+    character: nextChar,
+    combat: nextCombat,
+    relicEffects,
+    rng: nextRng,
+  });
+  nextChar = endHook.character;
+  nextCombat = endHook.combat;
+  nextRng = endHook.rng ?? nextRng;
 
   return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
     isFirstTurnStartOfCombat: false,

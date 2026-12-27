@@ -299,4 +299,107 @@ describe('combatEngine & card scaling', () => {
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.enemies[0].currentIntentIndex).toBe(1);
   });
+
+  it('triggers ON_TURN_END after enemy phase in ENEMY_FIRST and does not skip slower ally on initiative flip (#1)', () => {
+    const bastion = {
+      id: 'rel-bastion',
+      effectId: 'relic_effect_retain_block',
+      visualId: 'visual_daedalus_gear',
+      name: RELIC_EFFECTS.relic_effect_retain_block.name,
+      description: RELIC_EFFECTS.relic_effect_retain_block.description,
+      loreText: 'Teste',
+      iconPath: './assets/relics/daedalus_gear.svg',
+      hookType: RELIC_EFFECTS.relic_effect_retain_block.hookType,
+    };
+    const slowPlayer = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 3 },
+      relics: [bastion],
+    });
+    const fastHeavy = makeDummy({
+      id: 'fast_heavy',
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 0 }, { type: 'ATTACK', value: 6 }],
+    });
+
+    let ctxA = initCombat(slowPlayer, [fastHeavy], createRng(1), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxA.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    ctxA = {
+      ...ctxA,
+      combat: { ...ctxA.combat, playerBlock: 5 },
+    };
+    ctxA = endPlayerTurn(ctxA, RELIC_EFFECTS);
+    expect(ctxA.character.hp).toBe(29);
+    expect(ctxA.combat.playerBlock).toBe(0);
+
+    const fastWeak = makeDummy({
+      id: 'fast',
+      maxHp: 3,
+      agility: 3,
+      intents: [{ type: 'ATTACK', value: 2 }],
+    });
+    const slowBrute = makeDummy({
+      id: 'slow',
+      maxHp: 30,
+      agility: 1,
+      intents: [{ type: 'ATTACK', value: 5 }, { type: 'DEFEND', value: 4 }],
+    });
+    const charB = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 3, agility: 1, intellect: 1, constitution: 2 },
+      deck: [CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike],
+    });
+
+    let ctxB = initCombat(charB, [fastWeak, slowBrute], createRng(2), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxB.character.hp).toBe(18);
+    expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
+
+    const strike = ctxB.combat.hand[0];
+    ctxB = playCard(ctxB, strike.instanceId, ctxB.combat.enemies[0].instanceId, RELIC_EFFECTS);
+    expect(ctxB.combat.enemies[0].hp).toBe(0);
+
+    ctxB = endPlayerTurn(ctxB, RELIC_EFFECTS);
+    expect(ctxB.character.hp).toBe(13);
+    expect(ctxB.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctxB.combat.enemies[1].currentIntentIndex).toBe(1);
+  });
+
+  it('recomputes turn order after ON_COMBAT_START kills fast enemy while slower enemy survives (#1)', () => {
+    const bladePlayer = makeChar({
+      hp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [
+        {
+          id: 'rel-blade',
+          effectId: 'relic_effect_ambush_damage',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_ambush_damage.name,
+          description: RELIC_EFFECTS.relic_effect_ambush_damage.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_ambush_damage.hookType,
+        },
+      ],
+    });
+    const fragileFast = makeDummy({ id: 'ff', maxHp: 4, agility: 4, intents: [{ type: 'ATTACK', value: 8 }] });
+    const tankSlow = makeDummy({ id: 'ts', maxHp: 30, agility: 1, intents: [{ type: 'ATTACK', value: 5 }] });
+
+    const ctx1 = initCombat(bladePlayer, [fragileFast, tankSlow], createRng(10), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx1.combat.outcome).toBe('ONGOING');
+    expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(ctx1.combat.enemies[0].hp).toBe(0);
+    expect(ctx1.combat.enemies[1].hp).toBe(25);
+    expect(ctx1.character.hp).toBe(20);
+  });
 });
