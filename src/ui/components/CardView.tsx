@@ -19,6 +19,8 @@ interface CardViewProps {
   onClick?: () => void;
   onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onMouseLeave?: () => void;
+  onFocus?: (e: React.FocusEvent<HTMLButtonElement>) => void;
+  onBlur?: () => void;
 }
 
 const KIND_LABELS: Record<CardDefinition['type'], string> = {
@@ -135,6 +137,8 @@ export function CardView({
   onClick,
   onMouseEnter,
   onMouseLeave,
+  onFocus,
+  onBlur,
 }: CardViewProps) {
   const kindClass =
     card.type === 'ATTACK'
@@ -150,6 +154,8 @@ export function CardView({
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
       style={style}
       title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
       className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}

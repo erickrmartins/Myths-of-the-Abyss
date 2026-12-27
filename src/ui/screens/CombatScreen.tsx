@@ -25,6 +25,10 @@ export function CombatScreen() {
   const [selectedEnemyId, setSelectedEnemyId] = useState<string | undefined>(
     firstLiving
   );
+  const handFanRef = useRef<HTMLDivElement>(null);
+  const [handZoneWidth, setHandZoneWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 360) : 920
+  );
   const [targetArc, setTargetArc] = useState<{
     x1: number;
     y1: number;
@@ -65,6 +69,26 @@ export function CombatScreen() {
       if (secondarySfxTimerRef.current) clearTimeout(secondarySfxTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const el = handFanRef.current;
+    if (!el || typeof window === 'undefined') {
+      return;
+    }
+    const updateWidth = () => {
+      if (el.clientWidth > 0) {
+        setHandZoneWidth(el.clientWidth);
+      }
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [combat?.outcome]);
 
   useEffect(() => {
     if (!combat) {
@@ -301,12 +325,38 @@ export function CombatScreen() {
   const anyPlayableCard =
     !isDefeated && combat.hand.some((card) => card.definition.cost <= combat.energy);
   const midIndex = (combat.hand.length - 1) / 2;
-  const fanOverlap =
-    combat.hand.length >= 6
-      ? -Math.min(54, 18 + (combat.hand.length - 5) * 8)
-      : combat.hand.length > 4
+  const handCount = combat.hand.length;
+  const baseFanGap =
+    handCount >= 6
+      ? -Math.min(54, 18 + (handCount - 5) * 8)
+      : handCount > 4
       ? -12
       : 4;
+  const fitOverlap =
+    handCount > 1
+      ? Math.floor((handZoneWidth - 42 - handCount * 164) / (handCount - 1))
+      : baseFanGap;
+  const fanOverlap =
+    handCount > 1 ? Math.max(-112, Math.min(baseFanGap, fitOverlap)) : baseFanGap;
+
+  const showTargetArcForElement = (cardEl: HTMLElement) => {
+    if (!selectedEnemyId) {
+      return;
+    }
+    const cardRect = cardEl.getBoundingClientRect();
+    const enemyEl = document.querySelector(`[data-testid="enemy-${selectedEnemyId}"]`);
+    const enemyRect = enemyEl?.getBoundingClientRect();
+    setTargetArc({
+      x1: cardRect.left + cardRect.width / 2,
+      y1: cardRect.top + 8,
+      x2: enemyRect
+        ? enemyRect.left + enemyRect.width * 0.35
+        : window.innerWidth * 0.78,
+      y2: enemyRect
+        ? enemyRect.top + enemyRect.height * 0.45
+        : window.innerHeight * 0.42,
+    });
+  };
 
   return (
     <main
@@ -577,7 +627,11 @@ export function CombatScreen() {
             </div>
           ) : (
             <>
-              <div className={styles.handFan}>
+              <div
+                ref={handFanRef}
+                className={styles.handFan}
+                style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
+              >
                 {combat.hand.map((cardInstance, idx) => {
                   const canPlay = cardInstance.definition.cost <= combat.energy;
                   const targetsEnemy = cardInstance.definition.effects.some(
@@ -595,31 +649,25 @@ export function CombatScreen() {
                       statuses={combat.playerStatuses}
                       disabled={!canPlay}
                       playable={canPlay}
-                      style={{
-                        marginLeft: idx === 0 ? 0 : `${fanOverlap}px`,
-                        transform: `translateY(${arcDrop}px) rotate(${angle}deg)`,
-                        zIndex: idx + 1,
-                      }}
+                      style={
+                        {
+                          '--arc-y': `${arcDrop}px`,
+                          '--arc-deg': `${angle}deg`,
+                          zIndex: idx + 1,
+                        } as React.CSSProperties
+                      }
                       onMouseEnter={(e) => {
-                        if (canPlay && targetsEnemy && selectedEnemyId) {
-                          const cardRect = e.currentTarget.getBoundingClientRect();
-                          const enemyEl = document.querySelector(
-                            `[data-testid="enemy-${selectedEnemyId}"]`
-                          );
-                          const enemyRect = enemyEl?.getBoundingClientRect();
-                          setTargetArc({
-                            x1: cardRect.left + cardRect.width / 2,
-                            y1: cardRect.top + 8,
-                            x2: enemyRect
-                              ? enemyRect.left + enemyRect.width * 0.35
-                              : window.innerWidth * 0.78,
-                            y2: enemyRect
-                              ? enemyRect.top + enemyRect.height * 0.45
-                              : window.innerHeight * 0.42,
-                          });
+                        if (canPlay && targetsEnemy) {
+                          showTargetArcForElement(e.currentTarget);
                         }
                       }}
                       onMouseLeave={() => setTargetArc(null)}
+                      onFocus={(e) => {
+                        if (canPlay && targetsEnemy) {
+                          showTargetArcForElement(e.currentTarget);
+                        }
+                      }}
+                      onBlur={() => setTargetArc(null)}
                       onClick={() => {
                         setTargetArc(null);
                         if (cardInstance.definition.type === 'ATTACK') {

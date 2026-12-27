@@ -112,4 +112,16 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(mapNodeSrc).toContain('Inimigo age primeiro');
     expect(mapNodeSrc).toContain('Escolta ativa');
   });
+
+  it('uses ResizeObserver dynamic overlap and responsive wrapping in CombatScreen hand fan (#11)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('ResizeObserver');
+    expect(combatSrc).toContain('--hand-overlap');
+    expect(combatSrc).toContain('showTargetArcForElement');
+
+    const combatCss = readSrc('src/ui/screens/CombatScreen.module.css');
+    expect(combatCss).toContain('@media (max-width: 1024px)');
+    expect(combatCss).toContain('@media (max-height: 700px)');
+    expect(combatCss).toContain('@media (prefers-reduced-motion: reduce)');
+  });
 });
