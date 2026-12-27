@@ -189,6 +189,7 @@ export function RewardScreen() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 20,
+            paddingBottom: 84,
           }}
         >
           <RibbonTitle title="Escolha uma Carta" />
@@ -209,14 +210,24 @@ export function RewardScreen() {
             ))}
           </div>
 
-          <CornerBannerBtn
-            label="Pular Escolha"
-            direction="left"
-            onClick={() => {
-              playUiSfx('CLICK');
-              setDraftingCards(false);
+          <div
+            style={{
+              position: 'fixed',
+              bottom: 22,
+              left: 0,
+              zIndex: 'var(--z-floating-nav, 20)',
             }}
-          />
+          >
+            <CornerBannerBtn
+              label="Pular Escolha"
+              direction="left"
+              testId="skip-card-draft-btn"
+              onClick={() => {
+                playUiSfx('CLICK');
+                setDraftingCards(false);
+              }}
+            />
+          </div>
         </section>
       )}
 

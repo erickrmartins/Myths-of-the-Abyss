@@ -312,4 +312,21 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(startSrc).toContain('how-to-play-modal');
     expect(startSrc).toContain('ModalDialog');
   });
+
+  it('anchors RewardScreen skip banner bottom-left, animates EnemyStageView popups, and keeps HudBar scrollbar visible on overflow (#13)', () => {
+    const rewardSrc = readSrc('src/ui/screens/RewardScreen.tsx');
+    expect(rewardSrc).toContain('skip-card-draft-btn');
+    expect(rewardSrc).toContain("position: 'fixed'");
+
+    const enemyCss = readSrc('src/ui/components/EnemyStageView.module.css');
+    expect(enemyCss).toContain('@keyframes enemyFloatUpFade');
+    expect(enemyCss).toContain('.popupStack');
+    expect(enemyCss).toContain('prefers-reduced-motion');
+
+    const enemySrc = readSrc('src/ui/components/EnemyStageView.tsx');
+    expect(enemySrc).toContain('styles.popupStack');
+
+    const hudCss = readSrc('src/ui/components/HudBar.module.css');
+    expect(hudCss).not.toContain('scrollbar-width: none');
+  });
 });

@@ -4,6 +4,7 @@ import {
   type CardDamagePreview,
 } from '../../core/combat/resolveCardValue';
 import type { CombatEnemyState } from '../../core/types';
+import styles from './EnemyStageView.module.css';
 import { EntityHealthBar } from './EntityHealthBar';
 import {
   BuffIntentIcon,
@@ -253,20 +254,7 @@ export function EnemyStageView({
         }}
       >
         {popups && popups.length > 0 && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 4,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 2,
-              pointerEvents: 'none',
-              zIndex: 30,
-            }}
-          >
+          <div className={styles.popupStack}>
             {popups.map((popup) => (
               <span
                 key={popup.id}

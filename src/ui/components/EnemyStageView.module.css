@@ -1,0 +1,34 @@
+@keyframes enemyFloatUpFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(1);
+  }
+}
+
+.popupStack {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 30;
+  animation: enemyFloatUpFade 880ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popupStack {
+    animation: none;
+  }
+}

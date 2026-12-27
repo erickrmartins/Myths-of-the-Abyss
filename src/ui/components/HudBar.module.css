@@ -19,11 +19,7 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.topBar::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 
 .leftGroup,
@@ -31,7 +27,7 @@
 .rightGroup {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
