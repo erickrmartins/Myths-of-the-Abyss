@@ -254,4 +254,10 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(divineSrc).toContain('applyDivineElementChoice');
     expect(divineSrc).toContain('divine-stat-preview');
   });
+
+  it('displays thematic boss escort narrative banner when reaching Boss under 5 battles (#31)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('boss-escort-banner');
+    expect(combatSrc).toContain('guardam a passagem');
+  });
 });

@@ -475,6 +475,26 @@ export function CombatScreen() {
           </div>
         )}
 
+      {combat.turn === 1 &&
+        (() => {
+          const escortLog = combat.log.find((entry) =>
+            entry.includes('guardam a passagem')
+          );
+          if (!escortLog) return null;
+          return (
+            <div
+              className={styles.ambushBanner}
+              data-testid="boss-escort-banner"
+              style={{
+                borderColor: 'rgba(158, 125, 74, 0.55)',
+                color: '#d4ab73',
+              }}
+            >
+              O domínio sente sua passagem apressada: {escortLog}
+            </div>
+          );
+        })()}
+
       {showLog && (
         <div className={styles.logPopover}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>

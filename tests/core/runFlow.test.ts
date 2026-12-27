@@ -337,6 +337,24 @@ describe('runReducer full lifecycle', () => {
     expect(enemy.maxHp).toBe(Math.ceil(bossDef.maxHp * 1.25));
     expect(enemy.statuses.STRENGTH).toBe(1);
     expect(enemy.agility).toBe(bossDef.agility + 1);
+    expect(
+      inBoss.activeCombat!.log.some((entry) => entry.includes('guardam a passagem'))
+    ).toBe(false);
+
+    // #31: Entering Boss with < 5 battles spawns 2 Elite escorts and logs diegetic narrative
+    const unlockedEscortBoss = { ...unlockedBoss, battlesInCurrentMyth: 2 };
+    const inEscortBoss = runReducer(
+      unlockedEscortBoss,
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(inEscortBoss.activeCombat!.enemies.length).toBe(3);
+    expect(
+      inEscortBoss.activeCombat!.log.some(
+        (entry) =>
+          entry.includes('2/5 batalhas') && entry.includes('guardam a passagem')
+      )
+    ).toBe(true);
   });
 
   it('transitions directly to REWARD when ON_COMBAT_START defeats all enemies on Turn 0 (#51)', () => {

@@ -8,7 +8,7 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`36`)
+### Issues Resolvidas (`37`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
@@ -43,6 +43,7 @@
 - `#56` — Impedido desperdício de carga do Atalho Dimensional (`canSelectMapNode` rejeita `useBypass` em nós já desbloqueados), removido o parâmetro não utilizado `bypassedTargetHex` de `completeMapNode` e restringido o consumo de PRNG em `buildProceduralMythMapNodes` apenas para nós `COMBAT`.
 - `#66` — Adicionados anel `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, HUD responsiva (`<= 920px`), inspeção tátil/teclado de relíquias na HUD, foco acessível em `CardView` e marcadores textuais não dependentes só de cor (`✓` e `(Insuf.)`).
 - `#67` — Eliminada colisão de `<filter id="caGlow">`/`cardMist` via `useId()` em `CardArtwork.tsx`, diferenciados tipos de carta com selo `.kindPill` e sombras próprias em `CardView`, e tornado `RibbonTitle` responsivo com `clamp()` e quebra em mobile em `DiegeticUi`.
+Registrada mensagem temática no `combat.log` ao invocar as 2 cópias do Elite de escolta em `SELECT_MAP_NODE` (`runReducer.ts`) e exibido banner diegético discreto (`boss-escort-banner`) no Turno 1 de `CombatScreen`.
 Convertido o indicador `F · A · I · C` da barra superior em botão interativo com guia explicativo acessível (`hud-stats-guide`) e adicionada prévia dinâmica do impacto em HP Máx e atributos em `DivineChoiceScreen` usando `applyDivineElementChoice`.
 Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem`), valores numéricos dinâmicos e rótulos de nós no mapa (`0.74rem`/`0.78rem` e badge AGI `0.7rem`), expandindo `.descChamber` (`top: 60.5%`, `portraitWindow` `height: 60.5%`, margens `10px`) para evitar cortes em cartas com 3 linhas.
 
@@ -121,7 +122,7 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 | 36 | #67 | `medium` | `approved` | #12 | #13, #27, #39 | 2026-12-26 | [UI/UX] DivineChoiceScreen não pré-visualiza Dádiva focada no mount, CardView não distingue tipos de carta e RibbonTitle transborda | Resolvida | `CardArtwork.tsx` (`useId()` para `gradId`/`glowId`) + `CardView` (tag `.kindPill` Ataque/Habilidade/Poder e sombras distintas) + `DiegeticUi` (`RibbonTitle` responsivo `clamp()`/`<=600px`) + `uiIntegrity.test.ts` (`npm run typecheck`, `67/67` testes, `vite build`) |
 | 37 | #39 | `medium` | `approved` | #67 | #11, #27 | 2026-12-24 | [ACCESSIBILITY] Textos das cartas (0.65rem–0.68rem) e rótulos secundários abaixo do tamanho confortável de leitura | Resolvida | Legibilidade de cartas e rótulos de mapa ampliada sem overflow em cartas multi-linha (`CardView.module.css`, `CardView.tsx`, `MapNodeView.tsx`, `tests/core/uiIntegrity.test.ts`). |
 | 38 | #27 | `medium` | `changes-required` | #39, #67 | #45 | 2026-12-24 | [ONBOARDING] Escalonamento de cartas por atributos (F/A/I/C) não é evidente na primeira partida | Resolvida | Onboarding dos 4 atributos F/A/I/C adicionado na HUD e na escolha de Dádivas (`HudBar.tsx`, `HudBar.module.css`, `DivineChoiceScreen.tsx`, `tests/core/uiIntegrity.test.ts`). |
-| 39 | #31 | `medium` | `approved` | #7 | #70 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: conectar a punição dos 2 Elites no Chefe (< 5 batalhas) à lógica do mito | Pendente | — |
+| 39 | #31 | `medium` | `approved` | #7 | #70 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: conectar a punição dos 2 Elites no Chefe (< 5 batalhas) à lógica do mito | Resolvida | Entrada narrativa diegética adicionada no log e banner inicial do Chefe quando alcançado com < 5 batalhas (`runReducer.ts`, `CombatScreen.tsx`, `runFlow.test.ts`, `uiIntegrity.test.ts`). |
 | 40 | #33 | `medium` | `approved` | #18, #32, #54 | #34 | 2026-12-24 | [AUDIO] Ações principais fora do combate (mapa, loja, eventos, escolha divina e carrossel) não possuem feedback sonoro | Pendente | — |
 | 41 | #45 | `medium` | `changes-required` | #7, #25, #26, #27 | #20, #71 | 2026-12-24 | [VISION] Divergência de escopo entre estética LIMBO minimalista e complexidade de sistemas numéricos ocultos | Pendente | — |
 | 42 | #53 | `medium` | `changes-required` | — | #24, #75 | 2026-12-26 | [BUG] Remoção de carta na Loja e Eventos permite zerar o baralho (1 -> 0 cartas), causando soft-lock em combate | Pendente | — |
@@ -197,3 +198,7 @@ Ampliadas fontes de nome (`0.76rem`), descrição (`0.74rem`), rodapé (`0.72rem
 - **Causa raiz:** `HudBar` exibia apenas `F1 · A1 · I1 · C1` em texto estático e `DivineChoiceScreen` não mostrava a projeção real de HP Máx e atributos antes da confirmação.
 - **Alteração aplicada:** `HudBar.module.css` e `HudBar.tsx` (botão `hud-stats-btn` + guia rápido `.statsGuideCard` explicando Força, Agilidade, Intelecto e Constituição `C×10`), `DivineChoiceScreen.tsx` (projeção `divine-stat-preview` via `applyDivineElementChoice`).
 - **Testes:** Regressão em `tests/core/uiIntegrity.test.ts` + `npm run typecheck`, `npx vitest run` (69/69) e `npm run build` aprovados.
+### #31 — [NARRATIVE] Oportunidade narrativa: conectar a punição dos 2 Elites no Chefe (< 5 batalhas) à lógica do mito (`medium`)
+- **Causa raiz:** Ao entrar no Chefe com `battlesInCurrentMyth < 5`, `runReducer.ts` adicionava 2 Elites silenciosamente sem contextualizar no combate.
+- **Alteração aplicada:** `runReducer.ts` (adicionada entrada narrativa no `activeCombat.log` detalhando as 2 cópias do Elite guardião e contagem `X/5 batalhas`), `CombatScreen.tsx` (banner discreto `boss-escort-banner` no Turno 1).
+- **Testes:** Regressão em `tests/core/runFlow.test.ts` (com e sem escolta) e `tests/core/uiIntegrity.test.ts` + `npm run typecheck`, `npx vitest run` e `npm run build` aprovados.
