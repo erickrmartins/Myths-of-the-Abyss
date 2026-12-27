@@ -3,6 +3,7 @@ import {
   playCombatSfx,
   resolveBgmTrack,
   resolvePhaseTransitionCues,
+  stopAllOneShots,
   stopOneShotSample,
   syncBgmTrack,
   unlockAudioPlayback,
@@ -91,7 +92,11 @@ function AudioDirector() {
 
     const isDefeatedState =
       state.phase === 'DEFEAT' || (state.phase === 'COMBAT' && combatOutcome === 'DEFEAT');
-    if (pausedToStart || (!isDefeatedState && state.phase !== 'VICTORY')) {
+    if (pausedToStart || state.phase === 'START') {
+      transitionTimersRef.current.forEach((id) => clearTimeout(id));
+      transitionTimersRef.current = [];
+      stopAllOneShots();
+    } else if (!isDefeatedState && state.phase !== 'VICTORY') {
       transitionTimersRef.current.forEach((id) => clearTimeout(id));
       transitionTimersRef.current = [];
       stopOneShotSample('sfxDeath');

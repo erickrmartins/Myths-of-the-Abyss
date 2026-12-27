@@ -148,7 +148,14 @@ export function EndRunScreen() {
             <img
               src={bossDef.spritePath}
               alt={bossDef.name}
-              style={{ width: 185, height: 185, objectFit: 'contain' }}
+              style={{
+                display: 'block',
+                width: 'auto',
+                height: 'auto',
+                maxWidth: 224,
+                maxHeight: 185,
+                objectFit: 'contain',
+              }}
             />
           </div>
         )}

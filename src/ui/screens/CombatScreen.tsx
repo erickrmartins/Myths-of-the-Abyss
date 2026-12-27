@@ -745,6 +745,7 @@ export function CombatScreen() {
                 enemy={enemy}
                 selected={enemy.instanceId === selectedEnemyId}
                 showTargetHint={livingEnemiesCount > 1}
+                compact={combat.enemies.length >= 3}
                 hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
                 lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
                 popups={enemyPopups[enemy.instanceId]}

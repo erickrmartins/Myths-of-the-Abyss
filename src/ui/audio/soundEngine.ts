@@ -29,6 +29,10 @@ export const AUDIO_ASSETS = {
   sfxTakeDamage: './assets/audio/take-damage.mp3',
   sfxEnemyDeath: './assets/audio/enemy-death.mp3',
   sfxDeath: './assets/audio/death.mp3',
+
+  sfxMythDaedalusSelected: './assets/audio/daedalus-selected.mp3',
+  sfxMythOdysseySelected: './assets/audio/odyssey-selected.mp3',
+  sfxMythRagnarokSelected: './assets/audio/ragnarok-selected.mp3',
 } as const;
 
 export type AudioAssetKey = keyof typeof AUDIO_ASSETS;
@@ -71,6 +75,12 @@ const COMBAT_SAMPLE_MAP: Partial<Record<CombatSfxKind, { key: AudioAssetKey; gai
   HIT_PLAYER: { key: 'sfxTakeDamage', gain: 0.95 },
   ENEMY_DEATH: { key: 'sfxEnemyDeath', gain: 0.95 },
   DEFEAT: { key: 'sfxDeath', gain: 0.92 },
+};
+
+const MYTH_SELECTED_SAMPLE_MAP: Readonly<Record<string, AudioAssetKey>> = {
+  myth_daedalus: 'sfxMythDaedalusSelected',
+  myth_odyssey: 'sfxMythOdysseySelected',
+  myth_ragnarok: 'sfxMythRagnarokSelected',
 };
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -659,4 +669,23 @@ export function playUiSfx(kind: UiSfxKind): void {
       ]);
       break;
   }
+}
+
+export function resolveMythSelectedAudioKey(mythId: string): AudioAssetKey | null {
+  return MYTH_SELECTED_SAMPLE_MAP[mythId] ?? null;
+}
+
+/**
+ * Plays a myth-specific audio signature when a myth with dedicated carousel SFX settles,
+ * falling back to the generic roulette chime for myths without a custom clip.
+ */
+export function playMythSelectedSfx(mythId: string): void {
+  if (isSoundMuted() || getMasterVolume() <= 0) {
+    return;
+  }
+  const sampleKey = resolveMythSelectedAudioKey(mythId);
+  if (sampleKey && playSample(sampleKey, 0.92, true)) {
+    return;
+  }
+  playUiSfx('ROULETTE_SETTLE');
 }

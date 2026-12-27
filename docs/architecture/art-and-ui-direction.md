@@ -79,8 +79,7 @@ Todo cenário de fundo (`1280 × 720 px`, `16:9`) **rejeita perspectiva cônica 
 | **Perspectiva** | *Side view* horizontal estrito (protagonista à **direita**; inimigos à **esquerda**, proibida pose 3/4 heróica de vitrine) |
 
 ### Arquitetura do Protagonista (**A Sombra**) no MVP
-- **Núcleo Fixo (`shadow.png`, `384 × 384` px):** Sprite `v2` aprovado baseado na *concept sheet* — corpo esguio e assimétrico em matéria escura quase sólida, cabeça desproporcional lisa, **1 ponto ocular pálido (`#CFD4D6`)** e a **Chave de latão (`#9E7D4A`)** no peito.
-- **Camada Animada das Sombras (`BACK` — `shadow_wisps_01..04.png`):** 4 frames cíclicos das volutes da cabeça e farrapos das costas/panturrilhas em `#050608`–`#1D2125`, com recorte limpo sem halos brancos atrás do núcleo.
+- **Sprite Base Estático (`shadow.png`, `384 × 384` px):** Sprite estático detalhado com farrapos sombrios contínuos, dois olhos luminosos pálidos (`#CFD4D6`) voltados para a direita e a **Chave de latão (`#9E7D4A`)** no peito.
 - **Elementos Divinos Modulares (`BACK` / `FRONT`):** Arquivos separados `PNG` em silhueta obscura/etérea monocromática com micro-assinatura do mito (ex.: contorno lunar `#CFD4D6`, faísca fria `#769194`, brasa contida `#9E7D4A`), nunca obstruindo a Chave no peito.
 
 ---
