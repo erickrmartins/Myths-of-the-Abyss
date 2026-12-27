@@ -167,7 +167,7 @@ export function EndRunScreen() {
           ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}. Crônica: ${runHistory.victories} vitória(s) • ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} mitos vencidos.`
           : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}${defeatCausePhrase}. ${
               currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
-                ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 2 Elites como guardas.'
+                ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 1 Elite e 1 Básico como guardas.'
                 : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
             }`}
       </p>

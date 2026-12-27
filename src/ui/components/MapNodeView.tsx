@@ -86,12 +86,12 @@ export function MapNodeView({
       : isBoss && myth
       ? [myth.bossEnemyId]
       : [];
-  const bossEscortEliteId =
-    isBoss && state.battlesInCurrentMyth < 5 ? myth?.eliteEnemyIds[0] : undefined;
-  const hasBossEscort = Boolean(bossEscortEliteId);
-  const previewIds = bossEscortEliteId
-    ? [...baseEnemyIds, bossEscortEliteId, bossEscortEliteId]
-    : baseEnemyIds;
+  const bossEscortIds =
+    isBoss && state.battlesInCurrentMyth < 5
+      ? [myth?.eliteEnemyIds[0], myth?.basicEnemyIds[0]].filter((id): id is string => Boolean(id))
+      : [];
+  const hasBossEscort = bossEscortIds.length > 0;
+  const previewIds = hasBossEscort ? [...baseEnemyIds, ...bossEscortIds] : baseEnemyIds;
   const previewEnemies = previewIds
     .map((id) => catalogs.enemies[id])
     .filter((e): e is NonNullable<typeof e> => Boolean(e));
@@ -108,7 +108,7 @@ export function MapNodeView({
       ? previewEnemies.map((e) => `${e.name} (AGI ${e.agility + hasteBonus})`).join(', ')
       : '';
   const escortNote = hasBossEscort
-    ? ' • Escolta ativa (< 5 batalhas: +2× Elite!)'
+    ? ' • Escolta ativa (< 5 batalhas: +1 Elite + 1 Básico!)'
     : '';
   const narrativeSuffix = node.narrativeText ? ` — "${node.narrativeText}"` : '';
   const tooltipText =

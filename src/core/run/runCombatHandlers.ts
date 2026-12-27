@@ -168,10 +168,17 @@ export function handleCombatOutcome(
     };
   }
 
+  const fastWinHeal =
+    !nextCombat.isBossCombat && nextCombat.turn <= 3
+      ? Math.min(8, Math.max(0, nextChar.maxHp - nextChar.hp))
+      : 0;
+  const resolvedChar =
+    fastWinHeal > 0 ? { ...nextChar, hp: nextChar.hp + fastWinHeal } : nextChar;
+
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const builtReward = buildCombatReward(
     currentMyth,
-    nextChar,
+    resolvedChar,
     state.usedRelicEffectIds,
     nextCombat.isEliteCombat,
     nextCombat.isBossCombat,
@@ -182,7 +189,7 @@ export function handleCombatOutcome(
 
   return {
     ...state,
-    character: nextChar,
+    character: resolvedChar,
     activeCombat: null,
     currentMapNodes: completedMapNodes,
     totalBattlesWon: nextTotalBattles,
@@ -210,13 +217,14 @@ export function enterCombatMapNode(
   );
   const combatState = { ...enteredState, rng: resolved.nextRng };
   let enemyIds = resolved.enemyDefs.map((e) => e.id);
-  let bossEscortElite: string | undefined;
+  let bossEscortIds: string[] = [];
 
   if (targetNode.type === 'BOSS' && battlesInCurrentMyth < 5) {
     const eliteId = currentMyth.eliteEnemyIds[0];
-    if (eliteId) {
-      enemyIds = [...enemyIds, eliteId, eliteId];
-      bossEscortElite = eliteId;
+    const basicId = currentMyth.basicEnemyIds[0];
+    bossEscortIds = [eliteId, basicId].filter((id): id is string => Boolean(id));
+    if (bossEscortIds.length > 0) {
+      enemyIds = [...enemyIds, ...bossEscortIds];
     }
   }
 
@@ -228,15 +236,17 @@ export function enterCombatMapNode(
     catalogs
   );
 
-  if (bossEscortElite && startedCombat.activeCombat) {
-    const eliteName = catalogs.enemies[bossEscortElite]?.name ?? 'guardas';
+  if (bossEscortIds.length > 0 && startedCombat.activeCombat) {
+    const escortLabel = bossEscortIds
+      .map((id) => catalogs.enemies[id]?.name ?? 'guarda')
+      .join(' e ');
     return {
       ...startedCombat,
       activeCombat: {
         ...startedCombat.activeCombat,
         log: [
           ...startedCombat.activeCombat.log,
-          `Você chegou ao Chefe com apenas ${battlesInCurrentMyth}/5 batalhas: duas cópias de ${eliteName} guardam a passagem.`,
+          `Você chegou ao Chefe com apenas ${battlesInCurrentMyth}/5 batalhas: ${escortLabel} guardam a passagem.`,
         ],
       },
     };

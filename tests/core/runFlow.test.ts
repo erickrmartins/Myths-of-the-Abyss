@@ -235,7 +235,7 @@ describe('runReducer full lifecycle', () => {
       { type: 'START_RUN', raceId: 'shadow', seed: 99, openingBonus: 'GOLD' },
       GAME_CATALOGS
     );
-    expect(startGold.character.gold).toBe(15);
+    expect(startGold.character.gold).toBe(75);
 
     const startAgi = runReducer(
       createInitialRunState(GAME_CATALOGS, 'shadow', 99),
@@ -341,7 +341,7 @@ describe('runReducer full lifecycle', () => {
       inBoss.activeCombat!.log.some((entry) => entry.includes('guardam a passagem'))
     ).toBe(false);
 
-    // #31: Entering Boss with < 5 battles spawns 2 Elite escorts and logs diegetic narrative
+    // #31 & #99: Entering Boss with < 5 battles spawns 1 Elite + 1 Basic escort and logs diegetic narrative
     const unlockedEscortBoss = { ...unlockedBoss, battlesInCurrentMyth: 2 };
     const inEscortBoss = runReducer(
       unlockedEscortBoss,
@@ -604,12 +604,45 @@ describe('runReducer full lifecycle', () => {
     );
     if (afterEndTurn.phase === 'COMBAT' && afterEndTurn.activeCombat?.outcome === 'ONGOING') {
       expect(afterEndTurn.activeCombat.turn).toBe(currentTurn + 1);
-      const staleRetry = runReducer(
-        afterEndTurn,
-        { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
-        GAME_CATALOGS
-      );
-      expect(staleRetry).toBe(afterEndTurn);
+      if (afterEndTurn.activeCombat.turn === currentTurn + 1) {
+        const staleRetry = runReducer(
+          afterEndTurn,
+          { type: 'END_PLAYER_TURN', expectedTurn: currentTurn },
+          GAME_CATALOGS
+        );
+        expect(staleRetry).toBe(afterEndTurn);
+      }
     }
+  });
+
+  it('heals up to +8 HP after fast non-boss victories (<= 3 turns) (#97)', () => {
+    const base = createInitialRunState(GAME_CATALOGS, 'shadow', 777);
+    let state = runReducer(base, { type: 'START_RUN', raceId: 'shadow', seed: 777 }, GAME_CATALOGS);
+    const combatHex = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    state = runReducer(state, { type: 'SELECT_MAP_NODE', nodeId: combatHex.id }, GAME_CATALOGS);
+
+    const active = state.activeCombat!;
+    state = {
+      ...state,
+      character: { ...state.character, hp: 2, maxHp: 10 },
+      activeCombat: {
+        ...active,
+        turn: 2,
+        isBossCombat: false,
+        enemies: active.enemies.map((e, i) => (i === 0 ? { ...e, hp: 1 } : { ...e, hp: 0 })),
+      },
+    };
+    const strike = state.activeCombat!.hand.find((c) => c.definition.type === 'ATTACK')!;
+    const won = runReducer(
+      state,
+      {
+        type: 'PLAY_CARD',
+        cardInstanceId: strike.instanceId,
+        targetEnemyInstanceId: state.activeCombat!.enemies[0].instanceId,
+      },
+      GAME_CATALOGS
+    );
+    expect(won.phase).toBe('REWARD');
+    expect(won.character.hp).toBe(10); // 2 + 8 fast-win sustain clamped at maxHp
   });
 });

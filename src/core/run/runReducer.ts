@@ -95,7 +95,7 @@ export function runReducer(
       const bonus = action.openingBonus ?? 'NONE';
       const characterWithBonus =
         bonus === 'GOLD'
-          ? { ...base.character, gold: base.character.gold + 15 }
+          ? { ...base.character, gold: base.character.gold + 75 }
           : bonus === 'AGILITY'
           ? {
               ...base.character,

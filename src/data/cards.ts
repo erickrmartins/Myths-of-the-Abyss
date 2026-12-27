@@ -1,7 +1,7 @@
 import type { CardDefinition } from '../core/types';
 
 /**
- * 4 starter cards (forming the 8-card starting deck) + 30 myth pool cards (10 per myth).
+ * 4 starter cards (forming the 8-card starting deck) + 60 myth pool cards (10 per myth across 6 myths).
  */
 export const CARDS: Record<string, CardDefinition> = {
   // ===== STARTER DECK (8 cards) =====
@@ -10,13 +10,13 @@ export const CARDS: Record<string, CardDefinition> = {
     name: 'Golpe Sombrio',
     cost: 1,
     type: 'ATTACK',
-    description: 'Causa 3 + Força de dano.',
+    description: 'Causa 4 + 1.5×Força de dano.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 3,
+        baseValue: 4,
         scaleStat: 'strength',
-        scaleRatio: 1,
+        scaleRatio: 1.5,
         target: 'ENEMY',
       },
     ],
@@ -26,13 +26,13 @@ export const CARDS: Record<string, CardDefinition> = {
     name: 'Manto de Bruma',
     cost: 1,
     type: 'SKILL',
-    description: 'Concede 3 + Constituição de Defesa.',
+    description: 'Concede 2 + 0.5×Constituição de Defesa.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 3,
+        baseValue: 2,
         scaleStat: 'constitution',
-        scaleRatio: 1,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
     ],
@@ -43,13 +43,13 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     exhaust: true,
-    description: 'Recupera 5 + Constituição de HP. Exaure.',
+    description: 'Recupera 3 + 0.5×Constituição de HP. Exaure.',
     effects: [
       {
         type: 'HEAL',
-        baseValue: 5,
+        baseValue: 3,
         scaleStat: 'constitution',
-        scaleRatio: 1,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
     ],
@@ -59,18 +59,18 @@ export const CARDS: Record<string, CardDefinition> = {
     name: 'Golpe Mágico',
     cost: 1,
     type: 'ATTACK',
-    description: 'Causa 2 + Intelecto de dano e aplica 2 de Queimadura.',
+    description: 'Causa 3 + 1.5×Intelecto de dano e aplica 3 de Queimadura.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 2,
+        baseValue: 3,
         scaleStat: 'intellect',
-        scaleRatio: 1,
+        scaleRatio: 1.5,
         target: 'ENEMY',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 2,
+        baseValue: 3,
         statusId: 'BURN',
         target: 'ENEMY',
       },
@@ -85,14 +85,21 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 30,
-    description: 'Causa 4 + 1.5×Força de dano.',
+    description: 'Causa 6 + 1.5×Força de dano e ganha 1.5×Força de Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 4,
+        baseValue: 6,
         scaleStat: 'strength',
         scaleRatio: 1.5,
         target: 'ENEMY',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'strength',
+        scaleRatio: 1.5,
+        target: 'SELF',
       },
     ],
   },
@@ -103,13 +110,13 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 30,
-    description: 'Concede 4 + 1.5×Constituição de Defesa.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 4,
+        baseValue: 3,
         scaleStat: 'constitution',
-        scaleRatio: 1.5,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
     ],
@@ -144,7 +151,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 36,
-    description: 'Causa 3 + Intelecto de dano e aplica 2 Queimadura em todos.',
+    exhaust: true,
+    description: 'Causa 3 + Intelecto de dano, 3 Queimadura em todos e cura 2 + Intelecto HP. Exaure.',
     effects: [
       {
         type: 'DAMAGE',
@@ -155,9 +163,16 @@ export const CARDS: Record<string, CardDefinition> = {
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 2,
+        baseValue: 3,
         statusId: 'BURN',
         target: 'ALL_ENEMIES',
+      },
+      {
+        type: 'HEAL',
+        baseValue: 2,
+        scaleStat: 'intellect',
+        scaleRatio: 1,
+        target: 'SELF',
       },
     ],
   },
@@ -168,7 +183,7 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 42,
-    description: 'Concede +2 Força no combate e 2 + Constituição de Defesa.',
+    description: 'Concede +2 Força no combate e 3 de Defesa.',
     effects: [
       {
         type: 'APPLY_STATUS',
@@ -178,9 +193,7 @@ export const CARDS: Record<string, CardDefinition> = {
       },
       {
         type: 'BLOCK',
-        baseValue: 2,
-        scaleStat: 'constitution',
-        scaleRatio: 1,
+        baseValue: 3,
         target: 'SELF',
       },
     ],
@@ -192,7 +205,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 34,
-    description: 'Causa 3 + Agilidade de dano e aplica 2 de Veneno.',
+    exhaust: true,
+    description: 'Causa 3 + Agilidade de dano, 2 Veneno e cura 1 + Força HP. Exaure.',
     effects: [
       {
         type: 'DAMAGE',
@@ -207,6 +221,13 @@ export const CARDS: Record<string, CardDefinition> = {
         statusId: 'POISON',
         target: 'ENEMY',
       },
+      {
+        type: 'HEAL',
+        baseValue: 1,
+        scaleStat: 'strength',
+        scaleRatio: 1,
+        target: 'SELF',
+      },
     ],
   },
   daedalus_labyrinth_vault: {
@@ -216,13 +237,13 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 28,
-    description: 'Concede 5 + 1.5×Agilidade de Defesa e compra 1 carta.',
+    description: 'Concede 4 + Agilidade de Defesa e compra 1 carta.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 5,
+        baseValue: 4,
         scaleStat: 'agility',
-        scaleRatio: 1.5,
+        scaleRatio: 1,
         target: 'SELF',
       },
       {
@@ -239,14 +260,21 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 44,
-    description: 'Causa 8 + 2×Força de dano.',
+    description: 'Causa 13 + 2.5×Força de dano e ganha 2×Força de Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 8,
+        baseValue: 13,
+        scaleStat: 'strength',
+        scaleRatio: 2.5,
+        target: 'ENEMY',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
         scaleStat: 'strength',
         scaleRatio: 2,
-        target: 'ENEMY',
+        target: 'SELF',
       },
     ],
   },
@@ -257,7 +285,7 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 32,
-    description: 'Aplica 5 + 1.5×Intelecto de Queimadura em todos os inimigos.',
+    description: 'Aplica 5 + 1.5×Intelecto de Queimadura e 1 Fraqueza em todos os inimigos.',
     effects: [
       {
         type: 'APPLY_STATUS',
@@ -265,6 +293,12 @@ export const CARDS: Record<string, CardDefinition> = {
         scaleStat: 'intellect',
         scaleRatio: 1.5,
         statusId: 'BURN',
+        target: 'ALL_ENEMIES',
+      },
+      {
+        type: 'APPLY_STATUS',
+        baseValue: 1,
+        statusId: 'WEAK',
         target: 'ALL_ENEMIES',
       },
     ],
@@ -302,14 +336,21 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 36,
-    description: 'Causa 6 + 1.5×Força de dano.',
+    description: 'Causa 6 + 2×Força de dano e ganha 2×Força de Defesa.',
     effects: [
       {
         type: 'DAMAGE',
         baseValue: 6,
         scaleStat: 'strength',
-        scaleRatio: 1.5,
+        scaleRatio: 2,
         target: 'ENEMY',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'strength',
+        scaleRatio: 2,
+        target: 'SELF',
       },
     ],
   },
@@ -320,20 +361,27 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 48,
-    description: 'Causa 6 + 1.5×Intelecto de dano e aplica 2 Fraqueza em todos.',
+    description: 'Causa 7 + 2×Intelecto de dano, 1 Fraqueza em todos e 1.5×Intelecto Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 6,
+        baseValue: 7,
         scaleStat: 'intellect',
-        scaleRatio: 1.5,
+        scaleRatio: 2,
         target: 'ALL_ENEMIES',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 2,
+        baseValue: 1,
         statusId: 'WEAK',
         target: 'ALL_ENEMIES',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'intellect',
+        scaleRatio: 1.5,
+        target: 'SELF',
       },
     ],
   },
@@ -345,20 +393,20 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_odyssey',
     price: 45,
     exhaust: true,
-    description: 'Recupera 6 + Constituição de HP e ganha 4 + Constituição de Defesa. Exaure.',
+    description: 'Recupera 2 + 0.5×Constituição HP e ganha 2 + 0.5×Constituição de Defesa. Exaure.',
     effects: [
       {
         type: 'HEAL',
-        baseValue: 6,
+        baseValue: 2,
         scaleStat: 'constitution',
-        scaleRatio: 1,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
       {
         type: 'BLOCK',
-        baseValue: 4,
+        baseValue: 2,
         scaleStat: 'constitution',
-        scaleRatio: 1,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
     ],
@@ -370,11 +418,12 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 40,
-    description: 'Aplica 3 de Fraqueza em todos os inimigos e compra 2 cartas.',
+    exhaust: true,
+    description: 'Aplica 1 de Fraqueza em todos os inimigos e compra 2 cartas. Exaure.',
     effects: [
       {
         type: 'APPLY_STATUS',
-        baseValue: 3,
+        baseValue: 1,
         statusId: 'WEAK',
         target: 'ALL_ENEMIES',
       },
@@ -410,14 +459,21 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 52,
-    description: 'Causa 11 + 2×Força de dano.',
+    description: 'Causa 16 + 3×Força de dano e ganha 3×Força de Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 11,
+        baseValue: 16,
         scaleStat: 'strength',
-        scaleRatio: 2,
+        scaleRatio: 3,
         target: 'ENEMY',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'strength',
+        scaleRatio: 3,
+        target: 'SELF',
       },
     ],
   },
@@ -428,13 +484,13 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 38,
-    description: 'Concede 4 + Agilidade de Defesa e compra 1 carta.',
+    description: 'Concede 3 + 0.5×Agilidade de Defesa e compra 1 carta.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 4,
+        baseValue: 3,
         scaleStat: 'agility',
-        scaleRatio: 1,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
       {
@@ -451,7 +507,7 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 42,
-    description: 'Aplica 3 + Intelecto de Veneno e 1 Fraqueza.',
+    description: 'Aplica 3 + Intelecto de Veneno.',
     effects: [
       {
         type: 'APPLY_STATUS',
@@ -459,12 +515,6 @@ export const CARDS: Record<string, CardDefinition> = {
         scaleStat: 'intellect',
         scaleRatio: 1,
         statusId: 'POISON',
-        target: 'ENEMY',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'WEAK',
         target: 'ENEMY',
       },
     ],
@@ -477,16 +527,16 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_odyssey',
     price: 55,
     exhaust: true,
-    description: 'Ganha +2 Energia e recupera 3 HP. Exaure.',
+    description: 'Ganha +1 Energia e compra 1 carta. Exaure.',
     effects: [
       {
         type: 'GAIN_ENERGY',
-        baseValue: 2,
+        baseValue: 1,
         target: 'SELF',
       },
       {
-        type: 'HEAL',
-        baseValue: 3,
+        type: 'DRAW',
+        baseValue: 1,
         target: 'SELF',
       },
     ],
@@ -498,15 +548,23 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 46,
-    description: 'Causa 2 + Força de dano 3 vezes.',
+    exhaust: true,
+    description: 'Causa 3 + 1.5×Força de dano 3 vezes e cura 2 + Força HP. Exaure.',
     effects: [
       {
         type: 'DAMAGE',
+        baseValue: 3,
+        scaleStat: 'strength',
+        scaleRatio: 1.5,
+        target: 'ENEMY',
+        hits: 3,
+      },
+      {
+        type: 'HEAL',
         baseValue: 2,
         scaleStat: 'strength',
         scaleRatio: 1,
-        target: 'ENEMY',
-        hits: 3,
+        target: 'SELF',
       },
     ],
   },
@@ -519,13 +577,14 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 52,
-    description: 'Causa 12 + 2×Força de dano e aplica 6 de Queimadura.',
+    exhaust: true,
+    description: 'Causa 16 + 3.5×Força de dano, 6 Queimadura e cura 5 + 1.5×Força HP. Exaure.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 12,
+        baseValue: 16,
         scaleStat: 'strength',
-        scaleRatio: 2,
+        scaleRatio: 3.5,
         target: 'ENEMY',
       },
       {
@@ -533,6 +592,13 @@ export const CARDS: Record<string, CardDefinition> = {
         baseValue: 6,
         statusId: 'BURN',
         target: 'ENEMY',
+      },
+      {
+        type: 'HEAL',
+        baseValue: 5,
+        scaleStat: 'strength',
+        scaleRatio: 1.5,
+        target: 'SELF',
       },
     ],
   },
@@ -543,18 +609,18 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_ragnarok',
     price: 46,
-    description: 'Concede 6 + 1.5×Constituição de Defesa e aplica 2 Fraqueza em todos.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa e aplica 1 Fraqueza em todos.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 6,
+        baseValue: 3,
         scaleStat: 'constitution',
-        scaleRatio: 1.5,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 2,
+        baseValue: 1,
         statusId: 'WEAK',
         target: 'ALL_ENEMIES',
       },
@@ -610,20 +676,27 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 55,
-    description: 'Causa 9 + 2×Intelecto de dano e 4 Queimadura em todos.',
+    description: 'Causa 11 + 3×Intelecto de dano, 5 Queimadura em todos e 2.5×Intelecto Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 9,
+        baseValue: 11,
         scaleStat: 'intellect',
-        scaleRatio: 2,
+        scaleRatio: 3,
         target: 'ALL_ENEMIES',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 4,
+        baseValue: 5,
         statusId: 'BURN',
         target: 'ALL_ENEMIES',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'intellect',
+        scaleRatio: 2.5,
+        target: 'SELF',
       },
     ],
   },
@@ -635,18 +708,18 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_ragnarok',
     price: 50,
     exhaust: true,
-    description: 'Recupera 10 + 1.5×Constituição HP e ganha +2 Força no combate. Exaure.',
+    description: 'Recupera 2 + 0.5×Constituição HP e ganha +1 Força no combate. Exaure.',
     effects: [
       {
         type: 'HEAL',
-        baseValue: 10,
+        baseValue: 2,
         scaleStat: 'constitution',
-        scaleRatio: 1.5,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 2,
+        baseValue: 1,
         statusId: 'STRENGTH',
         target: 'SELF',
       },
@@ -660,16 +733,16 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_ragnarok',
     price: 54,
     exhaust: true,
-    description: 'Ganha +2 Energia e compra 1 carta. Exaure.',
+    description: 'Ganha +1 Energia e compra 2 cartas. Exaure.',
     effects: [
       {
         type: 'GAIN_ENERGY',
-        baseValue: 2,
+        baseValue: 1,
         target: 'SELF',
       },
       {
         type: 'DRAW',
-        baseValue: 1,
+        baseValue: 2,
         target: 'SELF',
       },
     ],
@@ -681,18 +754,25 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 49,
-    description: 'Causa 8 + 2×Intelecto de dano e compra 2 cartas.',
+    description: 'Causa 9 + 2.5×Intelecto de dano, 1.5×Intelecto Defesa e compra 1 carta.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 8,
+        baseValue: 9,
         scaleStat: 'intellect',
-        scaleRatio: 2,
+        scaleRatio: 2.5,
         target: 'ENEMY',
       },
       {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'intellect',
+        scaleRatio: 1.5,
+        target: 'SELF',
+      },
+      {
         type: 'DRAW',
-        baseValue: 2,
+        baseValue: 1,
         target: 'SELF',
       },
     ],
@@ -704,18 +784,18 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_ragnarok',
     price: 45,
-    description: 'Concede 7 + 1.5×Constituição de Defesa e aplica 3 Veneno em todos.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa e aplica 2 Veneno em todos.',
     effects: [
       {
         type: 'BLOCK',
-        baseValue: 7,
+        baseValue: 3,
         scaleStat: 'constitution',
-        scaleRatio: 1.5,
+        scaleRatio: 0.5,
         target: 'SELF',
       },
       {
         type: 'APPLY_STATUS',
-        baseValue: 3,
+        baseValue: 2,
         statusId: 'POISON',
         target: 'ALL_ENEMIES',
       },
@@ -728,14 +808,21 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 55,
-    description: 'Causa 16 + 2.5×Força de dano.',
+    description: 'Causa 19 + 3.5×Força de dano e ganha 3×Força de Defesa.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 16,
+        baseValue: 19,
         scaleStat: 'strength',
-        scaleRatio: 2.5,
+        scaleRatio: 3.5,
         target: 'ENEMY',
+      },
+      {
+        type: 'BLOCK',
+        baseValue: 0,
+        scaleStat: 'strength',
+        scaleRatio: 3,
+        target: 'SELF',
       },
     ],
   },
@@ -748,9 +835,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 34,
-    description: 'Causa 5 + Força de dano.',
+    description: 'Causa 5 + 1.5×Força de dano e ganha 1.5×Força de Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 1.5, target: 'SELF' },
     ],
   },
   orochi_eight_gates_guard: {
@@ -760,9 +848,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
     price: 32,
-    description: 'Concede 5 + Constituição de Defesa.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 5, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
   },
   orochi_mist_fang: {
@@ -772,10 +860,12 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 36,
-    description: 'Causa 3 + Agilidade de dano e aplica 3 de Veneno.',
+    exhaust: true,
+    description: 'Causa 4 + Agilidade de dano, 3 Veneno e cura 1 + Força HP. Exaure.',
     effects: [
-      { type: 'DAMAGE', baseValue: 3, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 4, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
       { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ENEMY' },
+      { type: 'HEAL', baseValue: 1, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
     ],
   },
   orochi_sake_daze: {
@@ -799,10 +889,10 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_orochi',
     price: 38,
     exhaust: true,
-    description: 'Cura 3 + Constituição de HP e concede 3 de Defesa. Exaure.',
+    description: 'Cura 2 + 0.5×Constituição de HP e concede 2 de Defesa. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 3, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
-      { type: 'BLOCK', baseValue: 3, target: 'SELF' },
+      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 2, target: 'SELF' },
     ],
   },
   orochi_tengu_gust: {
@@ -812,9 +902,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 36,
-    description: 'Causa 2 + Agilidade de dano 2 vezes.',
+    description: 'Causa 3 + Agilidade de dano 2 vezes.',
     effects: [
-      { type: 'DAMAGE', baseValue: 2, scaleStat: 'agility', scaleRatio: 1, hits: 2, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 3, scaleStat: 'agility', scaleRatio: 1, hits: 2, target: 'ENEMY' },
     ],
   },
   orochi_izumo_thunder: {
@@ -824,9 +914,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 48,
-    description: 'Causa 8 + 1.5×Intelecto de dano em todos os inimigos.',
+    description: 'Causa 8 + 2×Intelecto de dano em todos e ganha 1.5×Intelecto Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 8, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
+      { type: 'DAMAGE', baseValue: 8, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
     ],
   },
   orochi_river_drag: {
@@ -849,9 +940,12 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 44,
-    description: 'Causa 8 + 1.5×Força de dano.',
+    exhaust: true,
+    description: 'Causa 11 + 2.5×Força de dano, 1.5×Força Defesa e cura 2 + Força HP. Exaure.',
     effects: [
-      { type: 'DAMAGE', baseValue: 8, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 11, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'HEAL', baseValue: 2, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
     ],
   },
   orochi_oni_stance: {
@@ -861,16 +955,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
     price: 38,
-    description: 'Concede 2 de Força e 3 + Constituição de Defesa.',
+    description: 'Concede 2 de Força e 2 de Defesa.',
     effects: [
       { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        scaleStat: 'constitution',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
+      { type: 'BLOCK', baseValue: 2, target: 'SELF' },
     ],
   },
 
@@ -882,9 +970,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 52,
-    description: 'Causa 14 + 2×Força de dano.',
+    description: 'Causa 17 + 3×Força de dano e ganha 3×Força de Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 14, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 17, scaleStat: 'strength', scaleRatio: 3, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3, target: 'SELF' },
     ],
   },
   volsung_trench_ambush: {
@@ -920,9 +1009,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_volsung',
     price: 46,
-    description: 'Concede 7 + 1.5×Constituição de Defesa e aplica 3 de Queimadura.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa e aplica 3 de Queimadura.',
     effects: [
-      { type: 'BLOCK', baseValue: 7, scaleStat: 'constitution', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       { type: 'APPLY_STATUS', baseValue: 3, statusId: 'BURN', target: 'ENEMY' },
     ],
   },
@@ -933,10 +1022,11 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 44,
-    description: 'Causa 5 + Intelecto de dano e aplica 5 de Veneno.',
+    description: 'Causa 5 + 2×Intelecto de dano, 5 Veneno e 1.5×Intelecto Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 2, target: 'ENEMY' },
       { type: 'APPLY_STATUS', baseValue: 5, statusId: 'POISON', target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
     ],
   },
   volsung_wolf_pelt: {
@@ -946,9 +1036,11 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 46,
-    description: 'Causa 4 + 1.5×Força de dano 2 vezes.',
+    exhaust: true,
+    description: 'Causa 5 + 2×Força de dano 2 vezes e cura 2 + Força HP. Exaure.',
     effects: [
-      { type: 'DAMAGE', baseValue: 4, scaleStat: 'strength', scaleRatio: 1.5, hits: 2, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 2, hits: 2, target: 'ENEMY' },
+      { type: 'HEAL', baseValue: 2, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
     ],
   },
   volsung_odin_counsel: {
@@ -986,9 +1078,9 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_volsung',
     price: 46,
     exhaust: true,
-    description: 'Cura 7 + Constituição de HP. Exaure.',
+    description: 'Cura 2 + 0.5×Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 7, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
   },
   volsung_hoard_sweep: {
@@ -1025,9 +1117,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description: 'Concede 8 + 1.5×Constituição de Defesa.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 8, scaleStat: 'constitution', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
   },
   typhon_hydra_venom: {
@@ -1037,10 +1129,12 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description: 'Causa 6 + 1.5×Intelecto de dano e aplica 5 de Veneno.',
+    exhaust: true,
+    description: 'Causa 9 + 2.5×Intelecto de dano, 6 Veneno e cura 5 + 1.5×Intelecto HP. Exaure.',
     effects: [
-      { type: 'DAMAGE', baseValue: 6, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ENEMY' },
-      { type: 'APPLY_STATUS', baseValue: 5, statusId: 'POISON', target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 9, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 6, statusId: 'POISON', target: 'ENEMY' },
+      { type: 'HEAL', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
     ],
   },
   typhon_storm_gale: {
@@ -1050,10 +1144,11 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 54,
-    description: 'Causa 11 + 2×Intelecto de dano em todos e aplica 2 Fraqueza.',
+    description: 'Causa 12 + 3×Intelecto de dano, 1 Fraqueza em todos e 2.5×Intelecto Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 11, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
-      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
+      { type: 'DAMAGE', baseValue: 12, scaleStat: 'intellect', scaleRatio: 3, target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'WEAK', target: 'ALL_ENEMIES' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 2.5, target: 'SELF' },
     ],
   },
   typhon_orthrus_bite: {
@@ -1075,9 +1170,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 55,
-    description: 'Causa 17 + 2.5×Força de dano.',
+    description: 'Causa 20 + 3.5×Força de dano e ganha 3×Força de Defesa.',
     effects: [
-      { type: 'DAMAGE', baseValue: 17, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 20, scaleStat: 'strength', scaleRatio: 3.5, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3, target: 'SELF' },
     ],
   },
   typhon_cilician_mist: {
@@ -1087,9 +1183,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 46,
-    description: 'Concede 6 + Constituição de Defesa e compra 1 carta.',
+    description: 'Concede 3 + 0.5×Constituição de Defesa e compra 1 carta.',
     effects: [
-      { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       { type: 'DRAW', baseValue: 1, target: 'SELF' },
     ],
   },
@@ -1114,10 +1210,10 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description: 'Aplica 4 Veneno em todos e concede +2 Força. Poder.',
+    description: 'Aplica 3 Veneno em todos e concede +1 Força. Poder.',
     effects: [
-      { type: 'APPLY_STATUS', baseValue: 4, statusId: 'POISON', target: 'ALL_ENEMIES' },
-      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
+      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'STRENGTH', target: 'SELF' },
     ],
   },
   typhon_phoenix_ember: {
@@ -1128,9 +1224,9 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_typhon',
     price: 48,
     exhaust: true,
-    description: 'Cura 8 + Constituição de HP. Exaure.',
+    description: 'Cura 2 + 0.5×Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 8, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
   },
 };
