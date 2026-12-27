@@ -336,4 +336,12 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(endSrc).toContain('end-run-defeat-echo');
     expect(endSrc).toContain('defeatContext');
   });
+
+  it('implements combat keyboard shortcuts (1-0, ArrowLeft/Right, E) guarded against active overlays and logs (#38)', () => {
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain("activeOverlay !== 'NONE' || showLog");
+    expect(combatSrc).toContain("event.key === 'ArrowLeft' || event.key === 'ArrowRight'");
+    expect(combatSrc).toContain("event.key === 'e' || event.key === 'E'");
+    expect(combatSrc).toContain('[1–0] Carta');
+  });
 });

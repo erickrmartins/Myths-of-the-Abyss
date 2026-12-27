@@ -412,7 +412,7 @@ export function StartScreen() {
               <li>Atributos F/A/I/C: Força e Intelecto escalam cartas, Agilidade decide quem age primeiro, Constituição define o HP máximo (C × 10).</li>
               <li>Veneno dura o combate todo; Queimadura causa dano uma vez e passa. Defesa zera no início do turno.</li>
               <li>Cada mito pede pelo menos 5 batalhas antes do Chefe; com menos, o Chefe vem com 2 guardas.</li>
-              <li>Você pode pausar a qualquer momento (Esc) ou inspecionar o Baralho e Mapa na barra superior.</li>
+              <li>Atalhos no combate: 1–0 jogam cartas, ←/→ trocam o alvo, E encerra o turno (Esc pausa).</li>
             </ul>
             <button
               type="button"
