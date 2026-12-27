@@ -9,27 +9,30 @@ Estabelecer como os sistemas críticos serão validados automaticamente para evi
 - **Framework:** **Vitest** rodando sobre Node (sem renderização de UI).
 - **Localização Oficial dos Testes:** Pasta dedicada **`tests/core/`**, espelhando os módulos de `src/core/` e validando a integridade de `src/data/`.
 
-## 3. Sistemas Críticos e Critérios de Validação
+## 3. Sistemas Críticos e Suíte Implementada (`tests/core/`)
 
-### 1. Combate, Escalonamento e Status
-- `resolveCardValue`: confirmar fórmula `Math.ceil(baseValue + stats[scaleStat] * scaleRatio)` com modificadores ativos (`Força` `+X`, `Fraqueza` `-X`, mínimo `0`).
-- Testar Energia (`3`), compra (`5`), limite máximo de mão (`10` enviando excedente ao descarte), reembaralhamento determinístico do descarte, reset de `Bloqueio` no início do turno e dano `-X` por turno de `Veneno` e `Queimadura`.
+| Arquivo | Escopo Validado |
+|---|---|
+| `combat.test.ts` | Escalonamento (`Math.ceil`), Energia (`3`), compra (`5`), mão máxima (`10`), `drawCards`, status (`POISON`, `BURN`, `WEAK`, `STRENGTH`), ordem de turno por Agilidade e Turn-0 Emboscada. |
+| `divine.test.ts` | Escolha de 1 entre 4 Elementos Divinos (`+2/+1`), preservação de bônus permanentes de HP (`maxHpDelta`), acúmulo entre Mitos 1–2 e ausência de Dádivas no Mito 3 (`VICTORY`). |
+| `events.test.ts` & `eventsAndShop.test.ts` | Resolução de escolhas de Eventos narrativos, Loja (`SHOP`), compra/remoção de cartas com piso mínimo de 1 carta, Preparação (Cura 25% e Altar de Transmutação 100%). |
+| `map.test.ts` | Topologia procedural multi-raia em 10 hexes (`200` seeds × 6 mitos), `ELITE >= 4`, zero colisões não-combate e zero descarte de especiais, punição `< 5` batalhas no Chefe (2 Elites) e `MAP_BYPASS`. |
+| `relics.test.ts` | Pool único de Relíquias de Elite sem repetição na partida e hooks síncronos (`ON_COMBAT_START`, `ON_DAMAGE_TAKEN`, `ON_ENEMY_KILLED`, etc.). |
+| `persistence.test.ts` | Preservação de save na montagem em `START` e durante `COMBAT`, round-trip em `MAP`/`REWARD`/`SHOP`/`PREPARATION`/`EVENT`/`DIVINE_CHOICE`, limpeza terminal em `VICTORY`/`DEFEAT`, validação estrita de schema (`isValidSavedRun`), tolerância a `SecurityError` (`safeStorage`) e Crônica (`recordCompletedRun`). |
+| `audio.test.ts` | Existência dos 15 `.mp3` em `public/assets/audio/`, roteamento de BGM por mito/Chefe, guarda `< 80ms` de `AudioContext` suspenso, cache em memória, volume `0` / mudo e cues de transição. |
+| `uiIntegrity.test.ts` | Invariantes de UI/acessibilidade (`ModalDialog`, `:focus-visible`, `prefers-reduced-motion`, z-index tokens, atalhos/legibilidade, onboarding diegético e áudio nas telas). |
+| `dataIntegrity.test.ts` | Integridade referencial de todos os catálogos em `src/data/` e existência física dos sprites/UI em `public/`. |
+| `rng.test.ts` & `runFlow.test.ts` | Determinismo com seed e fluxo completo ponta a ponta entre os 3 mitos até `VICTORY`/`DEFEAT`. |
 
-### 2. Elementos Divinos, HP e Relíquias Híbridas
-- **Elementos Divinos:** Garantir que cada mito Menor e Épico expõe 4 opções (1 por stat), que escolher uma aplica **`+2` no stat principal e `+1` nos demais**, recalcula **`maxHp = constitution * 10`** (ajustando o `hp`), empilha normalmente entre Mito 1 e Mito 2 e registra `divineElementIds`. Confirmar que Mitos Apocalípticos (Mito 3) não possuem Elementos Divinos e encerram em `VICTORY`.
-- **Unicidade de Relíquias de Elites:** Garantir que habilidades sorteadas do pool global para as Relíquias temáticas do mito nunca se repetem na mesma partida (`usedRelicEffectIds`), e validar cargas limitadas (ex.: 3 usos da Relíquia de atalho no mapa).
+## 4. Comandos de Verificação
+- `npm test` (`vitest run`) — Executa toda a suíte em Node (`vite.config.ts`).
+- `npm run typecheck` — Valida tipos estritos isolados da aplicação (`tsconfig.app.json`, sem `@types/node`) e suíte completa (`tsc --noEmit`).
+- `npm run build` — Executa checagem TS app + `tsc -b` + `vite build`.
 
-### 3. Preparação (Hex 9), Lojas (`SHOP`) e Mapas
-- **Preparação:** Validar `Cura` (`Math.ceil(maxHp * 0.25)`) e `Descarte + Gacha` (remoção permanente de 1 carta + sorteio determinístico com `10%` de chance de nada).
-- **Mapas dos Mitos:** Validar sorteio `MINOR → EPIC → APOCALYPTIC`, exatos `10` hexágonos por mito (`1–8` com `>= 5` combates e 1 `SHOP`, `9` `PREPARATION`, `10` `BOSS`) e navegação linear/com atalho.
-
-### 4. Integridade dos Dados Estáticos (`src/data/`) e RNG
-- Validar que todo ID referenciado em `myths.ts`, `divineElements.ts`, `enemies.ts`, `relics.ts`, `cards.ts`, `events.ts` e `races.ts` existe, que todo caminho relativo `./assets/...` de sprite PNG existe/está formatado corretamente e que uma mesma `seed` reproduz resultados idênticos.
-
-## 4. Relacionamento com Outros Sistemas
+## 5. Relacionamento com Outros Sistemas
 - Separação entre `core/` e `ui/`: [Arquitetura de Sistemas](system-architecture.md).
 - Estrutura de pastas com `tests/core/`: [Estrutura de Pastas](folder-structure.md).
 - Contratos validados: [Modelos de Dados](data-models.md).
 
-## 5. Estado Atual
-- **Estado de Implementação:** **Não implementado.**
+## 6. Estado Atual
+- **Estado de Implementação:** **Implementado e ativo (`v0.1`).**
