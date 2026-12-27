@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
@@ -66,7 +67,10 @@ export function PreparationScreen() {
           <button
             type="button"
             className="btn-primary"
-            onClick={() => dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' })}
+            onClick={() => {
+              playUiSfx('CLICK');
+              dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' });
+            }}
             data-testid="dismiss-gacha-feedback-btn"
           >
             Confirmar e Seguir ao Chefe
@@ -139,7 +143,10 @@ export function PreparationScreen() {
             type="button"
             onMouseEnter={() => setHoveredOption('HEAL')}
             onFocus={() => setHoveredOption('HEAL')}
-            onClick={() => dispatch({ type: 'CHOOSE_PREPARATION_HEAL' })}
+            onClick={() => {
+              playCombatSfx('HEAL');
+              dispatch({ type: 'CHOOSE_PREPARATION_HEAL' });
+            }}
             data-testid="prep-heal-btn"
             style={{
               display: 'flex',
@@ -192,7 +199,10 @@ export function PreparationScreen() {
             disabled={deckTooSmall}
             onMouseEnter={() => setHoveredOption('GACHA')}
             onFocus={() => setHoveredOption('GACHA')}
-            onClick={() => setChoosingGachaCard(true)}
+            onClick={() => {
+              playUiSfx('CLICK');
+              setChoosingGachaCard(true);
+            }}
             data-testid="prep-gacha-btn"
             style={{
               display: 'flex',
@@ -325,12 +335,13 @@ export function PreparationScreen() {
                 card={card}
                 stats={state.character.stats}
                 playable
-                onClick={() =>
+                onClick={() => {
+                  playUiSfx('CARD_PURGE');
                   dispatch({
                     type: 'CHOOSE_PREPARATION_GACHA',
                     discardDeckIndex: idx,
-                  })
-                }
+                  });
+                }}
               />
             ))}
           </div>
@@ -339,7 +350,10 @@ export function PreparationScreen() {
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
-              onClick={() => setChoosingGachaCard(false)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setChoosingGachaCard(false);
+              }}
             />
           </div>
         </ModalDialog>

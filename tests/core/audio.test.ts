@@ -9,6 +9,7 @@ import {
   playCombatSfx,
   playUiSfx,
   resetAudioStateForTests,
+  resolveBgmTrack,
   resolvePhaseTransitionCues,
   setMasterVolume,
   setSoundMuted,
@@ -239,5 +240,59 @@ describe('soundEngine & Audio Feedback Integration (#18)', () => {
     expect(isEffectivelyMuted()).toBe(false);
     expect(getMasterVolume()).toBe(0.45);
     unsubscribe();
+  });
+
+  it('resolves looping ambient and boss BGM across all phases and myth categories (#33)', () => {
+    expect(resolveBgmTrack({ phase: 'START', pausedToStart: false })).toBe(
+      AUDIO_ASSETS.bgmMainScreen
+    );
+    expect(
+      resolveBgmTrack({ phase: 'COMBAT', pausedToStart: true, mythId: 'myth_ragnarok' })
+    ).toBe(AUDIO_ASSETS.bgmMainScreen);
+    expect(
+      resolveBgmTrack({ phase: 'DEFEAT', pausedToStart: false, mythId: 'myth_ragnarok' })
+    ).toBeNull();
+    expect(
+      resolveBgmTrack({
+        phase: 'COMBAT',
+        pausedToStart: false,
+        mythId: 'myth_daedalus',
+        isBossCombat: false,
+      })
+    ).toBe(AUDIO_ASSETS.bgmDaedalusMain);
+    expect(
+      resolveBgmTrack({
+        phase: 'COMBAT',
+        pausedToStart: false,
+        mythId: 'myth_daedalus',
+        isBossCombat: true,
+      })
+    ).toBe(AUDIO_ASSETS.bgmDaedalusBoss);
+    expect(
+      resolveBgmTrack({
+        phase: 'COMBAT',
+        pausedToStart: false,
+        mythId: 'myth_orochi',
+        mythCategory: 'MINOR',
+        isBossCombat: true,
+      })
+    ).toBe(AUDIO_ASSETS.bgmDaedalusBoss);
+    expect(
+      resolveBgmTrack({
+        phase: 'MAP',
+        pausedToStart: false,
+        mythId: 'myth_volsung',
+        mythCategory: 'EPIC',
+      })
+    ).toBe(AUDIO_ASSETS.bgmOdysseyMain);
+    expect(
+      resolveBgmTrack({
+        phase: 'COMBAT',
+        pausedToStart: false,
+        mythId: 'myth_typhon',
+        mythCategory: 'APOCALYPTIC',
+        isBossCombat: true,
+      })
+    ).toBe(AUDIO_ASSETS.bgmRagnarokBoss);
   });
 });

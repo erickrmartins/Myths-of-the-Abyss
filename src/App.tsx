@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import {
   playCombatSfx,
+  resolveBgmTrack,
   resolvePhaseTransitionCues,
   stopOneShotSample,
+  syncBgmTrack,
   unlockAudioPlayback,
   type PhaseAudioSnapshot,
 } from './ui/audio/soundEngine';
@@ -53,10 +55,35 @@ function ActiveScreenRouter() {
 }
 
 function AudioDirector() {
-  const { state, pausedToStart } = useGame();
+  const { state, catalogs, pausedToStart } = useGame();
   const combatOutcome = state.activeCombat?.outcome;
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const isBossCombat =
+    state.phase === 'COMBAT' &&
+    (state.currentMapNodes.find((n) => n.id === state.currentNodeId)?.type === 'BOSS' ||
+      Boolean(state.activeCombat?.enemies.some((e) => e.category === 'BOSS')));
   const prevAudioSnapshotRef = useRef<PhaseAudioSnapshot | null>(null);
   const transitionTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  useEffect(() => {
+    syncBgmTrack(
+      resolveBgmTrack({
+        phase: state.phase,
+        pausedToStart,
+        mythId: currentMyth?.id,
+        mythCategory: currentMyth?.category,
+        isBossCombat,
+        combatOutcome,
+      })
+    );
+  }, [
+    state.phase,
+    pausedToStart,
+    currentMyth?.id,
+    currentMyth?.category,
+    isBossCombat,
+    combatOutcome,
+  ]);
 
   useEffect(() => {
     const nextSnapshot: PhaseAudioSnapshot = {

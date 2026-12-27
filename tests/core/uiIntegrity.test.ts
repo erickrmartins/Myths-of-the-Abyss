@@ -260,4 +260,17 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(combatSrc).toContain('boss-escort-banner');
     expect(combatSrc).toContain('guardam a passagem');
   });
+
+  it('wires map navigation, sanctuary actions, and BGM synchronization to soundEngine (#33)', () => {
+    const appSrc = readSrc('src/App.tsx');
+    expect(appSrc).toContain('syncBgmTrack');
+    expect(appSrc).toContain('resolveBgmTrack');
+
+    const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
+    expect(mapSrc).toContain("playUiSfx('CLICK')");
+
+    const prepSrc = readSrc('src/ui/screens/PreparationScreen.tsx');
+    expect(prepSrc).toContain("playCombatSfx('HEAL')");
+    expect(prepSrc).toContain("playUiSfx('CARD_PURGE')");
+  });
 });
