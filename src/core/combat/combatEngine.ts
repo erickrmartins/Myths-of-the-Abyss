@@ -301,6 +301,10 @@ function runEnemyPhase(
 
     nextEnemies[i] = enemy;
     if (nextChar.hp <= 0) {
+      nextCombat = {
+        ...nextCombat,
+        defeatedByEnemyInstanceId: enemy.instanceId,
+      };
       break;
     }
   }
