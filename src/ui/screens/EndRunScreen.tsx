@@ -2,6 +2,7 @@ import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
 import type { RunDefeatContext } from '../../core/types';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
+import { AncestralKeyIcon } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
@@ -184,6 +185,30 @@ export function EndRunScreen() {
           }}
         >
           {defeatEcho}
+        </p>
+      )}
+
+      {isVictory && (
+        <p
+          data-testid="end-run-victory-key-echo"
+          style={{
+            margin: '-12px 0 0',
+            color: '#9e7d4a',
+            fontStyle: 'italic',
+            fontSize: '0.88rem',
+            textAlign: 'center',
+            maxWidth: 580,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <AncestralKeyIcon size={17} color="#9e7d4a" />
+          <span>
+            «Os portais silenciam atrás da Sombra; ainda assim, a Chave Ancestral permanece morna em suas mãos, apontando para além do crepúsculo.»
+          </span>
         </p>
       )}
 

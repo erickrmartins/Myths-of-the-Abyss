@@ -406,4 +406,21 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(shopSrc).toContain("type: 'REROLL_SHOP'");
     expect(shopSrc).toContain('SHOP_REROLL_PRICE');
   });
+
+  it('gives the Ancestral Key (#9E7D4A) visual/environmental presence in portal transitions and victory (#29)', () => {
+    const iconsSrc = readSrc('src/ui/components/GameIcons.tsx');
+    expect(iconsSrc).toContain('AncestralKeyIcon');
+    expect(iconsSrc).toContain('#9e7d4a');
+
+    const rouletteSrc = readSrc('src/ui/components/MythRouletteOverlay.tsx');
+    expect(rouletteSrc).toContain('ancestral-key-glyph');
+    expect(rouletteSrc).toContain('AncestralKeyIcon');
+
+    const rouletteCss = readSrc('src/ui/components/MythRouletteOverlay.module.css');
+    expect(rouletteCss).toContain('@media (prefers-reduced-motion: reduce)');
+
+    const endSrc = readSrc('src/ui/screens/EndRunScreen.tsx');
+    expect(endSrc).toContain('end-run-victory-key-echo');
+    expect(endSrc).toContain('AncestralKeyIcon');
+  });
 });

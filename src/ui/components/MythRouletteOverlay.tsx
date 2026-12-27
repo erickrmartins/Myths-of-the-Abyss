@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MythCategory, MythDefinition } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
+import { AncestralKeyIcon } from './GameIcons';
 import { ModalDialog } from './ModalDialog';
 import styles from './MythRouletteOverlay.module.css';
 
@@ -92,6 +93,12 @@ export function MythRouletteOverlay({
       contentStyle={{ margin: 'auto 0', gap: 22, alignItems: 'center' }}
     >
       <div className={styles.header}>
+        <div
+          className={`${styles.keyGlyphWrap} ${settled ? styles.keyGlyphSettled : ''}`}
+          data-testid="ancestral-key-glyph"
+        >
+          <AncestralKeyIcon size={30} color="#9e7d4a" />
+        </div>
         <span className={styles.categoryBadge}>
           {CATEGORY_LABEL[selectedMyth.category]} ({mythIndex + 1}/3)
         </span>

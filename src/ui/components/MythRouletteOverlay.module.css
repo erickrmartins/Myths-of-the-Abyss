@@ -145,3 +145,39 @@
   line-height: 1.45;
   margin: 0;
 }
+
+.keyGlyphWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 2px;
+  padding: 4px;
+  opacity: 0.88;
+  transition: transform 320ms ease, opacity 320ms ease;
+}
+
+@keyframes keyTurnSettle {
+  0% {
+    transform: rotate(-18deg) scale(0.94);
+    opacity: 0.72;
+  }
+  55% {
+    transform: rotate(12deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.98;
+  }
+}
+
+.keyGlyphSettled {
+  animation: keyTurnSettle 560ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyGlyphSettled {
+    animation: none;
+    transform: none;
+  }
+}
