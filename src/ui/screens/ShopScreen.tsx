@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
@@ -98,9 +99,10 @@ export function ShopScreen() {
                     stats={state.character.stats}
                     disabled={disabled}
                     playable={!disabled}
-                    onClick={() =>
-                      dispatch({ type: 'BUY_SHOP_CARD', offerId: offer.offerId })
-                    }
+                    onClick={() => {
+                      playUiSfx('SHOP_BUY');
+                      dispatch({ type: 'BUY_SHOP_CARD', offerId: offer.offerId });
+                    }}
                   />
                 </div>
                 <span
@@ -148,9 +150,10 @@ export function ShopScreen() {
                   key={offer.offerId}
                   type="button"
                   disabled={disabled}
-                  onClick={() =>
-                    dispatch({ type: 'BUY_SHOP_RELIC', offerId: offer.offerId })
-                  }
+                  onClick={() => {
+                    playUiSfx('SHOP_BUY');
+                    dispatch({ type: 'BUY_SHOP_RELIC', offerId: offer.offerId });
+                  }}
                   title={`${offer.relic.name}: ${offer.relic.description}`}
                   style={{
                     display: 'flex',
@@ -211,7 +214,10 @@ export function ShopScreen() {
                 state.character.gold < shop.cardRemovalPrice ||
                 state.character.deck.length <= 1
               }
-              onClick={() => setSelectingRemoval(true)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setSelectingRemoval(true);
+              }}
               data-testid="toggle-remove-card-btn"
               style={{
                 position: 'relative',
@@ -299,7 +305,10 @@ export function ShopScreen() {
           label="Sair"
           direction="left"
           testId="leave-shop-btn"
-          onClick={() => dispatch({ type: 'LEAVE_SHOP' })}
+          onClick={() => {
+            playUiSfx('CLICK');
+            dispatch({ type: 'LEAVE_SHOP' });
+          }}
         />
       </div>
 
@@ -340,6 +349,7 @@ export function ShopScreen() {
                 stats={state.character.stats}
                 playable
                 onClick={() => {
+                  playUiSfx('CARD_PURGE');
                   dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
                   setSelectingRemoval(false);
                 }}
@@ -351,7 +361,10 @@ export function ShopScreen() {
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
-              onClick={() => setSelectingRemoval(false)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setSelectingRemoval(false);
+              }}
             />
           </div>
         </div>

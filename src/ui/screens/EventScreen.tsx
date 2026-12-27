@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
@@ -124,8 +125,17 @@ export function EventScreen() {
                       disabled={disabled}
                       onClick={() => {
                         if (choice.outcome.removeCard) {
+                          playUiSfx('CLICK');
                           setRemovingChoiceId(choice.id);
                         } else {
+                          const hpDelta = choice.outcome.hpDelta ?? 0;
+                          if (hpDelta > 0) {
+                            playCombatSfx('HEAL');
+                          } else if (hpDelta < 0 && state.character.hp + hpDelta > 0) {
+                            playCombatSfx('HIT_PLAYER');
+                          } else if (hpDelta === 0) {
+                            playUiSfx('EVENT_CHOICE');
+                          }
                           dispatch({
                             type: 'CHOOSE_EVENT_OPTION',
                             choiceId: choice.id,
@@ -166,7 +176,10 @@ export function EventScreen() {
               <div>
                 <button
                   type="button"
-                  onClick={() => dispatch({ type: 'ACKNOWLEDGE_EVENT_OUTCOME' })}
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    dispatch({ type: 'ACKNOWLEDGE_EVENT_OUTCOME' });
+                  }}
                   data-testid="acknowledge-event-btn"
                   style={{
                     width: '100%',
@@ -227,6 +240,7 @@ export function EventScreen() {
                 stats={state.character.stats}
                 playable
                 onClick={() => {
+                  playUiSfx('CARD_PURGE');
                   dispatch({
                     type: 'CHOOSE_EVENT_OPTION',
                     choiceId: removingChoiceId,
@@ -242,7 +256,10 @@ export function EventScreen() {
             <CornerBannerBtn
               label="Cancelar"
               direction="left"
-              onClick={() => setRemovingChoiceId(null)}
+              onClick={() => {
+                playUiSfx('CLICK');
+                setRemovingChoiceId(null);
+              }}
             />
           </div>
         </div>

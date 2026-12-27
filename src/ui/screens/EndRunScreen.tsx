@@ -1,3 +1,4 @@
+import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { CHALLENGE_PACTS } from '../../data';
@@ -191,7 +192,11 @@ export function EndRunScreen() {
           <HexActionBtn
             label="Voltar ao Início"
             highlighted
-            onClick={() => dispatch({ type: 'EXIT_END_RUN' })}
+            onClick={() => {
+              stopOneShotSample('sfxDeath');
+              playUiSfx('CLICK');
+              dispatch({ type: 'EXIT_END_RUN' });
+            }}
             testId="exit-end-run-btn"
           />
         </div>

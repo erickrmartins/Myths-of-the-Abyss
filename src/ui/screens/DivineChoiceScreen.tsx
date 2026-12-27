@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { DivineElementDefinition } from '../../core/types';
+import { playUiSfx } from '../audio/soundEngine';
 import { RibbonTitle } from '../components/DiegeticUi';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
@@ -164,9 +165,10 @@ export function DivineChoiceScreen() {
                   type="button"
                   onMouseEnter={() => setHoveredElementId(el.id)}
                   onFocus={() => setHoveredElementId(el.id)}
-                  onClick={() =>
-                    dispatch({ type: 'CHOOSE_DIVINE_ELEMENT', elementId: el.id })
-                  }
+                  onClick={() => {
+                    playUiSfx('DIVINE_CHOOSE');
+                    dispatch({ type: 'CHOOSE_DIVINE_ELEMENT', elementId: el.id });
+                  }}
                   data-testid={`divine-${el.id}`}
                   style={{
                     display: 'flex',
