@@ -273,4 +273,23 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(prepSrc).toContain("playCombatSfx('HEAL')");
     expect(prepSrc).toContain("playUiSfx('CARD_PURGE')");
   });
+
+  it('satisfies the diegetic clarity milestone gate across combat, map, HUD, and divine progression (#45)', () => {
+    const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
+    expect(mapSrc).toContain('myth-battles-counter');
+    expect(mapSrc).toContain('boss-escort-warning');
+
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('turn-order-badge');
+    expect(combatSrc).toContain('opening-ambush-banner');
+    expect(combatSrc).toContain('boss-escort-banner');
+    expect(combatSrc).toContain('incoming-threat-preview');
+
+    const hudSrc = readSrc('src/ui/components/HudBar.tsx');
+    expect(hudSrc).toContain('hud-stats-btn');
+    expect(hudSrc).toContain('hud-relic-popover');
+
+    const divineSrc = readSrc('src/ui/screens/DivineChoiceScreen.tsx');
+    expect(divineSrc).toContain('divine-stat-preview');
+  });
 });
