@@ -243,4 +243,15 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(mapNodeSrc).toContain("isBoss ? '0.78rem' : '0.74rem'");
     expect(mapNodeSrc).toContain("fontSize: '0.7rem'");
   });
+
+  it('provides interactive attribute breakdown in HudBar and live stat projection in DivineChoiceScreen (#27)', () => {
+    const hudSrc = readSrc('src/ui/components/HudBar.tsx');
+    expect(hudSrc).toContain('hud-stats-btn');
+    expect(hudSrc).toContain('hud-stats-guide');
+    expect(hudSrc).toContain('HP Máx (C×10)');
+
+    const divineSrc = readSrc('src/ui/screens/DivineChoiceScreen.tsx');
+    expect(divineSrc).toContain('applyDivineElementChoice');
+    expect(divineSrc).toContain('divine-stat-preview');
+  });
 });
