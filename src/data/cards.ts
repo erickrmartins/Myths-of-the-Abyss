@@ -835,7 +835,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
     price: 36,
-    description: 'Compra 1 + 0.5×Intelecto cartas.',
+    exhaust: true,
+    description: 'Compra 1 + 0.5×Intelecto cartas. Exaure.',
     effects: [
       { type: 'DRAW', baseValue: 1, scaleStat: 'intellect', scaleRatio: 0.5, target: 'SELF' },
     ],
@@ -956,7 +957,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_volsung',
     price: 42,
-    description: 'Concede +1 Energia e compra 1 carta.',
+    exhaust: true,
+    description: 'Concede +1 Energia e compra 1 carta. Exaure.',
     effects: [
       { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
       { type: 'DRAW', baseValue: 1, target: 'SELF' },
@@ -1096,7 +1098,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 44,
-    description: 'Concede +1 Energia e aplica 3 de Queimadura em todos.',
+    exhaust: true,
+    description: 'Concede +1 Energia e aplica 3 de Queimadura em todos. Exaure.',
     effects: [
       { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
       { type: 'APPLY_STATUS', baseValue: 3, statusId: 'BURN', target: 'ALL_ENEMIES' },

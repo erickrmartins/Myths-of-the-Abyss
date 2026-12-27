@@ -31,6 +31,21 @@ describe('GAME_CATALOGS integrity', () => {
     expect(nonStarterCards.length).toBe(60);
     expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
     expect(Object.keys(DIVINE_ELEMENTS).length).toBe(16);
+
+    // #2: 0-cost cards with GAIN_ENERGY or scaling/multi-card DRAW must exhaust
+    for (const card of Object.values(CARDS)) {
+      if (card.cost === 0) {
+        const grantsEnergy = card.effects.some((ef) => ef.type === 'GAIN_ENERGY');
+        const heavyDraw = card.effects.some(
+          (ef) =>
+            ef.type === 'DRAW' &&
+            (ef.baseValue >= 2 || (ef.scaleStat !== undefined && (ef.scaleRatio ?? 1) > 0))
+        );
+        if (grantsEnergy || heavyDraw) {
+          expect(card.exhaust, `0-cost card ${card.id} must have exhaust: true`).toBe(true);
+        }
+      }
+    }
   });
 
   it('validates all 6 myths have 10 floors, >=5 battle nodes before Prep, Prep at 9, Boss at 10, and at most 1 Event', () => {
