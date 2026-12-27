@@ -92,8 +92,8 @@ describe('combatEngine & card scaling', () => {
     );
 
     expect(ctx.combat.activeTurnOrder).toBe('ENEMY_FIRST');
-    expect(ctx.character.hp).toBe(14); // Took 6 damage at Turn 1 start!
-    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(6);
+    expect(ctx.character.hp).toBe(16); // Took 6 - Con(2) = 4 damage at Turn-0 ambush (#5)
+    expect(ctx.combat.openingAmbush?.totalHpLost).toBe(4);
     expect(ctx.combat.hand.length).toBe(5);
   });
 
@@ -359,7 +359,7 @@ describe('combatEngine & card scaling', () => {
       isBossCombat: false,
       isEliteCombat: false,
     });
-    expect(ctxB.character.hp).toBe(18);
+    expect(ctxB.character.hp).toBe(20); // Turn-0 ambush (2 dmg) absorbed by Con(2) reflex guard
     expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
 
     const strike = ctxB.combat.hand[0];
@@ -367,7 +367,7 @@ describe('combatEngine & card scaling', () => {
     expect(ctxB.combat.enemies[0].hp).toBe(0);
 
     ctxB = endPlayerTurn(ctxB, RELIC_EFFECTS);
-    expect(ctxB.character.hp).toBe(13);
+    expect(ctxB.character.hp).toBe(15);
     expect(ctxB.combat.activeTurnOrder).toBe('PLAYER_FIRST');
     expect(ctxB.combat.enemies[1].currentIntentIndex).toBe(1);
   });
@@ -441,5 +441,61 @@ describe('combatEngine & card scaling', () => {
     ctx = playCard(ctx, threadCard.instanceId, undefined, RELIC_EFFECTS);
     expect(ctx.combat.hand.map((c) => c.instanceId)).toEqual(['older-strike']);
     expect(ctx.combat.discardPile.map((c) => c.instanceId)).toEqual([threadCard.instanceId]);
+  });
+
+  it('grants Turn-0 Constitution reflex block without leaking leftover guard into Turn 1 (#5)', () => {
+    const striker = makeDummy({
+      id: 'ambush_striker',
+      maxHp: 30,
+      agility: 4,
+      intents: [{ type: 'ATTACK', value: 8 }],
+    });
+    const passive = makeDummy({
+      id: 'ambush_passive',
+      maxHp: 30,
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 4 }],
+    });
+    const char1 = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+    });
+
+    const ctxHit = initCombat(char1, [striker], createRng(6), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxHit.character.hp).toBe(14); // 8 - 2 reflex = 6 HP lost
+    expect(ctxHit.combat.playerBlock).toBe(0);
+
+    const ctxNoHit = initCombat(char1, [passive], createRng(7), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxNoHit.combat.playerBlock).toBe(0); // Unconsumed reflex does not leak into Turn 1
+
+    const peleChar = makeChar({
+      hp: 20,
+      maxHp: 20,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      relics: [
+        {
+          id: 'test-start-block',
+          effectId: 'relic_effect_start_block',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_start_block.name,
+          description: RELIC_EFFECTS.relic_effect_start_block.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: RELIC_EFFECTS.relic_effect_start_block.hookType,
+        },
+      ],
+    });
+    const ctxPelePassive = initCombat(peleChar, [passive], createRng(8), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctxPelePassive.combat.playerBlock).toBe(6); // Clamped to Pele Petrificada value (6 on main before #61)
   });
 });

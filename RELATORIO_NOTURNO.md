@@ -8,13 +8,14 @@
 
 ## Resumo Executivo
 
-### Issues Resolvidas (`6`)
+### Issues Resolvidas (`7`)
 - `#1` — `ON_TURN_END` movido para após `runEnemyPhase` em `ENEMY_FIRST`, catch-up de aliados mais lentos não emboscados na virada `ENEMY_FIRST -> PLAYER_FIRST` e recálculo de iniciativa após `ON_COMBAT_START`.
 - `#3` — Persistência em `localStorage` preservada quando `GameProvider` monta em `START` (limpando apenas em fases terminais, `EXIT_END_RUN` e `abandonCurrentRun`).
 - `#51` — `playCard` mantém carta fora de `discardPile`/`exhaustPile`/`activePowers` durante efeitos e hooks (`DRAW` não reembaralha a própria carta) e `startCombatForEnemyIds` delega `VICTORY` no Turno 0 para `handleCombatOutcome`.
 - `#50` — `StartScreen.tsx` prioriza sessão pausada em memória (`resolveContinueStrategy` -> `resumeFromMenu()`) sobre checkpoint de mapa em `localStorage`, mantendo combate ativo intacto.
 - `#59` — Alinhada a categoria Menor (`myth_orochi` vs `myth_daedalus`): AGI de `serpente_orochi`/`kappa_rio_hi`/`yamata_no_orochi` ajustada para `1`, aberturas `MINOR` limitadas a `<= 5` dano, cartas de Orochi alinhadas dentro de `±15%` por energia e duplos limitados a `2`.
 - `#2` — Adicionado `exhaust: true` e descrição `Exaure.` em `orochi_river_drag`, `volsung_odin_counsel` e `typhon_ash_surge`, além de invariante em `dataIntegrity.test.ts`.
+- `#5` — Mantida a fórmula `maxHp = constitution * 10`, calibrados picos de abertura dos Mitos 2–3 (`polifemo`, `cila`, `fenrir`, `cao_ortro`, `equidna`, `tifon`) e adicionada guarda reflexa transitória (`playerBlock += constitution`, com clamp pós-emboscada) em `ENEMY_FIRST` no Turno 0.
 
 ### Issues Travadas ou Puladas (`0`)
 - Nenhuma ainda.
@@ -59,7 +60,7 @@
 | 4 | #50 | `critical` | `approved` | #3 | #17, #19, #69 | 2026-12-26 | [BUG] Retomar partida do Menu Principal durante Combate descarta combate ativo e volta ao checkpoint de Mapa | Resolvida | `StartScreen.tsx` + `persistence.test.ts` (`npx tsc --noEmit`, `36/36` testes, `vite build`) |
 | 5 | #59 | `critical` | `approved` | — | #5, #6, #72 | 2026-12-26 | [DESIGN] Disparidade severa dentro da categoria Menor: myth_orochi possui 5/6 inimigos com AGI 2 e cartas 50% mais fortes que Dédalo | Resolvida | `enemies.ts` + `cards.ts` + `myths.ts` + `dataIntegrity.test.ts` (`npx tsc --noEmit`, `36/36` testes) |
 | 6 | #2 | `critical` | `approved` | #51 | — | 2026-12-24 | [BALANCE] Cartas de custo 0 sem exhaust (volsung_odin_counsel, typhon_ash_surge) e compra irrestrita (orochi_river_drag) permitem loop infinito no Turno 1 | Resolvida | `cards.ts` + `dataIntegrity.test.ts` (`npx tsc --noEmit`, `36/36` testes) |
-| 7 | #5 | `high` | `changes-required` | #59 | #71, #72 | 2026-12-24 | [BALANCE] Dano explosivo e ENEMY_FIRST nos Mitos 2–3 superam HP base (constitution * 10) | Pendente | — |
+| 7 | #5 | `high` | `changes-required` | #59 | #71, #72 | 2026-12-24 | [BALANCE] Dano explosivo e ENEMY_FIRST nos Mitos 2–3 superam HP base (constitution * 10) | Resolvida | `enemies.ts` + `combatEngine.ts` + `combat.test.ts` (`npx tsc --noEmit`, `37/37` testes) |
 | 8 | #6 | `high` | `changes-required` | #59 | #24, #30, #37, #44, #56, #60, #70, #72 | 2026-12-24 | [LEVEL DESIGN] Geração procedural achata ritmo de combate, pode descartar nós do bucket e omite PREPARATION intermediária | Pendente | — |
 | 9 | #15 | `high` | `approved` | — | #14, #71 | 2026-12-24 | [GAMEPLAY CODE] WEAK decai no início do turno do afetado, anulando debuffs de 1 pilha | Pendente | — |
 | 10 | #14 | `high` | `approved` | #15 | #61 | 2026-12-24 | [GAMEPLAY CODE] Mutações de ON_DAMAGE_TAKEN (Espinhos da Sombra) são sobrescritas em runEnemyPhase | Pendente | — |
@@ -129,3 +130,4 @@
 - **#50 (`critical`) — Resolvida:** Confirmado em `src/ui/screens/StartScreen.tsx` que `handleContinue` verificava `if (savedRun)` antes de `resumeFromMenu()`, descartando o combate ativo em memória e recarregando o checkpoint de mapa. Adicionada prioridade explícita para sessão pausada em memória (`resolveContinueStrategy`), mantido fallback `LOAD_SAVED` pós-reload e coberto em `tests/core/persistence.test.ts`. Verificado com `npx tsc --noEmit`, `npx vitest run` (`10/10` arquivos, `36/36` testes) e `npm run build` (`82` módulos).
 - **#59 (`critical`) — Resolvida:** Confirmada disparidade severa em `myth_orochi` (`5/6` inimigos com `AGI 2`, emboscada Turno 0 até `8` dano em `10 HP`, `4/9` encontros duplos e cartas `+50%` acima de Dédalo). Aplicado rebalanceamento declarativo em `src/data/enemies.ts`, `src/data/cards.ts` e `src/data/myths.ts` com invariantes em `tests/core/dataIntegrity.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `36/36` testes).
 - **#2 (`critical`) — Resolvida:** Confirmado que `orochi_river_drag`, `volsung_odin_counsel` e `typhon_ash_surge` podiam gerar energia/compra infinita a custo 0. Adicionado `exhaust: true` + `Exaure.` em `src/data/cards.ts` e asserção de integridade em `tests/core/dataIntegrity.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `36/36` testes).
+- **#5 (`high`) — Resolvida:** Confirmados picos de até `24–27` de dano e `AGI 5` na abertura dos Mitos 2–3 frente ao HP base (`20–30`). Preservada `maxHp = constitution * 10`, ajustados os ataques/agilidade de abertura em `src/data/enemies.ts` (`polifemo`, `cila`, `fenrir`, `cao_ortro`, `equidna`, `tifon`) e adicionada guarda reflexa `constitution` restrita à emboscada do Turno 0 em `src/core/combat/combatEngine.ts`, com teste em `tests/core/combat.test.ts`. Verificado com `npx tsc --noEmit` e `npx vitest run` (`10/10` arquivos, `37/37` testes).

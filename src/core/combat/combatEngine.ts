@@ -489,7 +489,11 @@ export function initCombat(
 
   if (effectiveTurnOrder === 'ENEMY_FIRST') {
     const hpBeforeAmbush = nextChar.hp;
-    // Smooth Turn-0 ambush spikes: only the fastest living enemy ambushes before Turn 1 (#1)
+    const blockBeforeAmbush = nextCombat.playerBlock;
+    const ambushGuard = Math.max(0, nextChar.stats.constitution);
+
+    // Smooth Turn-0 ambush spikes: only the fastest living enemy ambushes before Turn 1 (#1),
+    // and Constitution grants temporary reflex guard strictly during Turn-0 ambush (#5).
     const fastestIdx = nextCombat.enemies.reduce((best, e, idx, arr) => {
       if (e.hp <= 0) return best;
       if (best === -1 || e.agility > arr[best].agility) return idx;
@@ -501,7 +505,11 @@ export function initCombat(
     );
     const enemyRes = runEnemyPhase(
       nextChar,
-      { ...nextCombat, enemies: ambushEnemies },
+      {
+        ...nextCombat,
+        playerBlock: blockBeforeAmbush + ambushGuard,
+        enemies: ambushEnemies,
+      },
       relicEffects
     );
     const restoredEnemies = enemyRes.combat.enemies.map((e, idx) =>
@@ -510,6 +518,7 @@ export function initCombat(
     nextChar = enemyRes.character;
     nextCombat = updateCombatOutcome(nextChar, {
       ...enemyRes.combat,
+      playerBlock: Math.min(enemyRes.combat.playerBlock, blockBeforeAmbush),
       enemies: restoredEnemies,
       ambushActedEnemyIds: fastestEnemy ? [fastestEnemy.instanceId] : [],
       openingAmbush: {
