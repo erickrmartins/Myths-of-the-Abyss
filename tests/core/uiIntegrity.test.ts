@@ -329,4 +329,11 @@ describe('UI z-index layering invariants (#64)', () => {
     const hudCss = readSrc('src/ui/components/HudBar.module.css');
     expect(hudCss).not.toContain('scrollbar-width: none');
   });
+
+  it('renders reactive Hades-style Ancestral Key echoes on defeat matched to culprit and myth (#22)', () => {
+    const endSrc = readSrc('src/ui/screens/EndRunScreen.tsx');
+    expect(endSrc).toContain('resolveDefeatEcho');
+    expect(endSrc).toContain('end-run-defeat-echo');
+    expect(endSrc).toContain('defeatContext');
+  });
 });

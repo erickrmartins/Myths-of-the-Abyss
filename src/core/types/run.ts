@@ -33,6 +33,13 @@ export type RunPhase =
 
 export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
 
+export interface RunDefeatContext {
+  mythId?: string;
+  enemyId?: string;
+  enemyName?: string;
+  eventTitle?: string;
+}
+
 export interface RunSummary {
   seed: number;
   mythsCleared: number;
@@ -49,6 +56,7 @@ export interface RunSummary {
   mythOrder?: string[];
   clearedMythIds?: string[];
   challengePactIds?: ChallengePactId[];
+  defeatContext?: RunDefeatContext;
 }
 
 export interface RunState {

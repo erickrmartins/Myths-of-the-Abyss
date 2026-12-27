@@ -135,6 +135,36 @@ function buildRunSummary(state: RunState, victory: boolean): RunSummary {
     ? [...state.mythOrder]
     : state.mythOrder.slice(0, Math.min(state.bossWins, state.mythOrder.length));
 
+  let defeatContext: RunSummary['defeatContext'];
+  if (!victory) {
+    const mythId = state.mythOrder[state.currentMythIndex];
+    const currentNode = state.currentMapNodes.find((n) => n.id === state.currentNodeId);
+    const combat = state.activeCombat;
+    if (!combat && (state.eventState || currentNode?.type === 'EVENT')) {
+      defeatContext = {
+        mythId,
+        eventTitle: state.eventState?.event.title ?? currentNode?.label,
+      };
+    } else if (combat && combat.enemies.length > 0) {
+      const killer =
+        (combat.defeatedByEnemyInstanceId
+          ? combat.enemies.find((e) => e.instanceId === combat.defeatedByEnemyInstanceId)
+          : undefined) ??
+        combat.enemies.find((e) => e.hp > 0) ??
+        combat.enemies[0];
+      defeatContext = {
+        mythId,
+        enemyId: killer.definitionId,
+        enemyName: killer.name,
+      };
+    } else if (mythId || currentNode?.enemyIds?.[0]) {
+      defeatContext = {
+        mythId,
+        enemyId: currentNode?.enemyIds?.[0],
+      };
+    }
+  }
+
   return {
     seed: state.seed,
     mythsCleared,
@@ -151,6 +181,7 @@ function buildRunSummary(state: RunState, victory: boolean): RunSummary {
     mythOrder: [...state.mythOrder],
     clearedMythIds,
     challengePactIds: state.challengePactIds ? [...state.challengePactIds] : [],
+    defeatContext,
   };
 }
 

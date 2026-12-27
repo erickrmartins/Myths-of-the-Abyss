@@ -355,6 +355,25 @@ describe('runReducer full lifecycle', () => {
           entry.includes('2/5 batalhas') && entry.includes('guardam a passagem')
       )
     ).toBe(true);
+
+    // #22: Defeat RunSummary stores actual culprit defeatContext instead of always defaulting to Boss
+    const ackDefeat = runReducer(
+      {
+        ...inEscortBoss,
+        activeCombat: {
+          ...inEscortBoss.activeCombat!,
+          outcome: 'DEFEAT',
+          defeatedByEnemyInstanceId: inEscortBoss.activeCombat!.enemies[1].instanceId,
+        },
+      },
+      { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' },
+      GAME_CATALOGS
+    );
+    expect(ackDefeat.phase).toBe('DEFEAT');
+    expect(ackDefeat.runSummary?.defeatContext?.enemyId).toBe(
+      inEscortBoss.activeCombat!.enemies[1].definitionId
+    );
+    expect(ackDefeat.runSummary?.defeatContext?.mythId).toBeTruthy();
   });
 
   it('transitions directly to REWARD when ON_COMBAT_START defeats all enemies on Turn 0 (#51)', () => {

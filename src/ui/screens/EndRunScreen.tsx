@@ -1,9 +1,61 @@
 import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
+import type { RunDefeatContext } from '../../core/types';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
+
+const BOSS_DEFEAT_ECHOES: Record<string, string> = {
+  minotauro:
+    '«O Minotauro guarda o centro imóvel, mas a Chave fria em sua mão ainda busca outra fechadura.»',
+  yamata_no_orochi:
+    '«As cabeças de Orochi silenciam a margem escura, porém nenhuma serpente consegue dissolver a Chave.»',
+  polifemo:
+    '«Sob o olho de Polifemo a fuga se parte em pedra, e a Chave retorna fria ao limiar sem nome.»',
+  fafnir:
+    '«Fafnir vela sobre o ouro envenenado enquanto a Chave recusa o sono sob as cinzas do norte.»',
+  loki:
+    '«O riso de Loki ecoa no crepúsculo partido, mas a Chave permanece intacta contra o vazio.»',
+  tifon:
+    '«A tormenta de Tifão estilhaça os céus de cinza, porém a Chave não pertence a este abismo.»',
+};
+
+const MYTH_DEFEAT_ECHOES: Record<string, string> = {
+  myth_daedalus:
+    '«As engrenagens do labirinto se fecham; mesmo vencida, a Sombra desperta segurando a Chave fria.»',
+  myth_orochi:
+    '«As águas turvas de Izumo cobrem os passos caídos, deixando apenas o metal mudo da Chave na névoa.»',
+  myth_odyssey:
+    '«Os recifes da travessia cobram seu tributo; resta à Sombra erguer a Chave mais uma vez.»',
+  myth_volsung:
+    '«Os presságios do norte se cumprem no gelo, mas a Chave ainda pulsa à espera do próximo passo.»',
+  myth_ragnarok:
+    '«As cinzas do fim apagam o horizonte, devolvendo a Sombra à soleira silenciosa da Chave.»',
+  myth_typhon:
+    '«Sob os vultos da tormenta o fôlego cede, deixando apenas a Chave a apontar o retorno.»',
+};
+
+/**
+ * Resolves a single atmospheric defeat echo linked to the actual culprit/myth and the Ancestral Key (#22).
+ */
+export function resolveDefeatEcho(
+  defeatContext?: RunDefeatContext
+): string {
+  if (defeatContext?.eventTitle) {
+    return `«O silêncio de "${defeatContext.eventTitle}" fecha a passagem, e a Chave retorna fria às mãos da Sombra.»`;
+  }
+  if (defeatContext?.enemyId && BOSS_DEFEAT_ECHOES[defeatContext.enemyId]) {
+    return BOSS_DEFEAT_ECHOES[defeatContext.enemyId];
+  }
+  if (defeatContext?.mythId && MYTH_DEFEAT_ECHOES[defeatContext.mythId]) {
+    return MYTH_DEFEAT_ECHOES[defeatContext.mythId];
+  }
+  if (defeatContext?.enemyName) {
+    return `«Mesmo diante de ${defeatContext.enemyName}, a Chave não se quebra — apenas aguarda na névoa.»`;
+  }
+  return '«Mesmo após a queda, o peso silencioso da Chave lembra à Sombra que a travessia recomeça.»';
+}
 
 /**
  * Full-viewport Slay-the-Spire Game Over / Victory Summary (`>= 90%` parity):
@@ -78,6 +130,17 @@ export function EndRunScreen() {
       ]
     : [];
 
+  const effectiveDefeatContext: RunDefeatContext = summary?.defeatContext ?? {
+    mythId: currentMyth?.id,
+    enemyId:
+      defeatEnemy && 'definitionId' in defeatEnemy
+        ? defeatEnemy.definitionId
+        : defeatEnemy?.id,
+    enemyName: defeatEnemy?.name,
+    eventTitle: isEventDefeat ? eventTitle : undefined,
+  };
+  const defeatEcho = !isVictory ? resolveDefeatEcho(effectiveDefeatContext) : null;
+
   return (
     <main
       style={{
@@ -107,6 +170,22 @@ export function EndRunScreen() {
                 : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
             }`}
       </p>
+
+      {defeatEcho && (
+        <p
+          data-testid="end-run-defeat-echo"
+          style={{
+            margin: '-12px 0 0',
+            color: '#9e7d4a',
+            fontStyle: 'italic',
+            fontSize: '0.88rem',
+            textAlign: 'center',
+            maxWidth: 560,
+          }}
+        >
+          {defeatEcho}
+        </p>
+      )}
 
       {/* Center Flanking Stage: A Sombra (left) | Tabular Score Breakdown | Boss (right) */}
       <div
