@@ -51,7 +51,7 @@ function makeDummy(overrides?: Partial<EnemyDefinition>): EnemyDefinition {
     category: 'BASIC',
     maxHp: 50,
     agility: 1,
-    spritePath: './assets/enemies/tributo_perdido.svg',
+    spritePath: './assets/enemies/tributo_perdido.png',
     loreText: 'Teste',
     intents: [{ type: 'ATTACK', value: 4 }],
     ...overrides,

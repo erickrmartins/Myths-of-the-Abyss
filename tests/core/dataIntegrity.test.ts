@@ -100,7 +100,7 @@ describe('GAME_CATALOGS integrity', () => {
     expect(MYTHS.myth_typhon.divineElementIds.length).toBe(0);
   });
 
-  it('ensures every SVG asset referenced in catalogs exists under public/', () => {
+  it('ensures every catalog and UI asset exists under public/', () => {
     const assetPaths = new Set<string>();
     assetPaths.add(GAME_CATALOGS.races.shadow.baseSpritePath);
     (GAME_CATALOGS.races.shadow.shadowWispFrames ?? []).forEach((frame) =>
@@ -115,6 +115,8 @@ describe('GAME_CATALOGS integrity', () => {
     Object.values(MYTHS).forEach((m) => assetPaths.add(m.backdropPath));
     Object.values(HUD_UI_ASSETS).forEach((uiPath) => assetPaths.add(uiPath));
     Object.values(EVENT_ART_ASSETS).forEach((evPath) => assetPaths.add(evPath));
+    assetPaths.add('./assets/ui/title_screen.jpg');
+    assetPaths.add('./assets/ui/history-1.jpg');
 
     for (const rel of assetPaths) {
       const normalized = rel.replace(/^\.\//, '');
