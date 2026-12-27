@@ -1,0 +1,120 @@
+# RELATÓRIO NOTURNO — Myths of the Abyss
+
+**Branch de correções (Fase 1):** `fix/issues-noturnas` (criada a partir de `main` @ `2d6abab`)  
+**Branch do simulador (Fase 2):** `simulador/combate` (pendente — será criada após encerrar Fase 1)  
+**Última atualização:** 2026-12-27 (Inicialização da fila completa)
+
+---
+
+## Resumo Executivo
+
+### Issues Resolvidas (`0`)
+- Nenhuma ainda (execução iniciando pela fila prioritária abaixo).
+
+### Issues Travadas ou Puladas (`0`)
+- Nenhuma ainda.
+
+### Como Testar
+- **Instalar dependências (se necessário):** `npm ci`
+- **Executar suíte de testes:** `npx vitest run` (ou `npm test`)
+- **Verificar tipos TypeScript:** `npx tsc --noEmit` *(obs.: o script `npm run typecheck` ainda não existe em `main` @ `2d6abab`)*
+- **Build de produção:** `npm run build`
+- **Rodar localmente:** `npm run dev`
+- **Auditoria de dependências:** `npm audit`
+
+### Estado da Simulação (Fase 2)
+- **Status:** Não iniciada (aguardando conclusão integral da Fase 1 em `fix/issues-noturnas` e abertura do PR consolidado).
+- **Relatório previsto:** `/simulador/RELATORIO.md` (em `simulador/combate`).
+
+---
+
+## Diagnóstico Inicial (Baseline em `main` @ `2d6abab`)
+
+1. **Documentação:** Não há `README.md` na raiz do repositório; a documentação oficial está em `docs/README.md` e `docs/architecture/*.md` (vários arquivos ainda desatualizados em `main` frente à implementação de `src/` — alvo das issues `#44` e `#69`). Foram também lidos os relatórios prévios de balanceamento (`RELATORIO_BALANCEAMENTO.md` e `docs/relatorio-balanceamento-combate.md`) e pesquisa de mercado (`docs/mercado/relatorio-pesquisa-de-mercado.md`).
+2. **Estado dos testes e build na base (`2d6abab`):**
+   - `npm run typecheck`: **falha** (`Missing script: "typecheck"` em `package.json`).
+   - `npx tsc --noEmit`: passa (código `0`), porém `tsconfig.json` ainda expõe `types: ["node", "vitest/globals"]` para `src/` (alvo da issue `#19`).
+   - `npx vitest run`: **9 arquivos / 30 testes** passando em ~`2.70s` (apenas `tests/core/` — sem cobertura de `storageAdapter`, `GameContext`, `soundEngine` ou UI).
+   - `npm run build`: passa (`tsc -b && vite build`, 82 módulos transformados).
+   - `npm audit --json`: **6 vulnerabilidades em `devDependencies`** (`3 critical`, `3 moderate`: `vitest@2.1.9`, `vite-node`, `vite@5.4.21` aninhado, `esbuild`, `tinypool`, `@vitest/mocker`; `0` em dependências de produção `react`/`react-dom`) — alvo da issue `#57`.
+3. **Observação sobre branches existentes:** A branch `main` (`2d6abab`) está no baseline pré-Sprint 1; diversas correções já possuem histórico em branches paralelas aguardando merge (`fix/sprint1-*`, `feat/sprint2-*`, `docs/sprint2-*`, `feat/sprint3-*`, `fix/sprint4-*`, `feat/sprint5-*`, consolidadas localmente em `qa/sprint1-preview`), além de decisões explícitas de validação (`validation: rejected`, `duplicate`, `deferred`). Todas as **64 issues abertas** têm label explícita `priority:*` e serão processadas rigorosamente a partir de `fix/issues-noturnas`.
+
+---
+
+## Critério de Ordenação da Fila (`64` Issues Abertas)
+
+1. **Prioridade da label:** `priority: critical` (6) → `priority: high` (21) → `priority: medium` (26) → `priority: low` (11). *(Nenhuma issue está sem label de prioridade.)*
+2. **Dentro da mesma prioridade:** questões que **desbloqueiam outras** primeiro (respeitando ordem topológica de dependências dentro do nível — bloqueadoras diretas no mesmo nível primeiro, depois bloqueadoras de níveis inferiores), desempate pela **data de criação mais antiga (`createdAt` ascendente)**.
+
+| Ordem | Issue | Prioridade | Validação | Depende de | Desbloqueia | Criada em | Título | Status | Observações / Commit |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | #1 | `critical` | `changes-required` | — | #51, #72 | 2026-12-24 | [GAMEPLAY] ON_TURN_END (Bastião Etéreo) resolve antes da fase inimiga em turnos ENEMY_FIRST e troca de iniciativa pula ações | Pendente | — |
+| 2 | #3 | `critical` | `approved` | #54 | #17, #19, #43, #50, #69 | 2026-12-24 | [TECH UI] GameProvider apaga o save do localStorage imediatamente no mount / reload da página | Pendente | — |
+| 3 | #51 | `critical` | `approved` | #1 | #2, #16, #41 | 2026-12-26 | [BUG] playCard envia carta à discardPile antes de resolver efeitos DRAW (loop infinito com Fio Guia) e startCombatForEnemyIds trava em VICTORY no Turno 0 | Pendente | — |
+| 4 | #50 | `critical` | `approved` | #3 | #17, #19, #69 | 2026-12-26 | [BUG] Retomar partida do Menu Principal durante Combate descarta combate ativo e volta ao checkpoint de Mapa | Pendente | — |
+| 5 | #59 | `critical` | `approved` | — | #5, #6, #72 | 2026-12-26 | [DESIGN] Disparidade severa dentro da categoria Menor: myth_orochi possui 5/6 inimigos com AGI 2 e cartas 50% mais fortes que Dédalo | Pendente | — |
+| 6 | #2 | `critical` | `approved` | #51 | — | 2026-12-24 | [BALANCE] Cartas de custo 0 sem exhaust (volsung_odin_counsel, typhon_ash_surge) e compra irrestrita (orochi_river_drag) permitem loop infinito no Turno 1 | Pendente | — |
+| 7 | #5 | `high` | `changes-required` | #59 | #71, #72 | 2026-12-24 | [BALANCE] Dano explosivo e ENEMY_FIRST nos Mitos 2–3 superam HP base (constitution * 10) | Pendente | — |
+| 8 | #6 | `high` | `changes-required` | #59 | #24, #30, #37, #44, #56, #60, #70, #72 | 2026-12-24 | [LEVEL DESIGN] Geração procedural achata ritmo de combate, pode descartar nós do bucket e omite PREPARATION intermediária | Pendente | — |
+| 9 | #15 | `high` | `approved` | — | #14, #71 | 2026-12-24 | [GAMEPLAY CODE] WEAK decai no início do turno do afetado, anulando debuffs de 1 pilha | Pendente | — |
+| 10 | #14 | `high` | `approved` | #15 | #61 | 2026-12-24 | [GAMEPLAY CODE] Mutações de ON_DAMAGE_TAKEN (Espinhos da Sombra) são sobrescritas em runEnemyPhase | Pendente | — |
+| 11 | #64 | `high` | `approved` | — | #49, #65 | 2026-12-26 | [UI/UX] Colisão de z-index no expurgo de ShopScreen (zIndex 70) oculta Pause, Baralho e Mapa atrás do modal enquanto HudBar segue ativa | Pendente | — |
+| 12 | #4 | `high` | `approved` | — | #24 | 2026-12-24 | [BALANCE] Cartas de HEAL sem exhaust (orochi_kushinada_ward, volsung_sigmund_toast, typhon_phoenix_ember) permitem cura infinita | Pendente | — |
+| 13 | #12 | `high` | `approved` | — | #67 | 2026-12-24 | [UI/UX] Telas secundárias (ShopScreen, DivineChoiceScreen, PreparationScreen, MapScreen) cortam em telas estreitas | Pendente | — |
+| 14 | #17 | `high` | `approved` | #3, #50, #54 | #19, #69 | 2026-12-24 | [QA] loadSavedRun sem validação de schema e saveAndReturnToMenu isola runs se localStorage falhar | Pendente | — |
+| 15 | #26 | `high` | `changes-required` | — | #25, #45 | 2026-12-24 | [ONBOARDING] Intenções inimigas e status dependem de tooltip (hover) e não comunicam efeitos em touch ou leitura rápida | Pendente | — |
+| 16 | #47 | `high` | `approved` | — | #22 | 2026-12-24 | [PLAYTEST] Tela de derrota exibe a arte/nome do Chefe do Mito mesmo quando a morte ocorre em nós comuns (4/5 jogadores) | Pendente | — |
+| 17 | #60 | `high` | `approved` | #6 | #20, #24, #73 | 2026-12-26 | [DESIGN] Economia de Ouro congelada entre Mitos 1–3 frente à inflação de +39% nas cartas, Loja morta no Andar 2 e preço fora do teto | Pendente | — |
+| 18 | #61 | `high` | `approved` | #14 | #73 | 2026-12-26 | [DESIGN] Relíquia morta contra Chefes/Elites (Adrenalina Abissal), disparidade de 3x entre efeitos e descrição incorreta em Eco de Pedra | Pendente | — |
+| 19 | #65 | `high` | `approved` | #64 | #9, #38, #49, #66 | 2026-12-26 | [UI/UX] Ausência de role=dialog, focus trap, fechamento por Escape e scroll vertical em modais globais e inline | Pendente | — |
+| 20 | #72 | `high` | `changes-required` | #1, #5, #6, #59 | #25 | 2026-12-26 | [RESEARCH] Prever Agilidade inimiga nos nós do mapa e mitigar cascata de status em ENEMY_FIRST (Darkest Dungeon II, Wildfrost, Ring of Pain) | Pendente | — |
+| 21 | #75 | `high` | `changes-required` | #53 | #24 | 2026-12-26 | [RESEARCH] Eliminar resultado vazio (10% nada) pós-sacrifício no Altar Gacha (Hex 9) em favor de transmutação ou consolação (Slay the Spire, Balatro, Vault of the Void) | Pendente | — |
+| 22 | #11 | `high` | `changes-required` | #39 | — | 2026-12-24 | [UI/UX] Leque da mão transborda com 7–10 cartas e corta em viewports <= 860px | Pendente | — |
+| 23 | #21 | `high` | `changes-required` | — | — | 2026-12-24 | [RESEARCH] Preview explícito de dano e status antes da ação (referência: Wildfrost) | Pendente | — |
+| 24 | #52 | `high` | `approved` | — | — | 2026-12-26 | [BUG] applyDivineElementChoice recalcula maxHp = constitution * 10 e apaga maxHpDelta permanentes de Eventos | Pendente | — |
+| 25 | #62 | `high` | `approved` | — | — | 2026-12-26 | [DESIGN] Escolha 2 de Os Oito Barris domina Escolha 3, dispara falso alerta fatal no EventScreen e combates de evento dão recompensa inferior | Pendente | — |
+| 26 | #70 | `high` | `rejected` | #6, #7, #31, #56 | — | 2026-12-26 | [RESEARCH] Substituir emboscada punitiva de 2 Elites no Chefe (< 5 batalhas) para viabilizar Atalho Dimensional (Inscryption, Darkest Dungeon, Slay the Spire) | Pendente | — |
+| 27 | #71 | `high` | `changes-required` | #5, #15, #45 | — | 2026-12-26 | [RESEARCH] Reformular assimetria de status (WEAK plano/POISON infinito/BURN 1 tick), achatamento +2/+1 e ausência de upgrades (Gordian Quest, Wildfrost, Across the Obelisk) | Pendente | — |
+| 28 | #7 | `medium` | `approved` | — | #31, #45, #70 | 2026-12-24 | [EXPERIENCE] Penalidade das 5 batalhas está escondida em tooltip e arestas do mapa não destacam rota ativa | Pendente | — |
+| 29 | #25 | `medium` | `changes-required` | #26, #72 | #45 | 2026-12-24 | [ONBOARDING] Jogador iniciante não compreende por que o inimigo ataca antes do Turno 1 (Agilidade / Iniciativa) | Pendente | — |
+| 30 | #54 | `medium` | `changes-required` | — | #3, #17, #18, #19, #32, #33, #34 | 2026-12-26 | [BUG] soundEngine acessa localStorage fora de try/catch (risco de SecurityError em iframe) e App.tsx não possui ErrorBoundary | Pendente | — |
+| 31 | #18 | `medium` | `changes-required` | #54 | #19, #32, #33, #34 | 2026-12-24 | [PERFORMANCE] soundEngine agenda osciladores em AudioContext suspenso e lê localStorage a cada SFX | Pendente | — |
+| 32 | #19 | `medium` | `changes-required` | #3, #17, #18, #50, #54 | #57, #69 | 2026-12-24 | [BUILD] Zero cobertura de testes para GameContext/storageAdapter/soundEngine e tsconfig mistura tipos Node em src/ | Pendente | — |
+| 33 | #32 | `medium` | `approved` | #18, #54 | #33, #34 | 2026-12-24 | [AUDIO] Ausência de controle de volume (apenas botão binário de mudo na HUD) | Pendente | — |
+| 34 | #56 | `medium` | `approved` | #6 | #16, #44, #69, #70 | 2026-12-26 | [CODE] Mapa procedural consome PRNG em não-combates, aceita useBypass em nós já desbloqueados e mantém código morto | Pendente | — |
+| 35 | #66 | `medium` | `approved` | #65 | #29, #38, #74 | 2026-12-26 | [UI/UX] prefers-reduced-motion ignorado em stageShake e roleta, ausência de :focus-visible e indicadores dependentes apenas de cor | Pendente | — |
+| 36 | #67 | `medium` | `approved` | #12 | #13, #27, #39 | 2026-12-26 | [UI/UX] DivineChoiceScreen não pré-visualiza Dádiva focada no mount, CardView não distingue tipos de carta e RibbonTitle transborda | Pendente | — |
+| 37 | #39 | `medium` | `approved` | #67 | #11, #27 | 2026-12-24 | [ACCESSIBILITY] Textos das cartas (0.65rem–0.68rem) e rótulos secundários abaixo do tamanho confortável de leitura | Pendente | — |
+| 38 | #27 | `medium` | `changes-required` | #39, #67 | #45 | 2026-12-24 | [ONBOARDING] Escalonamento de cartas por atributos (F/A/I/C) não é evidente na primeira partida | Pendente | — |
+| 39 | #31 | `medium` | `approved` | #7 | #70 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: conectar a punição dos 2 Elites no Chefe (< 5 batalhas) à lógica do mito | Pendente | — |
+| 40 | #33 | `medium` | `approved` | #18, #32, #54 | #34 | 2026-12-24 | [AUDIO] Ações principais fora do combate (mapa, loja, eventos, escolha divina e carrossel) não possuem feedback sonoro | Pendente | — |
+| 41 | #45 | `medium` | `changes-required` | #7, #25, #26, #27 | #20, #71 | 2026-12-24 | [VISION] Divergência de escopo entre estética LIMBO minimalista e complexidade de sistemas numéricos ocultos | Pendente | — |
+| 42 | #53 | `medium` | `changes-required` | — | #24, #75 | 2026-12-26 | [BUG] Remoção de carta na Loja e Eventos permite zerar o baralho (1 -> 0 cartas), causando soft-lock em combate | Pendente | — |
+| 43 | #69 | `medium` | `changes-required` | #3, #17, #19, #44, #50, #56 | #40 | 2026-12-26 | [DOCUMENTATION] Documentação técnica (data-models, state-management, persistence, testing-strategy, folder-structure) contradiz src/core/ e storageAdapter | Pendente | — |
+| 44 | #9 | `medium` | `approved` | #65 | — | 2026-12-24 | [EXPERIENCE] StartScreen sobrescreve save ativo sem confirmação e não possui resumo Como Jogar | Pendente | — |
+| 45 | #13 | `medium` | `approved` | #67 | — | 2026-12-24 | [UI/UX] Inconsistências diegéticas (RewardScreen, HudBar, EnemyStageView) e IDs SVG duplicados em CardArtwork | Pendente | — |
+| 46 | #22 | `medium` | `changes-required` | #29, #47 | — | 2026-12-24 | [RESEARCH] Progressão narrativa reativa após derrotas (referência: Hades) | Pendente | — |
+| 47 | #38 | `medium` | `changes-required` | #65, #66 | — | 2026-12-24 | [ACCESSIBILITY] Ausência de atalhos de teclado no combate (selecionar cartas e encerrar turno) | Pendente | — |
+| 48 | #41 | `medium` | `changes-required` | #51 | — | 2026-12-24 | [EDGE-CASE] Cliques rápidos repetidos em PLAY_CARD ou END_PLAYER_TURN durante animações/transições | Pendente | — |
+| 49 | #49 | `medium` | `approved` | #64, #65 | — | 2026-12-24 | [PLAYTEST] Modais de Altar Gacha e Expurgar Carta sofrem vazamento visual de fundo e botão Cancelar sobrepõe cartas (2/5 jogadores) | Pendente | — |
+| 50 | #57 | `medium` | `changes-required` | #19 | — | 2026-12-26 | [TECH-DEBT] Vulnerabilidades críticas/moderadas em devDependencies (npm audit: vitest/vite/tinypool/esbuild) e falta de CSP/fontes locais | Pendente | — |
+| 51 | #58 | `medium` | `changes-required` | — | — | 2026-12-26 | [TECH-DEBT] 8/24 tokens CSS não utilizados em tokens.css, classes CSS órfãs e desvio da paleta monocromática LIMBO | Pendente | — |
+| 52 | #73 | `medium` | `changes-required` | #60, #61 | — | 2026-12-26 | [RESEARCH] Alinhar afinidade visual-mecânica nas Relíquias Híbridas e mitigar RNG de Loja (Slay the Spire, Chrono Ark, Roguebook) | Pendente | — |
+| 53 | #74 | `medium` | `changes-required` | #66 | — | 2026-12-26 | [RESEARCH] Diferenciais Web/itch.io & LIMBO: Undo determinístico por replay, Pactos Modulares pós-vitória e acessibilidade para daltonismo monocromático (Monster Train 2, Wildfrost, Hades) | Pendente | — |
+| 54 | #44 | `low` | `changes-required` | #6, #56 | #40, #69 | 2026-12-24 | [VISION] Documentação de visão (myths-system.md / map-and-exploration.md) ainda cita mapa linear v0.1 e apenas 3 mitos | Pendente | — |
+| 55 | #29 | `low` | `approved` | #66 | #22 | 2026-12-24 | [NARRATIVE] Oportunidade narrativa: dar presença visual e ambiental à Chave Ancestral nas transições entre mitos | Pendente | — |
+| 56 | #16 | `low` | `changes-required` | #51, #56 | — | 2026-12-24 | [ARCHITECTURE] RunState plano com objetos embutidos, runReducer monolítico e drawCards duplicado em hooks.ts | Pendente | — |
+| 57 | #20 | `low` | `deferred` | #45, #60 | — | 2026-12-24 | [RESEARCH] Melhoria pontual de cartas na Loja ou Preparação (referência: Monster Train) | Pendente | — |
+| 58 | #24 | `low` | `duplicate` | #4, #6, #53, #60, #75 | — | 2026-12-24 | [RESEARCH] Alerta de design: evitar gargalo punitivo de remoção de cartas iniciais (lição de Slay the Spire) | Pendente | — |
+| 59 | #30 | `low` | `changes-required` | #6 | — | 2026-12-24 | [NARRATIVE] Falta de contexto ambiental: apenas O Labirinto de Dédalo utiliza narrativeText nos nós do mapa | Pendente | — |
+| 60 | #34 | `low` | `deferred` | #18, #32, #33, #54 | — | 2026-12-24 | [AUDIO] Oportunidade: ambiência minimalista (vento/eco grave) por categoria de mito sem música tradicional | Pendente | — |
+| 61 | #37 | `low` | `deferred` | #6 | — | 2026-12-24 | [REPLAYABILITY] Apenas 1 Elite e 1 Evento por mito tornam a segunda visita ao mesmo mito previsível | Pendente | — |
+| 62 | #40 | `low` | `changes-required` | #44, #69 | — | 2026-12-24 | [ACCESSIBILITY] Inconsistência terminológica na localização (Defesa vs Bloqueio e mistura PT/EN no título) | Pendente | — |
+| 63 | #42 | `low` | `deferred` | — | — | 2026-12-24 | [EDGE-CASE] Entrada de Seed personalizada inválida ou negativa em StartScreen cai silenciosamente em Date.now() | Pendente | — |
+| 64 | #43 | `low` | `deferred` | #3 | — | 2026-12-24 | [EDGE-CASE] Reload (F5) durante MythRouletteOverlay reexibe a animação mesmo após o jogador já ter visto o sorteio | Pendente | — |
+
+---
+
+## Registro Detalhado por Issue
+
+*(Entradas serão adicionadas sequencialmente durante a execução da Fase 1.)*
