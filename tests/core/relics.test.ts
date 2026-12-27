@@ -256,4 +256,40 @@ describe('relics complete coverage & deck reshuffle', () => {
     }
     expect(affinityMatches).toBeGreaterThan(100);
   });
+
+  it('uses shared drawCards in relic hooks and emits overflow discard logs identically (#16)', () => {
+    const fullHandDeck = Array.from({ length: 12 }, () => CARDS.starter_strike);
+    const char = makeChar({
+      deck: fullHandDeck,
+      relics: [makeRelic('relic_effect_start_draw')],
+    });
+    const ctx = initCombat(char, [makeDummy()], createRng(15), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+    });
+    expect(ctx.combat.hand.length).toBe(7);
+
+    // Trigger ON_COMBAT_START hook when hand already holds 9 cards so +2 overflows MAX_HAND_SIZE (10)
+    const hookWithNine = applyRelicHooks('ON_COMBAT_START', {
+      character: char,
+      combat: {
+        ...ctx.combat,
+        hand: Array.from({ length: 9 }, (_, i) => ({
+          instanceId: `h-${i}`,
+          definition: CARDS.starter_strike,
+        })),
+        drawPile: [
+          { instanceId: 'd-1', definition: CARDS.starter_strike },
+          { instanceId: 'd-2', definition: CARDS.starter_defend },
+        ],
+        log: [],
+      },
+      relicEffects: RELIC_EFFECTS,
+      rng: ctx.rng,
+    });
+    expect(hookWithNine.combat.hand.length).toBe(10);
+    expect(
+      hookWithNine.combat.log.some((entry) => entry.includes('Mão cheia (10):'))
+    ).toBe(true);
+  });
 });

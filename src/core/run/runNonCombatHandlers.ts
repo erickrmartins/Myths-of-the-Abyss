@@ -1,0 +1,305 @@
+import { applyDivineElementChoice } from '../divine/divineEngine';
+import { resolveEventChoice } from '../events/eventEngine';
+import {
+  applyPreparationGacha,
+  applyPreparationHeal,
+} from '../events/preparationEngine';
+import {
+  buyShopCard,
+  buyShopRelic,
+  removeShopCard,
+  rerollShopCards,
+} from '../events/shopEngine';
+import { buildMythMapWithRng, completeMapNode } from '../map/mapEngine';
+import type { GameCatalogs, RunAction, RunState } from '../types';
+import { startCombatForEnemyIds } from './runCombatHandlers';
+import { buildRunSummary } from './runRewardsAndSummary';
+
+export function handleShopAction(
+  state: RunState,
+  action: Extract<
+    RunAction,
+    { type: 'BUY_SHOP_CARD' | 'BUY_SHOP_RELIC' | 'REMOVE_SHOP_CARD' | 'REROLL_SHOP' | 'LEAVE_SHOP' }
+  >,
+  catalogs: GameCatalogs
+): RunState {
+  if (state.phase !== 'SHOP') {
+    return state;
+  }
+
+  if (action.type === 'LEAVE_SHOP') {
+    const nextMapNodes = state.currentNodeId
+      ? completeMapNode(state.currentMapNodes, state.currentNodeId)
+      : state.currentMapNodes;
+    return {
+      ...state,
+      shopState: null,
+      currentMapNodes: nextMapNodes,
+      phase: 'MAP',
+    };
+  }
+
+  if (!state.shopState) {
+    return state;
+  }
+
+  switch (action.type) {
+    case 'BUY_SHOP_CARD': {
+      const res = buyShopCard(state.character, state.shopState, action.offerId);
+      return res
+        ? { ...state, character: res.character, shopState: res.shopState }
+        : state;
+    }
+    case 'BUY_SHOP_RELIC': {
+      const res = buyShopRelic(
+        state.character,
+        state.shopState,
+        action.offerId,
+        state.usedRelicEffectIds
+      );
+      return res
+        ? {
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+            usedRelicEffectIds: res.usedRelicEffectIds,
+          }
+        : state;
+    }
+    case 'REMOVE_SHOP_CARD': {
+      const res = removeShopCard(state.character, state.shopState, action.deckIndex);
+      return res
+        ? { ...state, character: res.character, shopState: res.shopState }
+        : state;
+    }
+    case 'REROLL_SHOP': {
+      const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+      if (!currentMyth) {
+        return state;
+      }
+      const res = rerollShopCards(
+        currentMyth,
+        state.character,
+        state.shopState,
+        catalogs,
+        state.rng
+      );
+      return res
+        ? {
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+            rng: res.nextRng,
+          }
+        : state;
+    }
+  }
+}
+
+export function handlePreparationAction(
+  state: RunState,
+  action: Extract<
+    RunAction,
+    { type: 'CHOOSE_PREPARATION_HEAL' | 'CHOOSE_PREPARATION_GACHA' | 'DISMISS_PREPARATION_FEEDBACK' }
+  >,
+  catalogs: GameCatalogs
+): RunState {
+  if (state.phase !== 'PREPARATION' || !state.preparationState) {
+    return state;
+  }
+
+  switch (action.type) {
+    case 'CHOOSE_PREPARATION_HEAL': {
+      if (state.preparationState.healUsed || state.preparationState.gachaUsed) {
+        return state;
+      }
+      const healed = applyPreparationHeal(state.character);
+      const nextMapNodes = state.currentNodeId
+        ? completeMapNode(state.currentMapNodes, state.currentNodeId)
+        : state.currentMapNodes;
+      return {
+        ...state,
+        character: healed.character,
+        preparationState: null,
+        currentMapNodes: nextMapNodes,
+        phase: 'MAP',
+      };
+    }
+
+    case 'CHOOSE_PREPARATION_GACHA': {
+      if (
+        state.preparationState.healUsed ||
+        state.preparationState.gachaUsed ||
+        state.character.deck.length <= 1
+      ) {
+        return state;
+      }
+      const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+      const gacha = applyPreparationGacha(
+        state.character,
+        action.discardDeckIndex,
+        currentMyth,
+        catalogs,
+        state.rng
+      );
+      if (!gacha) {
+        return state;
+      }
+      return {
+        ...state,
+        character: gacha.character,
+        rng: gacha.nextRng,
+        preparationState: {
+          ...state.preparationState,
+          gachaUsed: true,
+          gachaFeedback: gacha.feedback,
+        },
+      };
+    }
+
+    case 'DISMISS_PREPARATION_FEEDBACK': {
+      if (!state.preparationState.gachaFeedback?.resolved) {
+        return state;
+      }
+      const nextMapNodes = state.currentNodeId
+        ? completeMapNode(state.currentMapNodes, state.currentNodeId)
+        : state.currentMapNodes;
+      return {
+        ...state,
+        preparationState: null,
+        currentMapNodes: nextMapNodes,
+        phase: 'MAP',
+      };
+    }
+  }
+}
+
+export function handleEventAction(
+  state: RunState,
+  action: Extract<
+    RunAction,
+    { type: 'CHOOSE_EVENT_OPTION' | 'ACKNOWLEDGE_EVENT_OUTCOME' }
+  >,
+  catalogs: GameCatalogs
+): RunState {
+  if (state.phase !== 'EVENT' || !state.eventState) {
+    return state;
+  }
+
+  if (action.type === 'CHOOSE_EVENT_OPTION') {
+    if (state.eventState.selectedChoiceId) {
+      return state;
+    }
+    const choice = state.eventState.event.choices.find(
+      (c) => c.id === action.choiceId
+    );
+    if (!choice) {
+      return state;
+    }
+    const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+    const res = resolveEventChoice(
+      state.character,
+      choice,
+      action.discardDeckIndex,
+      currentMyth,
+      state.usedRelicEffectIds,
+      catalogs,
+      state.rng
+    );
+    if (!res) {
+      return state;
+    }
+
+    if (res.character.hp <= 0) {
+      const defeatedState: RunState = {
+        ...state,
+        character: res.character,
+        rng: res.nextRng,
+        usedRelicEffectIds: res.usedRelicEffectIds,
+        goldEarned: state.goldEarned + res.goldEarnedDelta,
+        eventState: {
+          ...state.eventState,
+          selectedChoiceId: choice.id,
+          outcomeText: res.outcomeText,
+        },
+        phase: 'DEFEAT',
+      };
+      return {
+        ...defeatedState,
+        runSummary: buildRunSummary(defeatedState, false),
+      };
+    }
+
+    return {
+      ...state,
+      character: res.character,
+      rng: res.nextRng,
+      usedRelicEffectIds: res.usedRelicEffectIds,
+      goldEarned: state.goldEarned + res.goldEarnedDelta,
+      modifierIds: res.addedModifierId
+        ? [...state.modifierIds, res.addedModifierId]
+        : state.modifierIds,
+      eventState: {
+        ...state.eventState,
+        selectedChoiceId: choice.id,
+        outcomeText: res.outcomeText,
+        pendingCombatEnemyIds: res.triggerCombatEnemyIds,
+      },
+    };
+  }
+
+  if (!state.eventState.selectedChoiceId) {
+    return state;
+  }
+  const pendingEnemies = state.eventState.pendingCombatEnemyIds;
+  if (pendingEnemies && pendingEnemies.length > 0) {
+    return startCombatForEnemyIds(
+      { ...state, eventState: null },
+      pendingEnemies,
+      false,
+      false,
+      catalogs
+    );
+  }
+  const nextMapNodes = state.currentNodeId
+    ? completeMapNode(state.currentMapNodes, state.currentNodeId)
+    : state.currentMapNodes;
+  return {
+    ...state,
+    eventState: null,
+    currentMapNodes: nextMapNodes,
+    phase: 'MAP',
+  };
+}
+
+export function handleDivineChoice(
+  state: RunState,
+  action: Extract<RunAction, { type: 'CHOOSE_DIVINE_ELEMENT' }>,
+  catalogs: GameCatalogs
+): RunState {
+  if (state.phase !== 'DIVINE_CHOICE') {
+    return state;
+  }
+  const element = state.divineChoices.find((e) => e.id === action.elementId);
+  if (!element) {
+    return state;
+  }
+  const upgradedChar = applyDivineElementChoice(state.character, element);
+  const nextMythIndex = state.currentMythIndex + 1;
+  const nextMyth = catalogs.myths[state.mythOrder[nextMythIndex]];
+  const mapResult = nextMyth
+    ? buildMythMapWithRng(nextMyth, state.rng)
+    : { nodes: [], nextRng: state.rng };
+
+  return {
+    ...state,
+    rng: mapResult.nextRng,
+    character: upgradedChar,
+    currentMythIndex: nextMythIndex,
+    currentMapNodes: mapResult.nodes,
+    currentNodeId: null,
+    battlesInCurrentMyth: 0,
+    divineChoices: [],
+    phase: 'MAP',
+  };
+}

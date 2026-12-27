@@ -1,5 +1,4 @@
 import type { RngState } from '../rng/seededRng';
-import { shuffle } from '../rng/seededRng';
 import type {
   CharacterState,
   CombatEnemyState,
@@ -7,9 +6,8 @@ import type {
   RelicEffectDefinition,
   RelicTrigger,
 } from '../types';
+import { drawCards } from './deckDraw';
 import { applyStatus } from './statusEffects';
-
-export const MAX_HAND_SIZE_LIMIT = 10;
 
 export interface HookContext {
   character: CharacterState;
@@ -46,56 +44,6 @@ export function applyDamageToEnemyWithBlock(
     },
     hpLost: enemy.hp - nextHp,
     killed: enemy.hp > 0 && nextHp === 0,
-  };
-}
-
-/**
- * Draws cards cleanly inside hooks when `rng` is supplied (used by start-of-combat draw relics).
- */
-function drawHookCards(
-  combat: CombatState,
-  count: number,
-  rng: RngState
-): { combat: CombatState; rng: RngState } {
-  let drawPile = [...combat.drawPile];
-  let hand = [...combat.hand];
-  let discardPile = [...combat.discardPile];
-  let currentRng = rng;
-  const extraLogs: string[] = [];
-
-  for (let i = 0; i < count; i++) {
-    if (drawPile.length === 0) {
-      if (discardPile.length === 0) {
-        break;
-      }
-      const reshuffled = shuffle(discardPile, currentRng);
-      drawPile = reshuffled.items;
-      discardPile = [];
-      currentRng = reshuffled.nextRng;
-      extraLogs.push('Descarte reembaralhado na pilha de compra.');
-    }
-
-    const nextCard = drawPile.shift();
-    if (!nextCard) {
-      break;
-    }
-
-    if (hand.length >= MAX_HAND_SIZE_LIMIT) {
-      discardPile.push(nextCard);
-    } else {
-      hand.push(nextCard);
-    }
-  }
-
-  return {
-    combat: {
-      ...combat,
-      drawPile,
-      hand,
-      discardPile,
-      log: extraLogs.length > 0 ? [...combat.log, ...extraLogs] : combat.log,
-    },
-    rng: currentRng,
   };
 }
 
@@ -171,7 +119,7 @@ export function applyRelicHooks(
       }
       case 'DRAW_CARDS': {
         if (nextRng && amount > 0) {
-          const drawn = drawHookCards(combat, amount, nextRng);
+          const drawn = drawCards(combat, amount, nextRng);
           combat = {
             ...drawn.combat,
             log: [...drawn.combat.log, `${relic.name}: comprou +${amount} cartas.`],
