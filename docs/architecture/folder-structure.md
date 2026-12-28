@@ -16,6 +16,7 @@ jogo/
 │   └── assets/
 │       ├── audio/             # 18 arquivos .mp3 (7 trilhas BGM de menu/mitos/chefes + 8 SFX + 3 sons de seleção de mito)
 │       ├── backdrops/         # 6 cenários dos mitos jogáveis (JPG/PNG monocromáticos)
+│       ├── cards/             # 64 retratos .jpg das cartas (4 iniciais + 60 míticas)
 │       ├── characters/        # shadow.png (sprite estático de A Sombra)
 │       ├── enemies/           # Sprites PNG estáticos dos 36 inimigos, elites e chefes
 │       ├── events/            # Artes dos eventos narrativos

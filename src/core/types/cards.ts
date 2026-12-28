@@ -44,6 +44,7 @@ export interface CardDefinition {
   type: CardKind;
   description: string;
   mythPoolId?: string;
+  artworkPath?: string;
   price?: number;
   exhaust?: boolean;
   effects: CardEffect[];

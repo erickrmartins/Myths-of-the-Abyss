@@ -7,6 +7,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== STARTER DECK (8 cards) =====
   starter_strike: {
     id: 'starter_strike',
+    artworkPath: './assets/cards/starter_strike.jpg',
     name: 'Golpe Sombrio',
     cost: 1,
     type: 'ATTACK',
@@ -36,6 +37,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   starter_defend: {
     id: 'starter_defend',
+    artworkPath: './assets/cards/starter_defend.jpg',
     name: 'Manto de Bruma',
     cost: 1,
     type: 'SKILL',
@@ -65,6 +67,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   starter_potion: {
     id: 'starter_potion',
+    artworkPath: './assets/cards/starter_potion.jpg',
     name: 'Poção de Vida',
     cost: 1,
     type: 'SKILL',
@@ -95,6 +98,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   starter_arcane_bolt: {
     id: 'starter_arcane_bolt',
+    artworkPath: './assets/cards/starter_arcane_bolt.jpg',
     name: 'Golpe Mágico',
     cost: 1,
     type: 'ATTACK',
@@ -138,6 +142,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 1: O LABIRINTO DE DÉDALO (10 cartas) =====
   daedalus_bronze_slash: {
     id: 'daedalus_bronze_slash',
+    artworkPath: './assets/cards/daedalus_bronze_slash.jpg',
     name: 'Lâmina de Bronze',
     cost: 1,
     type: 'ATTACK',
@@ -183,6 +188,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_stone_shield: {
     id: 'daedalus_stone_shield',
+    artworkPath: './assets/cards/daedalus_stone_shield.jpg',
     name: 'Égide do Corredor',
     cost: 1,
     type: 'SKILL',
@@ -214,6 +220,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_thread_pull: {
     id: 'daedalus_thread_pull',
+    artworkPath: './assets/cards/daedalus_thread_pull.jpg',
     name: 'Fio Guia',
     cost: 0,
     type: 'SKILL',
@@ -255,6 +262,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_automaton_spark: {
     id: 'daedalus_automaton_spark',
+    artworkPath: './assets/cards/daedalus_automaton_spark.jpg',
     name: 'Centelha de Autômato',
     cost: 1,
     type: 'ATTACK',
@@ -313,6 +321,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_minotaur_roar: {
     id: 'daedalus_minotaur_roar',
+    artworkPath: './assets/cards/daedalus_minotaur_roar.jpg',
     name: 'Brado do Touro',
     cost: 1,
     type: 'SKILL',
@@ -352,6 +361,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_serpent_bite: {
     id: 'daedalus_serpent_bite',
+    artworkPath: './assets/cards/daedalus_serpent_bite.jpg',
     name: 'Picada de Estátua',
     cost: 1,
     type: 'ATTACK',
@@ -410,6 +420,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_labyrinth_vault: {
     id: 'daedalus_labyrinth_vault',
+    artworkPath: './assets/cards/daedalus_labyrinth_vault.jpg',
     name: 'Salto de Engrenagem',
     cost: 1,
     type: 'SKILL',
@@ -451,6 +462,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_heavy_halberd: {
     id: 'daedalus_heavy_halberd',
+    artworkPath: './assets/cards/daedalus_heavy_halberd.jpg',
     name: 'Alabarda Cretense',
     cost: 2,
     type: 'ATTACK',
@@ -496,6 +508,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_oil_flask: {
     id: 'daedalus_oil_flask',
+    artworkPath: './assets/cards/daedalus_oil_flask.jpg',
     name: 'Ânfora Inflamável',
     cost: 1,
     type: 'SKILL',
@@ -541,6 +554,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_echoing_focus: {
     id: 'daedalus_echoing_focus',
+    artworkPath: './assets/cards/daedalus_echoing_focus.jpg',
     name: 'Foco do Artesão',
     cost: 1,
     type: 'POWER',
@@ -601,6 +615,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 2: A ODISSEIA DE ODISSEU (10 cartas) =====
   odyssey_trident_thrust: {
     id: 'odyssey_trident_thrust',
+    artworkPath: './assets/cards/odyssey_trident_thrust.jpg',
     name: 'Estocada Marítima',
     cost: 1,
     type: 'ATTACK',
@@ -646,6 +661,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_tempest_surge: {
     id: 'odyssey_tempest_surge',
+    artworkPath: './assets/cards/odyssey_tempest_surge.jpg',
     name: 'Fúria da Borrasca',
     cost: 2,
     type: 'ATTACK',
@@ -703,6 +719,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_moly_infusion: {
     id: 'odyssey_moly_infusion',
+    artworkPath: './assets/cards/odyssey_moly_infusion.jpg',
     name: 'Essência de Moly',
     cost: 1,
     type: 'SKILL',
@@ -749,6 +766,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_siren_cadence: {
     id: 'odyssey_siren_cadence',
+    artworkPath: './assets/cards/odyssey_siren_cadence.jpg',
     name: 'Eco das Sereias',
     cost: 1,
     type: 'SKILL',
@@ -790,6 +808,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_thunder_lance: {
     id: 'odyssey_thunder_lance',
+    artworkPath: './assets/cards/odyssey_thunder_lance.jpg',
     name: 'Lança de Relâmpago',
     cost: 1,
     type: 'ATTACK',
@@ -821,6 +840,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_cyclops_slam: {
     id: 'odyssey_cyclops_slam',
+    artworkPath: './assets/cards/odyssey_cyclops_slam.jpg',
     name: 'Impacto do Ciclope',
     cost: 2,
     type: 'ATTACK',
@@ -866,6 +886,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_sea_mist: {
     id: 'odyssey_sea_mist',
+    artworkPath: './assets/cards/odyssey_sea_mist.jpg',
     name: 'Névoa do Egeu',
     cost: 1,
     type: 'SKILL',
@@ -907,6 +928,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_circe_venom: {
     id: 'odyssey_circe_venom',
+    artworkPath: './assets/cards/odyssey_circe_venom.jpg',
     name: 'Filtro de Eéia',
     cost: 1,
     type: 'SKILL',
@@ -940,6 +962,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_nectar_draft: {
     id: 'odyssey_nectar_draft',
+    artworkPath: './assets/cards/odyssey_nectar_draft.jpg',
     name: 'Gole de Néctar',
     cost: 1,
     type: 'POWER',
@@ -988,6 +1011,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_shadow_strangle: {
     id: 'odyssey_shadow_strangle',
+    artworkPath: './assets/cards/odyssey_shadow_strangle.jpg',
     name: 'Aperto de Cila',
     cost: 1,
     type: 'ATTACK',
@@ -1038,6 +1062,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 3: RAGNARÖK (10 cartas) =====
   ragnarok_surtr_cleave: {
     id: 'ragnarok_surtr_cleave',
+    artworkPath: './assets/cards/ragnarok_surtr_cleave.jpg',
     name: 'Corte de Muspelheim',
     cost: 2,
     type: 'ATTACK',
@@ -1096,6 +1121,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_fimbulvetr_wall: {
     id: 'ragnarok_fimbulvetr_wall',
+    artworkPath: './assets/cards/ragnarok_fimbulvetr_wall.jpg',
     name: 'Muralha de Fimbulvetr',
     cost: 1,
     type: 'SKILL',
@@ -1139,6 +1165,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_jormungandr_fang: {
     id: 'ragnarok_jormungandr_fang',
+    artworkPath: './assets/cards/ragnarok_jormungandr_fang.jpg',
     name: 'Presa da Serpente',
     cost: 1,
     type: 'ATTACK',
@@ -1182,6 +1209,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_fenrir_rush: {
     id: 'ragnarok_fenrir_rush',
+    artworkPath: './assets/cards/ragnarok_fenrir_rush.jpg',
     name: 'Salto de Fenrir',
     cost: 1,
     type: 'ATTACK',
@@ -1215,6 +1243,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_runic_storm: {
     id: 'ragnarok_runic_storm',
+    artworkPath: './assets/cards/ragnarok_runic_storm.jpg',
     name: 'Tempestade Rúnica',
     cost: 2,
     type: 'ATTACK',
@@ -1272,6 +1301,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_yggdrasil_sap: {
     id: 'ragnarok_yggdrasil_sap',
+    artworkPath: './assets/cards/ragnarok_yggdrasil_sap.jpg',
     name: 'Seiva de Yggdrasil',
     cost: 1,
     type: 'SKILL',
@@ -1316,6 +1346,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_draugr_oath: {
     id: 'ragnarok_draugr_oath',
+    artworkPath: './assets/cards/ragnarok_draugr_oath.jpg',
     name: 'Juramento do Draugr',
     cost: 0,
     type: 'SKILL',
@@ -1354,6 +1385,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_bifrost_flash: {
     id: 'ragnarok_bifrost_flash',
+    artworkPath: './assets/cards/ragnarok_bifrost_flash.jpg',
     name: 'Fenda da Bifrost',
     cost: 1,
     type: 'ATTACK',
@@ -1409,6 +1441,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_helheim_shroud: {
     id: 'ragnarok_helheim_shroud',
+    artworkPath: './assets/cards/ragnarok_helheim_shroud.jpg',
     name: 'Mortalha de Helheim',
     cost: 1,
     type: 'POWER',
@@ -1458,6 +1491,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_twilight_blow: {
     id: 'ragnarok_twilight_blow',
+    artworkPath: './assets/cards/ragnarok_twilight_blow.jpg',
     name: 'Golpe do Crepúsculo',
     cost: 2,
     type: 'ATTACK',
@@ -1505,6 +1539,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 4 (MENOR): SUSANOO E YAMATA NO OROCHI (10 cartas) =====
   orochi_tempest_slash: {
     id: 'orochi_tempest_slash',
+    artworkPath: './assets/cards/orochi_tempest_slash.jpg',
     name: 'Corte Tempestuoso',
     cost: 1,
     type: 'ATTACK',
@@ -1526,6 +1561,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_eight_gates_guard: {
     id: 'orochi_eight_gates_guard',
+    artworkPath: './assets/cards/orochi_eight_gates_guard.jpg',
     name: 'Cerca dos Oito Portões',
     cost: 1,
     type: 'SKILL',
@@ -1545,6 +1581,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_mist_fang: {
     id: 'orochi_mist_fang',
+    artworkPath: './assets/cards/orochi_mist_fang.jpg',
     name: 'Presa da Névoa',
     cost: 1,
     type: 'ATTACK',
@@ -1569,6 +1606,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_sake_daze: {
     id: 'orochi_sake_daze',
+    artworkPath: './assets/cards/orochi_sake_daze.jpg',
     name: 'Entorpecer dos Barris',
     cost: 1,
     type: 'SKILL',
@@ -1590,6 +1628,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_kushinada_ward: {
     id: 'orochi_kushinada_ward',
+    artworkPath: './assets/cards/orochi_kushinada_ward.jpg',
     name: 'Amuleto do Pente',
     cost: 1,
     type: 'SKILL',
@@ -1612,6 +1651,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_tengu_gust: {
     id: 'orochi_tengu_gust',
+    artworkPath: './assets/cards/orochi_tengu_gust.jpg',
     name: 'Rajada de Tengu',
     cost: 1,
     type: 'ATTACK',
@@ -1631,6 +1671,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_izumo_thunder: {
     id: 'orochi_izumo_thunder',
+    artworkPath: './assets/cards/orochi_izumo_thunder.jpg',
     name: 'Trovão de Izumo',
     cost: 2,
     type: 'ATTACK',
@@ -1652,6 +1693,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_river_drag: {
     id: 'orochi_river_drag',
+    artworkPath: './assets/cards/orochi_river_drag.jpg',
     name: 'Corrente do Rio Hi',
     cost: 0,
     type: 'SKILL',
@@ -1672,6 +1714,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_kusanagi_draw: {
     id: 'orochi_kusanagi_draw',
+    artworkPath: './assets/cards/orochi_kusanagi_draw.jpg',
     name: 'Desembainhar Celeste',
     cost: 2,
     type: 'ATTACK',
@@ -1696,6 +1739,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_oni_stance: {
     id: 'orochi_oni_stance',
+    artworkPath: './assets/cards/orochi_oni_stance.jpg',
     name: 'Postura do Oni',
     cost: 1,
     type: 'POWER',
@@ -1743,6 +1787,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 5 (ÉPICO): SIGURD E O DRAGÃO FAFNIR (10 cartas) =====
   volsung_gram_cleave: {
     id: 'volsung_gram_cleave',
+    artworkPath: './assets/cards/volsung_gram_cleave.jpg',
     name: 'Fender a Bigorna',
     cost: 2,
     type: 'ATTACK',
@@ -1764,6 +1809,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_trench_ambush: {
     id: 'volsung_trench_ambush',
+    artworkPath: './assets/cards/volsung_trench_ambush.jpg',
     name: 'Emboscada da Vala',
     cost: 1,
     type: 'ATTACK',
@@ -1785,6 +1831,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_dragon_blood: {
     id: 'volsung_dragon_blood',
+    artworkPath: './assets/cards/volsung_dragon_blood.jpg',
     name: 'Sangue do Dragão',
     cost: 1,
     type: 'POWER',
@@ -1829,6 +1876,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_hindarfjall_wall: {
     id: 'volsung_hindarfjall_wall',
+    artworkPath: './assets/cards/volsung_hindarfjall_wall.jpg',
     name: 'Muro de Hindarfjall',
     cost: 1,
     type: 'SKILL',
@@ -1850,6 +1898,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_andvari_venom: {
     id: 'volsung_andvari_venom',
+    artworkPath: './assets/cards/volsung_andvari_venom.jpg',
     name: 'Peçonha de Gnitaheiðr',
     cost: 1,
     type: 'ATTACK',
@@ -1873,6 +1922,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_wolf_pelt: {
     id: 'volsung_wolf_pelt',
+    artworkPath: './assets/cards/volsung_wolf_pelt.jpg',
     name: 'Pele de Úlfhéðinn',
     cost: 1,
     type: 'ATTACK',
@@ -1895,6 +1945,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_odin_counsel: {
     id: 'volsung_odin_counsel',
+    artworkPath: './assets/cards/volsung_odin_counsel.jpg',
     name: 'Conselho do Andarilho',
     cost: 0,
     type: 'SKILL',
@@ -1917,6 +1968,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_valkyrie_feint: {
     id: 'volsung_valkyrie_feint',
+    artworkPath: './assets/cards/volsung_valkyrie_feint.jpg',
     name: 'Passo de Brynhild',
     cost: 1,
     type: 'SKILL',
@@ -1938,6 +1990,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_sigmund_toast: {
     id: 'volsung_sigmund_toast',
+    artworkPath: './assets/cards/volsung_sigmund_toast.jpg',
     name: 'Brinde Imune',
     cost: 1,
     type: 'SKILL',
@@ -1958,6 +2011,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_hoard_sweep: {
     id: 'volsung_hoard_sweep',
+    artworkPath: './assets/cards/volsung_hoard_sweep.jpg',
     name: 'Chuva de Ouro',
     cost: 2,
     type: 'ATTACK',
@@ -1979,6 +2033,7 @@ export const CARDS: Record<string, CardDefinition> = {
   // ===== MITO 6 (APOCALÍPTICO): TIFONOMAQUIA — A IRA DE TÍFON (10 cartas) =====
   typhon_etna_bolt: {
     id: 'typhon_etna_bolt',
+    artworkPath: './assets/cards/typhon_etna_bolt.jpg',
     name: 'Raio do Etna',
     cost: 1,
     type: 'ATTACK',
@@ -2000,6 +2055,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_volcanic_crust: {
     id: 'typhon_volcanic_crust',
+    artworkPath: './assets/cards/typhon_volcanic_crust.jpg',
     name: 'Crosta Vulcânica',
     cost: 1,
     type: 'SKILL',
@@ -2019,6 +2075,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_hydra_venom: {
     id: 'typhon_hydra_venom',
+    artworkPath: './assets/cards/typhon_hydra_venom.jpg',
     name: 'Sangue da Hidra',
     cost: 1,
     type: 'ATTACK',
@@ -2043,6 +2100,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_storm_gale: {
     id: 'typhon_storm_gale',
+    artworkPath: './assets/cards/typhon_storm_gale.jpg',
     name: 'Vendaval de Tífon',
     cost: 2,
     type: 'ATTACK',
@@ -2066,6 +2124,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_orthrus_bite: {
     id: 'typhon_orthrus_bite',
+    artworkPath: './assets/cards/typhon_orthrus_bite.jpg',
     name: 'Mordida Bicéfala',
     cost: 1,
     type: 'ATTACK',
@@ -2085,6 +2144,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_olympus_fall: {
     id: 'typhon_olympus_fall',
+    artworkPath: './assets/cards/typhon_olympus_fall.jpg',
     name: 'Queda do Olimpo',
     cost: 2,
     type: 'ATTACK',
@@ -2106,6 +2166,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_cilician_mist: {
     id: 'typhon_cilician_mist',
+    artworkPath: './assets/cards/typhon_cilician_mist.jpg',
     name: 'Névoa da Cilícia',
     cost: 1,
     type: 'SKILL',
@@ -2127,6 +2188,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_ash_surge: {
     id: 'typhon_ash_surge',
+    artworkPath: './assets/cards/typhon_ash_surge.jpg',
     name: 'Sopro das Cinzas',
     cost: 0,
     type: 'SKILL',
@@ -2149,6 +2211,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_echidna_coil: {
     id: 'typhon_echidna_coil',
+    artworkPath: './assets/cards/typhon_echidna_coil.jpg',
     name: 'Abraço de Equidna',
     cost: 1,
     type: 'POWER',
@@ -2192,6 +2255,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_phoenix_ember: {
     id: 'typhon_phoenix_ember',
+    artworkPath: './assets/cards/typhon_phoenix_ember.jpg',
     name: 'Brasa Profunda',
     cost: 1,
     type: 'SKILL',

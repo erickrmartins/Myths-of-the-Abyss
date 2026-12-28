@@ -14,6 +14,24 @@ export function CardArtwork({ card }: CardArtworkProps) {
   const uid = useId().replace(/:/g, '');
   const gradId = `cardMist-${card.id}-${uid}`;
   const glowId = `caGlow-${card.id}-${uid}`;
+
+  if (card.artworkPath) {
+    return (
+      <img
+        src={card.artworkPath}
+        alt=""
+        aria-hidden="true"
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: 'center',
+          display: 'block',
+        }}
+      />
+    );
+  }
+
   const id = card.id;
   const firstEffect = card.effects[0];
   const hasPoison = card.effects.some((e) => e.statusId === 'POISON');
