@@ -13,6 +13,7 @@ import {
 import { createRng } from '../../src/core/rng/seededRng';
 import type {
   CharacterState,
+  DeckCardInstance,
   EnemyDefinition,
   RelicEffectDefinition,
   RelicInstance,
@@ -40,6 +41,10 @@ function makeRelic(effectId: keyof typeof RELIC_EFFECTS): RelicInstance {
   };
 }
 
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `rel-${idx + 1}-${c.id}`, cardId: c.id }));
+}
+
 function makeChar(overrides?: Partial<CharacterState>): CharacterState {
   return {
     raceId: 'shadow',
@@ -47,13 +52,13 @@ function makeChar(overrides?: Partial<CharacterState>): CharacterState {
     maxHp: 30,
     gold: 0,
     stats: { strength: 2, agility: 3, intellect: 2, constitution: 3 },
-    deck: [
+    deck: toDeck(
       CARDS.starter_strike,
       CARDS.starter_defend,
       CARDS.starter_potion,
       CARDS.daedalus_thread_pull,
-      CARDS.starter_strike,
-    ],
+      CARDS.starter_strike
+    ),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -101,6 +106,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let ctx = initCombat(char, [minion, tank], createRng(14), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     // ON_COMBAT_START (+10 Pele Petrificada) + ON_TURN_START (+3 Guarda Persistente)
@@ -136,6 +142,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let fullCtx = initCombat(fullChar, [tank], createRng(19), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     const fullPotion = fullCtx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
     const fullEnergyBefore = fullCtx.combat.energy;
@@ -163,7 +170,12 @@ describe('relics complete coverage & deck reshuffle', () => {
     const char = makeChar({
       hp: 15,
       maxHp: 30,
-      deck: [CARDS.starter_potion, CARDS.daedalus_thread_pull, CARDS.starter_strike, CARDS.starter_defend],
+      deck: toDeck(
+        CARDS.starter_potion,
+        CARDS.daedalus_thread_pull,
+        CARDS.starter_strike,
+        CARDS.starter_defend
+      ),
       relics: [
         makeRelic('relic_effect_retaliate_status'),
         {
@@ -182,6 +194,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let ctx = initCombat(char, [makeDummy({ maxHp: 40 })], createRng(21), customEffects, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     // Trigger ON_HEAL via starter_potion
@@ -258,7 +271,9 @@ describe('relics complete coverage & deck reshuffle', () => {
   });
 
   it('uses shared drawCards in relic hooks and emits overflow discard logs identically (#16)', () => {
-    const fullHandDeck = Array.from({ length: 12 }, () => CARDS.starter_strike);
+    const fullHandDeck = toDeck(
+      ...Array.from({ length: 12 }, () => CARDS.starter_strike)
+    );
     const char = makeChar({
       deck: fullHandDeck,
       relics: [makeRelic('relic_effect_start_draw')],
@@ -266,6 +281,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     const ctx = initCombat(char, [makeDummy()], createRng(15), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctx.combat.hand.length).toBe(7);
 
@@ -378,13 +394,13 @@ describe('relics complete coverage & deck reshuffle', () => {
     const char = makeChar({
       divineElementIds: [divineId],
       relics: [makeRelic('relic_effect_turn_block')],
-      deck: [
+      deck: toDeck(
         CARDS.starter_strike,
         CARDS.starter_strike,
         CARDS.starter_defend,
         CARDS.starter_strike,
-        CARDS.starter_strike,
-      ],
+        CARDS.starter_strike
+      ),
     });
 
     let ctx = initCombat(char, [baseEnemy], createRng(77), RELIC_EFFECTS, {

@@ -4,8 +4,12 @@ import {
   resolveEventChoice,
 } from '../../src/core/events/eventEngine';
 import { createRng } from '../../src/core/rng/seededRng';
-import type { CharacterState, EventChoice } from '../../src/core/types';
+import type { CharacterState, DeckCardInstance, EventChoice } from '../../src/core/types';
 import { CARDS, EVENTS, GAME_CATALOGS, MYTHS } from '../../src/data';
+
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `ev-${idx + 1}-${c.id}`, cardId: c.id }));
+}
 
 function makeChar(overrides?: Partial<CharacterState>): CharacterState {
   return {
@@ -14,7 +18,7 @@ function makeChar(overrides?: Partial<CharacterState>): CharacterState {
     maxHp: 20,
     gold: 25,
     stats: { strength: 2, agility: 2, intellect: 2, constitution: 2 },
-    deck: [CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion],
+    deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -70,7 +74,7 @@ describe('eventEngine', () => {
     ).toBeNull();
 
     // #53: Minimum 1 card floor prevents removing the sole remaining card
-    const oneCardChar = makeChar({ deck: [CARDS.starter_strike] });
+    const oneCardChar = makeChar({ deck: toDeck(CARDS.starter_strike) });
     expect(
       resolveEventChoice(
         oneCardChar,
@@ -97,7 +101,7 @@ describe('eventEngine', () => {
       createRng(5)
     )!;
     expect(r1.character.deck.length).toBe(4);
-    expect(r1.character.deck[3].id).toBe('daedalus_thread_pull');
+    expect(r1.character.deck[3].cardId).toBe('daedalus_thread_pull');
     expect(r1.character.gold).toBe(20);
     expect(r1.goldEarnedDelta).toBe(10);
 
@@ -145,7 +149,7 @@ describe('eventEngine', () => {
       GAME_CATALOGS,
       createRng(7)
     )!;
-    expect(r3.character.deck.map((c) => c.id)).toEqual(['starter_strike', 'starter_potion']);
+    expect(r3.character.deck.map((c) => c.cardId)).toEqual(['starter_strike', 'starter_potion']);
   });
 
   it('handles addRelic + negative maxHpDelta clamping, lethal hpDelta, and pending combat triggers', () => {

@@ -438,11 +438,12 @@ export function ShopScreen() {
           <RibbonTitle title="Escolha uma Carta para Expurgar" />
           <DeckCardGrid
             cards={state.character.deck}
+            cardsCatalog={catalogs.cards}
             stats={state.character.stats}
             keyPrefix="shop-rem"
-            onSelect={(idx) => {
+            onSelect={(uid, idx) => {
               playUiSfx('CARD_PURGE');
-              dispatch({ type: 'REMOVE_SHOP_CARD', deckIndex: idx });
+              dispatch({ type: 'REMOVE_SHOP_CARD', cardUid: uid, deckIndex: idx });
               setSelectingRemoval(false);
             }}
           />

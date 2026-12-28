@@ -1,3 +1,9 @@
+import {
+  addCardToDeck,
+  computeNextCardUid,
+  findDeckCardTarget,
+  removeCardFromDeck,
+} from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import type {
   CharacterState,
@@ -93,6 +99,7 @@ export interface AppliedEventResult {
   outcomeText: string;
   triggerCombatEnemyIds?: string[];
   nextRng: RngState;
+  nextCardUid: number;
 }
 
 /**
@@ -102,11 +109,12 @@ export interface AppliedEventResult {
 export function resolveEventChoice(
   character: CharacterState,
   choice: EventChoice,
-  discardDeckIndex: number | undefined,
+  discardTarget: number | { uid?: string; deckIndex?: number } | undefined,
   myth: MythDefinition,
   usedRelicEffectIds: readonly string[],
   catalogs: GameCatalogs,
-  rng: RngState
+  rng: RngState,
+  nextCardUid?: number
 ): AppliedEventResult | null {
   if (
     choice.requiresGold !== undefined &&
@@ -117,12 +125,19 @@ export function resolveEventChoice(
   if (choice.requiresDeckCard && character.deck.length <= 1) {
     return null;
   }
+  const targetObj =
+    discardTarget === undefined
+      ? {}
+      : typeof discardTarget === 'number'
+      ? { deckIndex: discardTarget }
+      : discardTarget;
+  const resolvedDiscardIdx =
+    discardTarget !== undefined
+      ? findDeckCardTarget(character.deck, targetObj)
+      : -1;
   if (
     choice.outcome.removeCard &&
-    (character.deck.length <= 1 ||
-      discardDeckIndex === undefined ||
-      discardDeckIndex < 0 ||
-      discardDeckIndex >= character.deck.length)
+    (character.deck.length <= 1 || resolvedDiscardIdx === -1)
   ) {
     return null;
   }
@@ -130,22 +145,31 @@ export function resolveEventChoice(
   let nextChar: CharacterState = { ...character };
   let nextUsedRelics = [...usedRelicEffectIds];
   let nextRng = rng;
+  let updatedCardUid = computeNextCardUid(nextChar.deck, nextCardUid);
   let addedModifierId: string | undefined;
   let goldEarnedDelta = 0;
 
   const outcome = choice.outcome;
 
-  if (outcome.removeCard && discardDeckIndex !== undefined) {
-    nextChar = {
-      ...nextChar,
-      deck: nextChar.deck.filter((_, idx) => idx !== discardDeckIndex),
-    };
+  if (outcome.removeCard && resolvedDiscardIdx !== -1) {
+    const removedRes = removeCardFromDeck(nextChar.deck, {
+      deckIndex: resolvedDiscardIdx,
+    });
+    if (removedRes) {
+      nextChar = { ...nextChar, deck: removedRes.deck };
+    }
   }
 
   if (outcome.addCardId) {
     const cardDef = catalogs.cards[outcome.addCardId];
     if (cardDef) {
-      nextChar = { ...nextChar, deck: [...nextChar.deck, cardDef] };
+      const addedRes = addCardToDeck(
+        nextChar.deck,
+        cardDef.id,
+        updatedCardUid
+      );
+      nextChar = { ...nextChar, deck: addedRes.deck };
+      updatedCardUid = addedRes.nextCardUid;
     }
   }
 
@@ -195,5 +219,6 @@ export function resolveEventChoice(
     outcomeText: `${outcome.description}${extraOutcome}`,
     triggerCombatEnemyIds: outcome.triggerCombatEnemyIds,
     nextRng,
+    nextCardUid: updatedCardUid,
   };
 }

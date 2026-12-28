@@ -14,8 +14,12 @@ import {
   SHOP_REROLL_PRICE,
 } from '../../src/core/events/shopEngine';
 import { createRng } from '../../src/core/rng/seededRng';
-import type { CharacterState } from '../../src/core/types';
+import type { CharacterState, DeckCardInstance } from '../../src/core/types';
 import { CARDS, GAME_CATALOGS, MYTHS, RELIC_EFFECTS } from '../../src/data';
+
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `sh-${idx + 1}-${c.id}`, cardId: c.id }));
+}
 
 function makeRichChar(): CharacterState {
   return {
@@ -24,7 +28,7 @@ function makeRichChar(): CharacterState {
     maxHp: 20,
     gold: 200,
     stats: { strength: 2, agility: 2, intellect: 2, constitution: 2 },
-    deck: [CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion],
+    deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -55,7 +59,7 @@ describe('preparation, shop & hybrid relic pools', () => {
       )
     ).toBeNull();
 
-    const singleCardChar = { ...makeRichChar(), deck: [CARDS.starter_strike] };
+    const singleCardChar = { ...makeRichChar(), deck: toDeck(CARDS.starter_strike) };
     expect(
       applyPreparationGacha(
         singleCardChar,
@@ -70,11 +74,11 @@ describe('preparation, shop & hybrid relic pools', () => {
     for (let s = 1; s <= 100; s++) {
       const charWithMythCard = {
         ...makeRichChar(),
-        deck: [
+        deck: toDeck(
           CARDS.daedalus_bronze_slash,
           CARDS.starter_defend,
-          CARDS.starter_potion,
-        ],
+          CARDS.starter_potion
+        ),
       };
       const res = applyPreparationGacha(
         charWithMythCard,
@@ -152,7 +156,7 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(removeShopCard(removal.character, removal.shopState, 0)).toBeNull();
 
     // #53: Cannot remove sole remaining card in Shop or Preparation Gacha
-    const oneCardChar = { ...makeRichChar(), deck: [CARDS.starter_strike] };
+    const oneCardChar = { ...makeRichChar(), deck: toDeck(CARDS.starter_strike) };
     expect(removeShopCard(oneCardChar, shopState, 0)).toBeNull();
     expect(
       applyPreparationGacha(

@@ -332,12 +332,14 @@ export function PreparationScreen() {
           <RibbonTitle title="Escolha 1 Carta para Sacrificar" />
           <DeckCardGrid
             cards={state.character.deck}
+            cardsCatalog={catalogs.cards}
             stats={state.character.stats}
             keyPrefix="gacha"
-            onSelect={(idx) => {
+            onSelect={(uid, idx) => {
               playUiSfx('CARD_PURGE');
               dispatch({
                 type: 'CHOOSE_PREPARATION_GACHA',
+                discardCardUid: uid,
                 discardDeckIndex: idx,
               });
             }}

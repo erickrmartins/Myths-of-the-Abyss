@@ -28,6 +28,15 @@ export interface CardEffect {
 
 export type CardKind = 'ATTACK' | 'SKILL' | 'POWER';
 
+export interface CardUpgradeDefinition {
+  name?: string;
+  cost?: number;
+  description?: string;
+  exhaust?: boolean;
+  effects?: CardEffect[];
+  powerHooks?: PassiveHookDescriptor[];
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -39,4 +48,11 @@ export interface CardDefinition {
   exhaust?: boolean;
   effects: CardEffect[];
   powerHooks?: PassiveHookDescriptor[];
+  upgrade?: CardUpgradeDefinition;
+}
+
+export interface DeckCardInstance {
+  uid: string;
+  cardId: string;
+  upgraded?: boolean;
 }

@@ -1,3 +1,8 @@
+import {
+  addCardToDeck,
+  computeNextCardUid,
+  removeCardFromDeck,
+} from '../deck/deckService';
 import { rollUniqueRelic } from '../events/relicPool';
 import { createRng, pickOne, shuffle } from '../rng/seededRng';
 import type {
@@ -23,6 +28,7 @@ const ECHO_EFFECT_SALT = 0x85ebca6b;
 export interface AppliedOpeningEchoResult {
   character: CharacterState;
   usedRelicEffectIds: string[];
+  nextCardUid: number;
 }
 
 /**
@@ -56,8 +62,10 @@ export function applyOpeningEcho(
   echoId: string | undefined,
   firstMyth: MythDefinition | undefined,
   seed: number,
-  catalogs: GameCatalogs
+  catalogs: GameCatalogs,
+  nextCardUid?: number
 ): AppliedOpeningEchoResult {
+  let updatedCardUid = computeNextCardUid(character.deck, nextCardUid);
   if (
     !echoId ||
     !catalogs.openingEchoes ||
@@ -66,6 +74,7 @@ export function applyOpeningEcho(
     return {
       character,
       usedRelicEffectIds: [...usedRelicEffectIds],
+      nextCardUid: updatedCardUid,
     };
   }
   const echo = catalogs.openingEchoes[echoId];
@@ -73,6 +82,7 @@ export function applyOpeningEcho(
     return {
       character,
       usedRelicEffectIds: [...usedRelicEffectIds],
+      nextCardUid: updatedCardUid,
     };
   }
 
@@ -90,9 +100,12 @@ export function applyOpeningEcho(
       if (nextDeck.length <= 1) {
         break;
       }
-      const idx = nextDeck.findIndex((card) => card.id === cardId);
-      if (idx !== -1) {
-        nextDeck = nextDeck.filter((_, i) => i !== idx);
+      const target = nextDeck.find((entry) => entry.cardId === cardId);
+      if (target) {
+        const removed = removeCardFromDeck(nextDeck, { uid: target.uid });
+        if (removed) {
+          nextDeck = removed.deck;
+        }
       }
     }
   }
@@ -101,7 +114,9 @@ export function applyOpeningEcho(
     for (const cardId of echo.addCardIds) {
       const cardDef = catalogs.cards[cardId];
       if (cardDef) {
-        nextDeck.push(cardDef);
+        const added = addCardToDeck(nextDeck, cardDef.id, updatedCardUid);
+        nextDeck = added.deck;
+        updatedCardUid = added.nextCardUid;
       }
     }
   }
@@ -115,7 +130,9 @@ export function applyOpeningEcho(
       for (let i = 0; i < echo.addRandomMythPoolCards; i++) {
         const pick = pickOne(mythPoolCards, echoRng);
         echoRng = pick.nextRng;
-        nextDeck.push(pick.item);
+        const added = addCardToDeck(nextDeck, pick.item.id, updatedCardUid);
+        nextDeck = added.deck;
+        updatedCardUid = added.nextCardUid;
       }
     }
   }
@@ -179,5 +196,6 @@ export function applyOpeningEcho(
       relics: nextRelics,
     },
     usedRelicEffectIds: nextUsedRelicEffectIds,
+    nextCardUid: updatedCardUid,
   };
 }

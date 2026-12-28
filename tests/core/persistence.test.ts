@@ -283,7 +283,7 @@ describe('storageAdapter persistence (#3)', () => {
   it('migrates legacy v1 payloads (without schemaVersion) across all 6 persistable phases and hydrates catalogs (#115)', () => {
     const { store } = installMemoryStorageMock();
 
-    expect(SAVE_SCHEMA_VERSION).toBe(2);
+    expect(SAVE_SCHEMA_VERSION).toBe(3);
     expect(HISTORY_SCHEMA_VERSION).toBe(2);
 
     const baseState = runReducer(
@@ -409,7 +409,10 @@ describe('storageAdapter persistence (#3)', () => {
       expect(loaded!.challengePactIds).toEqual([]);
       expect(loaded!.character.divineElementIds).toEqual([]);
       expect(loaded!.character.mutationIds).toEqual([]);
-      expect(loaded!.character.deck[0]).toEqual(GAME_CATALOGS.cards.starter_strike);
+      expect(loaded!.character.deck[0]).toEqual({
+        uid: 'c-1-starter_strike',
+        cardId: 'starter_strike',
+      });
     }
 
     // Verify specific catalog hydrations

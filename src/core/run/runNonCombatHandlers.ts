@@ -45,9 +45,19 @@ export function handleShopAction(
 
   switch (action.type) {
     case 'BUY_SHOP_CARD': {
-      const res = buyShopCard(state.character, state.shopState, action.offerId);
+      const res = buyShopCard(
+        state.character,
+        state.shopState,
+        action.offerId,
+        state.nextCardUid
+      );
       return res
-        ? { ...state, character: res.character, shopState: res.shopState }
+        ? {
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+            nextCardUid: res.nextCardUid,
+          }
         : state;
     }
     case 'BUY_SHOP_RELIC': {
@@ -67,7 +77,10 @@ export function handleShopAction(
         : state;
     }
     case 'REMOVE_SHOP_CARD': {
-      const res = removeShopCard(state.character, state.shopState, action.deckIndex);
+      const res = removeShopCard(state.character, state.shopState, {
+        uid: action.cardUid,
+        deckIndex: action.deckIndex,
+      });
       return res
         ? { ...state, character: res.character, shopState: res.shopState }
         : state;
@@ -137,10 +150,11 @@ export function handlePreparationAction(
       const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
       const gacha = applyPreparationGacha(
         state.character,
-        action.discardDeckIndex,
+        { uid: action.discardCardUid, deckIndex: action.discardDeckIndex },
         currentMyth,
         catalogs,
-        state.rng
+        state.rng,
+        state.nextCardUid
       );
       if (!gacha) {
         return state;
@@ -148,6 +162,7 @@ export function handlePreparationAction(
       return {
         ...state,
         character: gacha.character,
+        nextCardUid: gacha.nextCardUid,
         rng: gacha.nextRng,
         preparationState: {
           ...state.preparationState,
@@ -200,11 +215,12 @@ export function handleEventAction(
     const res = resolveEventChoice(
       state.character,
       choice,
-      action.discardDeckIndex,
+      { uid: action.discardCardUid, deckIndex: action.discardDeckIndex },
       currentMyth,
       state.usedRelicEffectIds,
       catalogs,
-      state.rng
+      state.rng,
+      state.nextCardUid
     );
     if (!res) {
       return state;
@@ -214,6 +230,7 @@ export function handleEventAction(
       const defeatedState: RunState = {
         ...state,
         character: res.character,
+        nextCardUid: res.nextCardUid,
         rng: res.nextRng,
         usedRelicEffectIds: res.usedRelicEffectIds,
         goldEarned: state.goldEarned + res.goldEarnedDelta,
@@ -233,6 +250,7 @@ export function handleEventAction(
     return {
       ...state,
       character: res.character,
+      nextCardUid: res.nextCardUid,
       rng: res.nextRng,
       usedRelicEffectIds: res.usedRelicEffectIds,
       goldEarned: state.goldEarned + res.goldEarnedDelta,

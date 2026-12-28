@@ -1,3 +1,8 @@
+import {
+  computeNextCardUid,
+  isDeckCardInstance,
+  migrateLegacyDeckEntry,
+} from '../deck/deckService';
 import type { RelicInstance } from '../types/relics';
 import type {
   ChallengePactDefinition,
@@ -9,7 +14,7 @@ import type {
  * Schema version constants for client-side persistence payloads (#115).
  * Payloads omitting `schemaVersion` are treated as legacy `v1`.
  */
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 export const HISTORY_SCHEMA_VERSION = 2;
 
 export const MAX_RECENT_RUNS = 8;
@@ -316,6 +321,16 @@ export function migrateSavedRun(
   const rawChar = isPlainRecord(rest.character)
     ? cloneSafeRecord(rest.character)
     : undefined;
+  const migratedDeck = rawChar && Array.isArray(rawChar.deck)
+    ? rawChar.deck.map((card, idx) =>
+        migrateLegacyDeckEntry(card, catalogs.cards, idx + 1)
+      )
+    : rawChar?.deck;
+
+  const validDeckEntries = Array.isArray(migratedDeck)
+    ? migratedDeck.filter(isDeckCardInstance)
+    : [];
+
   const character = rawChar
     ? {
         ...rawChar,
@@ -327,11 +342,14 @@ export function migrateSavedRun(
         relics: Array.isArray(rawChar.relics)
           ? rawChar.relics.map((relic) => hydrateRelic(relic, catalogs))
           : rawChar.relics ?? [],
-        deck: Array.isArray(rawChar.deck)
-          ? rawChar.deck.map((card) => hydrateCard(card, catalogs))
-          : rawChar.deck,
+        deck: migratedDeck,
       }
     : rest.character;
+
+  const nextCardUid =
+    typeof rest.nextCardUid === 'number' && Number.isInteger(rest.nextCardUid)
+      ? Math.max(rest.nextCardUid, computeNextCardUid(validDeckEntries))
+      : computeNextCardUid(validDeckEntries);
 
   const rawReward = isPlainRecord(rest.pendingReward)
     ? cloneSafeRecord(rest.pendingReward)
@@ -435,6 +453,7 @@ export function migrateSavedRun(
     currentNodeId: rest.currentNodeId ?? null,
     usedRelicEffectIds: rest.usedRelicEffectIds ?? [],
     modifierIds: rest.modifierIds ?? [],
+    nextCardUid,
     challengePactIds,
     character,
     activeCombat: rest.phase === 'COMBAT' ? rest.activeCombat ?? null : null,

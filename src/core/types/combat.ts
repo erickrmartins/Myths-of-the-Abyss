@@ -1,4 +1,4 @@
-import type { CardDefinition, StatusId } from './cards';
+import type { CardDefinition, DeckCardInstance, StatusId } from './cards';
 import type { PassiveHookDescriptor, RelicInstance } from './relics';
 import type { Stats } from './stats';
 
@@ -11,7 +11,7 @@ export interface CharacterState {
   maxHp: number;
   gold: number;
   stats: Stats;
-  deck: CardDefinition[];
+  deck: DeckCardInstance[];
   divineElementIds: string[];
   relics: RelicInstance[];
   mutationIds: string[];
@@ -45,6 +45,8 @@ export interface EnemyDefinition {
 
 export interface CombatCardInstance {
   instanceId: string;
+  deckCardUid?: string;
+  upgraded?: boolean;
   definition: CardDefinition;
 }
 

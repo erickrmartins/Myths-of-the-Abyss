@@ -1,3 +1,4 @@
+import { createStarterDeck } from '../deck/deckService';
 import { createShopState } from '../events/shopEngine';
 import {
   buildMythMapWithRng,
@@ -7,7 +8,6 @@ import {
 } from '../map/mapEngine';
 import { createRng } from '../rng/seededRng';
 import type {
-  CardDefinition,
   ChallengePactId,
   GameCatalogs,
   RunAction,
@@ -34,9 +34,11 @@ export function createInitialRunState(
   const race = catalogs.races[raceId] ?? Object.values(catalogs.races)[0];
   const initialStats = { ...race.initialStats };
   const maxHp = initialStats.constitution * 10;
-  const starterDeck = race.starterDeckIds
-    .map((id) => catalogs.cards[id])
-    .filter((c): c is CardDefinition => Boolean(c));
+  const { deck: starterDeck, nextCardUid } = createStarterDeck(
+    race.starterDeckIds,
+    catalogs.cards,
+    1
+  );
 
   return {
     seed,
@@ -70,6 +72,7 @@ export function createInitialRunState(
     eventState: null,
     divineChoices: [],
     modifierIds: [],
+    nextCardUid,
     challengePactIds: [],
     runSummary: null,
   };
@@ -120,7 +123,8 @@ export function runReducer(
         validEchoId,
         firstMyth,
         seed,
-        catalogs
+        catalogs,
+        base.nextCardUid
       );
 
       const validPacts: ChallengePactId[] = Array.from(
@@ -140,6 +144,7 @@ export function runReducer(
         ...base,
         character: echoApplied.character,
         usedRelicEffectIds: echoApplied.usedRelicEffectIds,
+        nextCardUid: echoApplied.nextCardUid,
         rng: mapResult.nextRng,
         mythOrder: selected.mythOrder,
         currentMythIndex: 0,

@@ -1,3 +1,4 @@
+import { addCardToDeck } from '../deck/deckService';
 import { rollUniqueRelic } from '../events/relicPool';
 import type { RngState } from '../rng/seededRng';
 import { nextInt, pickOne, shuffle } from '../rng/seededRng';
@@ -222,12 +223,18 @@ export function handleRewardAction(
       if (!chosen) {
         return state;
       }
+      const added = addCardToDeck(
+        state.character.deck,
+        chosen.id,
+        state.nextCardUid
+      );
       return {
         ...state,
         character: {
           ...state.character,
-          deck: [...state.character.deck, chosen],
+          deck: added.deck,
         },
+        nextCardUid: added.nextCardUid,
         pendingReward: {
           ...state.pendingReward,
           cardClaimed: true,

@@ -76,6 +76,18 @@ function isValidCardDef(card: unknown): boolean {
   );
 }
 
+function isValidDeckCardInstance(card: unknown): boolean {
+  return (
+    isPlainRecord(card) &&
+    typeof card.uid === 'string' &&
+    card.uid.length > 0 &&
+    typeof card.cardId === 'string' &&
+    card.cardId.length > 0 &&
+    Object.prototype.hasOwnProperty.call(GAME_CATALOGS.cards, card.cardId) &&
+    (card.upgraded === undefined || typeof card.upgraded === 'boolean')
+  );
+}
+
 function isValidRelic(relic: unknown): boolean {
   return (
     isPlainRecord(relic) &&
@@ -165,7 +177,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     !char.relics.every(isValidRelic) ||
     !Array.isArray(char.deck) ||
     char.deck.length === 0 ||
-    !char.deck.every(isValidCardDef)
+    !char.deck.every(isValidDeckCardInstance)
   ) {
     return false;
   }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { endPlayerTurn, initCombat, playCard } from '../src/core/combat/combatEngine';
+import { createStarterDeck } from '../src/core/deck/deckService';
 import { resolveEventChoice } from '../src/core/events/eventEngine';
 import { createRng } from '../src/core/rng/seededRng';
 import { createInitialRunState, runReducer } from '../src/core/run/runReducer';
@@ -29,7 +30,16 @@ export function runParityChecks(): void {
     [tributo],
     createRng(77),
     GAME_CATALOGS.relicEffects,
-    { isBossCombat: false, isEliteCombat: false }
+    {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: {
+        cards: GAME_CATALOGS.cards,
+        enemies: GAME_CATALOGS.enemies,
+        divineElements: GAME_CATALOGS.divineElements,
+        challengePacts: GAME_CATALOGS.challengePacts,
+      },
+    }
   );
   assert.equal(directCtx.combat.turn, 1);
   assert.equal(directCtx.combat.activeTurnOrder, 'PLAYER_FIRST');
@@ -69,30 +79,42 @@ export function runParityChecks(): void {
     [ave],
     createRng(19),
     GAME_CATALOGS.relicEffects,
-    { isBossCombat: false, isEliteCombat: false }
+    {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: { cards: GAME_CATALOGS.cards },
+    }
   );
   assert.equal(directAmbush.combat.activeTurnOrder, 'ENEMY_FIRST');
   assert.equal(simAmbush.ambushHpLost, directAmbush.combat.openingAmbush?.totalHpLost ?? 0);
 
   // Verify 0-cost DRAW cantrip does not end player turn prematurely in simulateSingleCombat (#93)
+  const cantripDeck = createStarterDeck(
+    [
+      'daedalus_thread_pull',
+      'starter_strike',
+      'starter_strike',
+      'starter_strike',
+      'starter_strike',
+      'starter_strike',
+      'starter_strike',
+    ],
+    GAME_CATALOGS.cards
+  ).deck;
   const cantripHero = {
     ...baseState.character,
-    deck: [
-      GAME_CATALOGS.cards.daedalus_thread_pull,
-      GAME_CATALOGS.cards.starter_strike,
-      GAME_CATALOGS.cards.starter_strike,
-      GAME_CATALOGS.cards.starter_strike,
-      GAME_CATALOGS.cards.starter_strike,
-      GAME_CATALOGS.cards.starter_strike,
-      GAME_CATALOGS.cards.starter_strike,
-    ],
+    deck: cantripDeck,
   };
   let cantripCtx = initCombat(
     cantripHero,
     [GAME_CATALOGS.enemies.guarda_cretense],
     createRng(42),
     GAME_CATALOGS.relicEffects,
-    { isBossCombat: false, isEliteCombat: false }
+    {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: { cards: GAME_CATALOGS.cards },
+    }
   );
   const cantripId = cantripCtx.combat.hand.find(
     (c) => c.definition.id === 'daedalus_thread_pull'
@@ -250,7 +272,7 @@ export function runParityChecks(): void {
   );
   assert.ok(directCardRes);
   assert.equal(afterCardEvent.character.deck.length, cardEventState.character.deck.length + 1);
-  assert.equal(afterCardEvent.character.deck.at(-1)?.id, 'daedalus_thread_pull');
+  assert.equal(afterCardEvent.character.deck.at(-1)?.cardId, 'daedalus_thread_pull');
   assert.deepEqual(afterCardEvent.character.deck, directCardRes.character.deck);
   assert.equal(afterCardEvent.character.gold, directCardRes.character.gold);
 

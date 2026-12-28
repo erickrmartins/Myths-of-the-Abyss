@@ -268,7 +268,7 @@ export function simulateCampaign(params: {
     finalMaxHp: state.character.maxHp,
     finalStats: { ...state.character.stats },
     finalDeckSize: state.character.deck.length,
-    finalDeckCardIds: state.character.deck.map((c) => c.id),
+    finalDeckCardIds: state.character.deck.map((c) => c.cardId),
     relicCount: state.character.relics.length,
     divineElementIds: [...state.character.divineElementIds],
     goldEarned: state.goldEarned,

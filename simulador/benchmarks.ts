@@ -1,3 +1,4 @@
+import { createStarterDeck } from '../src/core/deck/deckService';
 import { applyDivineElementChoice } from '../src/core/divine/divineEngine';
 import { createInitialRunState } from '../src/core/run/runReducer';
 import { GAME_CATALOGS } from '../src/data';
@@ -96,32 +97,41 @@ export function buildTierBaselineCharacters(catalogs: GameCatalogs): Record<Myth
   const killRelic = makeRelicByHook('ON_ENEMY_KILLED', catalogs, 1);
   const turnEndRelic = makeRelicByHook('ON_TURN_END', catalogs, 2);
 
+  const act2Add = createStarterDeck(
+    [
+      'daedalus_bronze_slash',
+      'daedalus_stone_shield',
+      'daedalus_labyrinth_vault',
+      'daedalus_automaton_spark',
+      'daedalus_serpent_bite',
+      'daedalus_thread_pull',
+    ],
+    catalogs.cards,
+    100
+  );
+
   act2Char = {
     ...act2Char,
-    deck: [
-      ...act2Char.deck,
-      catalogs.cards.daedalus_bronze_slash,
-      catalogs.cards.daedalus_stone_shield,
-      catalogs.cards.daedalus_labyrinth_vault,
-      catalogs.cards.daedalus_automaton_spark,
-      catalogs.cards.daedalus_serpent_bite,
-      catalogs.cards.daedalus_thread_pull,
-    ].filter(Boolean),
+    deck: [...act2Char.deck, ...act2Add.deck],
     relics: [combatStartRelic].filter((r): r is RelicInstance => Boolean(r)),
   };
 
   // Act 3 representative build (~campaign afterMyth2 median: 40 HP, 3/4/3/4 stats, ~19 cards, 3 relics)
   let act3Char = applyDivineElementChoice(act2Char, catalogs.divineElements.deity_athena_epic);
+  const act3Add = createStarterDeck(
+    [
+      'odyssey_trident_thrust',
+      'odyssey_sea_mist',
+      'odyssey_circe_venom',
+      'odyssey_shadow_strangle',
+      'odyssey_siren_cadence',
+    ],
+    catalogs.cards,
+    200
+  );
   act3Char = {
     ...act3Char,
-    deck: [
-      ...act3Char.deck,
-      catalogs.cards.odyssey_trident_thrust,
-      catalogs.cards.odyssey_sea_mist,
-      catalogs.cards.odyssey_circe_venom,
-      catalogs.cards.odyssey_shadow_strangle,
-      catalogs.cards.odyssey_siren_cadence,
-    ].filter(Boolean),
+    deck: [...act3Char.deck, ...act3Add.deck],
     relics: [combatStartRelic, killRelic, turnEndRelic].filter(
       (r): r is RelicInstance => Boolean(r)
     ),

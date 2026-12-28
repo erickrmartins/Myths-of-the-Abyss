@@ -12,6 +12,7 @@ import type {
   TurnOrder,
 } from '../types';
 import { drawCards, MAX_HAND_SIZE } from './deckDraw';
+import { resolveDeckCard } from '../deck/deckService';
 import {
   applyDamageToEnemyWithBlock,
   dispatchCombatHooks,
@@ -498,10 +499,21 @@ export function initCombat(
     };
   });
 
-  const deckInstances: CombatCardInstance[] = character.deck.map((def, idx) => ({
-    instanceId: `card-${idx}-${def.id}`,
-    definition: def,
-  }));
+  const cardsCatalog = hookCatalogs?.cards;
+  const deckInstances: CombatCardInstance[] = character.deck
+    .map<CombatCardInstance | null>((entry, idx) => {
+      const resolvedDef = resolveDeckCard(entry, cardsCatalog);
+      if (!resolvedDef) {
+        return null;
+      }
+      return {
+        instanceId: `card-${idx}-${resolvedDef.id}`,
+        deckCardUid: entry.uid,
+        ...(entry.upgraded ? { upgraded: true } : {}),
+        definition: resolvedDef,
+      };
+    })
+    .filter((item): item is CombatCardInstance => Boolean(item));
 
   const shuffled = shuffle(deckInstances, rng);
   const turnOrder = determineTurnOrder(character.stats.agility, enemies);

@@ -1,18 +1,21 @@
-import type { CardDefinition, Stats } from '../../core/types';
+import { resolveDeckCard } from '../../core/deck/deckService';
+import type { CardDefinition, DeckCardInstance, Stats } from '../../core/types';
 import { CardView } from './CardView';
 
 interface DeckCardGridProps {
-  cards: readonly CardDefinition[];
+  cards: readonly DeckCardInstance[];
+  cardsCatalog: Readonly<Record<string, CardDefinition>>;
   stats: Stats;
   keyPrefix: string;
-  onSelect: (index: number) => void;
+  onSelect: (cardUid: string, index: number) => void;
 }
 
 /**
- * Shared responsive 5-column card grid used inside deck purge/sacrifice modals (#49).
+ * Shared responsive 5-column card grid used inside deck purge/sacrifice/upgrade modals (#49, #117).
  */
 export function DeckCardGrid({
   cards,
+  cardsCatalog,
   stats,
   keyPrefix,
   onSelect,
@@ -29,15 +32,19 @@ export function DeckCardGrid({
         margin: '0 auto',
       }}
     >
-      {cards.map((card, idx) => (
-        <CardView
-          key={`${card.id}-${keyPrefix}-${idx}`}
-          card={card}
-          stats={stats}
-          playable
-          onClick={() => onSelect(idx)}
-        />
-      ))}
+      {cards.map((entry, idx) => {
+        const card = resolveDeckCard(entry, cardsCatalog);
+        if (!card) return null;
+        return (
+          <CardView
+            key={`${entry.uid}-${keyPrefix}`}
+            card={card}
+            stats={stats}
+            playable
+            onClick={() => onSelect(entry.uid, idx)}
+          />
+        );
+      })}
     </div>
   );
 }
