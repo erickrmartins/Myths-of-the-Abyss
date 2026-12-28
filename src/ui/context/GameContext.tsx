@@ -6,6 +6,7 @@ import {
   clearSavedRun,
   loadRunHistory,
   loadSavedRun,
+  recordCodexDiscovery,
   recordCompletedRun,
   type RunHistoryState,
   syncRunPersistence,
@@ -58,6 +59,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [activeOverlay, setActiveOverlay] = useState<GlobalOverlay>('NONE');
   const [pausedToStart, setPausedToStart] = useState(false);
   const recordedSummaryRef = useRef<RunState['runSummary']>(null);
+  const prevPhaseRef = useRef<RunState['phase']>(state.phase);
+  const combatEnemyIdsRef = useRef<string[]>([]);
 
   const dispatch: React.Dispatch<RunAction> = (action) => {
     if (action.type === 'START_RUN') {
@@ -78,6 +81,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     syncRunPersistence(state);
+    const prevPhase = prevPhaseRef.current;
+    prevPhaseRef.current = state.phase;
+
     if (
       state.phase === 'VICTORY' ||
       state.phase === 'DEFEAT' ||
@@ -93,9 +99,64 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       recordedSummaryRef.current = state.runSummary;
       setRunHistory(recordCompletedRun(state.runSummary));
     }
+
     if (state.phase === 'START') {
       recordedSummaryRef.current = null;
+      combatEnemyIdsRef.current = [];
+      return;
     }
+
+    const encounteredEnemyIds: string[] = [];
+    const defeatedEnemyIds: string[] = [];
+
+    if (state.phase === 'COMBAT' && state.activeCombat) {
+      const ids = state.activeCombat.enemies.map((e) => e.definitionId);
+      combatEnemyIdsRef.current = ids;
+      encounteredEnemyIds.push(...ids);
+      for (const e of state.activeCombat.enemies) {
+        if (e.hp <= 0) {
+          defeatedEnemyIds.push(e.definitionId);
+        }
+      }
+    } else if (
+      prevPhase === 'COMBAT' &&
+      (state.phase === 'REWARD' ||
+        state.phase === 'DIVINE_CHOICE' ||
+        state.phase === 'VICTORY') &&
+      combatEnemyIdsRef.current.length > 0
+    ) {
+      encounteredEnemyIds.push(...combatEnemyIdsRef.current);
+      defeatedEnemyIds.push(...combatEnemyIdsRef.current);
+      combatEnemyIdsRef.current = [];
+    } else if (state.phase === 'DEFEAT') {
+      combatEnemyIdsRef.current = [];
+    }
+
+    const seenCardIds = [
+      ...state.character.deck.map((d) => d.cardId),
+      ...(state.pendingReward?.cardChoices.map((c) => c.id) ?? []),
+      ...(state.shopState?.cardOffers.map((o) => o.card.id) ?? []),
+    ];
+    const seenRelicVisualIds = [
+      ...state.character.relics.map((r) => r.visualId),
+      ...(state.pendingReward?.relicChoice ? [state.pendingReward.relicChoice.visualId] : []),
+      ...(state.shopState?.relicOffers.map((o) => o.relic.visualId) ?? []),
+    ];
+    const seenDivineElementIds = [
+      ...state.character.divineElementIds,
+      ...state.divineChoices.map((d) => d.id),
+    ];
+
+    setRunHistory((prev) => {
+      const next = recordCodexDiscovery({
+        encounteredEnemyIds,
+        defeatedEnemyIds,
+        seenCardIds,
+        seenRelicVisualIds,
+        seenDivineElementIds,
+      });
+      return next === prev ? prev : next;
+    });
   }, [state]);
 
   const refreshSavedRun = () => {

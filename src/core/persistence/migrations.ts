@@ -61,6 +61,19 @@ export interface RunHistoryState {
   clearedMythIds: string[];
   wonMythIds: string[];
   recentRuns: RunHistoryEntry[];
+  encounteredEnemyIds: string[];
+  defeatedEnemyIds: string[];
+  seenCardIds: string[];
+  seenRelicVisualIds: string[];
+  seenDivineElementIds: string[];
+}
+
+export interface CodexDiscoveryPatch {
+  encounteredEnemyIds?: readonly string[];
+  defeatedEnemyIds?: readonly string[];
+  seenCardIds?: readonly string[];
+  seenRelicVisualIds?: readonly string[];
+  seenDivineElementIds?: readonly string[];
 }
 
 /**
@@ -73,6 +86,95 @@ export function createEmptyRunHistory(): RunHistoryState {
     clearedMythIds: [],
     wonMythIds: [],
     recentRuns: [],
+    encounteredEnemyIds: [],
+    defeatedEnemyIds: [],
+    seenCardIds: [],
+    seenRelicVisualIds: [],
+    seenDivineElementIds: [],
+  };
+}
+
+function sanitizeSafeIdList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return Array.from(
+    new Set(
+      raw.filter(
+        (id): id is string =>
+          typeof id === 'string' &&
+          id.length > 0 &&
+          !FORBIDDEN_RECORD_KEYS.has(id)
+      )
+    )
+  );
+}
+
+/**
+ * Purely merges newly discovered Bestiary and Archive IDs into RunHistoryState.
+ * Returns the exact input reference when nothing new was discovered (#109).
+ */
+export function mergeCodexDiscovery(
+  history: RunHistoryState,
+  patch: CodexDiscoveryPatch
+): RunHistoryState {
+  let changed = false;
+  const mergeList = (
+    current: readonly string[],
+    incoming?: readonly string[]
+  ): string[] => {
+    if (!incoming || incoming.length === 0) {
+      return [...current];
+    }
+    const nextSet = new Set(current);
+    let localChanged = false;
+    for (const id of incoming) {
+      if (
+        typeof id === 'string' &&
+        id.length > 0 &&
+        !FORBIDDEN_RECORD_KEYS.has(id) &&
+        !nextSet.has(id)
+      ) {
+        nextSet.add(id);
+        localChanged = true;
+      }
+    }
+    if (localChanged) {
+      changed = true;
+      return Array.from(nextSet);
+    }
+    return [...current];
+  };
+
+  const encounteredEnemyIds = mergeList(
+    history.encounteredEnemyIds,
+    patch.encounteredEnemyIds
+  );
+  const defeatedEnemyIds = mergeList(
+    history.defeatedEnemyIds,
+    patch.defeatedEnemyIds
+  );
+  const seenCardIds = mergeList(history.seenCardIds, patch.seenCardIds);
+  const seenRelicVisualIds = mergeList(
+    history.seenRelicVisualIds,
+    patch.seenRelicVisualIds
+  );
+  const seenDivineElementIds = mergeList(
+    history.seenDivineElementIds,
+    patch.seenDivineElementIds
+  );
+
+  if (!changed) {
+    return history;
+  }
+
+  return {
+    ...history,
+    encounteredEnemyIds,
+    defeatedEnemyIds,
+    seenCardIds,
+    seenRelicVisualIds,
+    seenDivineElementIds,
   };
 }
 
@@ -538,6 +640,15 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
   if (raw.recentRuns !== undefined && !Array.isArray(raw.recentRuns)) {
     return createEmptyRunHistory();
   }
+  if (
+    (raw.encounteredEnemyIds !== undefined && !Array.isArray(raw.encounteredEnemyIds)) ||
+    (raw.defeatedEnemyIds !== undefined && !Array.isArray(raw.defeatedEnemyIds)) ||
+    (raw.seenCardIds !== undefined && !Array.isArray(raw.seenCardIds)) ||
+    (raw.seenRelicVisualIds !== undefined && !Array.isArray(raw.seenRelicVisualIds)) ||
+    (raw.seenDivineElementIds !== undefined && !Array.isArray(raw.seenDivineElementIds))
+  ) {
+    return createEmptyRunHistory();
+  }
 
   const clearedMythIds = Array.from(
     new Set(
@@ -564,5 +675,10 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
     clearedMythIds,
     wonMythIds,
     recentRuns,
+    encounteredEnemyIds: sanitizeSafeIdList(raw.encounteredEnemyIds),
+    defeatedEnemyIds: sanitizeSafeIdList(raw.defeatedEnemyIds),
+    seenCardIds: sanitizeSafeIdList(raw.seenCardIds),
+    seenRelicVisualIds: sanitizeSafeIdList(raw.seenRelicVisualIds),
+    seenDivineElementIds: sanitizeSafeIdList(raw.seenDivineElementIds),
   };
 }

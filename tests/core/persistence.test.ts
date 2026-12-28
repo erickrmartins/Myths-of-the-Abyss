@@ -13,6 +13,8 @@ import {
   isValidSavedRun,
   loadRunHistory,
   loadSavedRun,
+  mergeCodexDiscovery,
+  recordCodexDiscovery,
   recordCompletedRun,
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
@@ -172,13 +174,7 @@ describe('storageAdapter persistence (#3)', () => {
     const { store } = installMemoryStorageMock();
 
     store.set(HISTORY_STORAGE_KEY, '{broken-json');
-    expect(loadRunHistory()).toEqual({
-      victories: 0,
-      defeats: 0,
-      clearedMythIds: [],
-      wonMythIds: [],
-      recentRuns: [],
-    });
+    expect(loadRunHistory()).toEqual(createEmptyRunHistory());
 
     for (let i = 1; i <= 9; i++) {
       const victory = i % 2 === 1;
@@ -716,5 +712,67 @@ describe('storageAdapter persistence (#3)', () => {
       | null;
     expect(migratedModRun).not.toBeNull();
     expect(migratedModRun!.modifierIds).toEqual(['mod_thread_focus', 'mod_jormungandr_pact']);
+  });
+
+  it('persists Códice Abissal discoveries retrocompatibly across legacy histories and preserves them on run completion (#109)', () => {
+    const { store } = installMemoryStorageMock();
+
+    // Legacy v1 history without Codex fields normalizes cleanly with empty arrays
+    store.set(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify({
+        victories: 1,
+        defeats: 2,
+        clearedMythIds: ['myth_daedalus'],
+        wonMythIds: ['myth_daedalus'],
+        recentRuns: [],
+      })
+    );
+    const loadedV1 = loadRunHistory();
+    expect(loadedV1.encounteredEnemyIds).toEqual([]);
+    expect(loadedV1.defeatedEnemyIds).toEqual([]);
+    expect(loadedV1.seenCardIds).toEqual([]);
+    expect(loadedV1.seenRelicVisualIds).toEqual([]);
+    expect(loadedV1.seenDivineElementIds).toEqual([]);
+
+    // Incremental discovery merges without duplicates and preserves existing reference on no-op
+    const firstMerge = mergeCodexDiscovery(loadedV1, {
+      encounteredEnemyIds: ['minotauro', 'tributo_perdido', '__proto__'],
+      seenCardIds: ['starter_strike'],
+    });
+    expect(firstMerge.encounteredEnemyIds).toEqual(['minotauro', 'tributo_perdido']);
+    expect(mergeCodexDiscovery(firstMerge, { encounteredEnemyIds: ['minotauro'] })).toBe(
+      firstMerge
+    );
+
+    const persisted = recordCodexDiscovery({
+      encounteredEnemyIds: ['minotauro'],
+      defeatedEnemyIds: ['tributo_perdido'],
+      seenCardIds: ['starter_strike', 'daedalus_bronze_slash'],
+      seenRelicVisualIds: ['visual_daedalus_gear'],
+      seenDivineElementIds: ['deity_hephaestus'],
+    });
+    expect(persisted.encounteredEnemyIds).toEqual(['minotauro']);
+    expect(persisted.defeatedEnemyIds).toEqual(['tributo_perdido']);
+    expect(persisted.seenCardIds).toEqual(['starter_strike', 'daedalus_bronze_slash']);
+
+    // Completing a run preserves all Codex discoveries
+    const afterRun = recordCompletedRun({
+      seed: 901,
+      mythsCleared: 1,
+      totalMyths: 3,
+      finalHp: 0,
+      maxHp: 20,
+      goldEarned: 35,
+      battlesWon: 5,
+      eliteWins: 1,
+      bossWins: 0,
+      divineElementsChosen: ['deity_hephaestus'],
+      deckSize: 10,
+      victory: false,
+    });
+    expect(afterRun.encounteredEnemyIds).toEqual(['minotauro']);
+    expect(afterRun.defeatedEnemyIds).toEqual(['tributo_perdido']);
+    expect(afterRun.seenDivineElementIds).toEqual(['deity_hephaestus']);
   });
 });

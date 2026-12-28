@@ -504,4 +504,19 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(prepSrc).toContain('PREPARATION_HEAL_RATIO');
     expect(prepSrc).not.toContain('mas o vazio nada devolveu');
   });
+
+  it('exposes Códice Abissal 3-tab modal with intent reveal gating and forbidden-term compliance (#109)', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('Códice Abissal');
+    expect(startSrc).toContain('CodexModal');
+
+    const codexSrc = readSrc('src/ui/components/CodexModal.tsx');
+    expect(codexSrc).toContain('Códice Abissal');
+    expect(codexSrc).toContain('Bestiário Vivo');
+    expect(codexSrc).toContain('Arquivo da Sombra');
+    expect(codexSrc).toContain('Crônica de Jornadas');
+    expect(codexSrc).toContain('Derrote 1× esta criatura para revelar seu ciclo de intenções.');
+    expect(codexSrc).toContain('Defesa:');
+    expect(codexSrc).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado)\b/);
+  });
 });

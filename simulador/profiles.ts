@@ -610,11 +610,9 @@ export function decideNonCombatAction(
         action: {
           type: 'CHOOSE_EVENT_OPTION',
           choiceId: chosen.id,
+          discardDeckIndex: discardIdx,
           ...(discardIdx !== undefined
-            ? {
-                discardCardUid: state.character.deck[discardIdx]?.uid,
-                discardDeckIndex: discardIdx,
-              }
+            ? { discardCardUid: state.character.deck[discardIdx]?.uid }
             : {}),
         },
         nextRng: rng,

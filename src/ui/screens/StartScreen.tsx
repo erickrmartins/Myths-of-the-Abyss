@@ -6,6 +6,7 @@ import type {
   RunPhase,
 } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
+import { CodexModal } from '../components/CodexModal';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 import { clearRevealedMyths } from './MapScreen';
@@ -347,17 +348,20 @@ export function StartScreen() {
             {hasCustomSeed ? `(${parsedSeed})` : trimmedSeed ? '(Aleatória)' : ''}
           </button>
 
-          {(runHistory.victories > 0 || runHistory.defeats > 0) && (
-            <button
-              type="button"
-              onClick={() => setShowChronicle(true)}
-              data-testid="open-chronicle-btn"
-              style={{ ...menuItemStyle, fontSize: '1.12rem', color: '#c8ccce' }}
-            >
-              Crônica Abissal ({runHistory.victories}V · {runHistory.wonMythIds.length}/
-              {Object.keys(catalogs.myths).length} Mitos)
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              playUiSfx('CLICK');
+              setShowChronicle(true);
+            }}
+            data-testid="open-chronicle-btn"
+            style={{ ...menuItemStyle, fontSize: '1.12rem', color: '#c8ccce' }}
+          >
+            Códice Abissal{' '}
+            {runHistory.victories > 0 || runHistory.defeats > 0
+              ? `(${runHistory.victories}V · ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} Mitos)`
+              : `(${runHistory.encounteredEnemyIds.length}/${Object.keys(catalogs.enemies).length} Criaturas)`}
+          </button>
 
           {showSeed && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0 6px 6px' }}>
@@ -750,133 +754,11 @@ export function StartScreen() {
       )}
 
       {showChronicle && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="chronicle-title"
-          data-testid="chronicle-modal"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 58,
-            background: 'rgba(5, 6, 8, 0.9)',
-            backdropFilter: 'blur(5px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-          }}
-        >
-          <div
-            className="panel"
-            style={{
-              width: '100%',
-              maxWidth: 640,
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 id="chronicle-title" style={{ fontSize: '1.15rem', color: '#e4e7e8' }}>
-                Crônica Abissal
-              </h2>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowChronicle(false)}
-                data-testid="close-chronicle-btn"
-              >
-                Fechar
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <span className="badge">Vitórias Totais: {runHistory.victories}</span>
-              <span className="badge">Derrotas: {runHistory.defeats}</span>
-              <span className="badge">
-                Mitos Vencidos: {runHistory.wonMythIds.length}/{Object.keys(catalogs.myths).length}
-              </span>
-            </div>
-
-            <div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-bone)', marginBottom: 8 }}>
-                Progresso pelos Mitos
-              </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-                  gap: 8,
-                }}
-              >
-                {Object.values(catalogs.myths).map((myth) => {
-                  const won = runHistory.wonMythIds.includes(myth.id);
-                  const bossSlain = runHistory.clearedMythIds.includes(myth.id);
-                  return (
-                    <div
-                      key={myth.id}
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: 4,
-                        background: 'rgba(12, 15, 18, 0.86)',
-                        border: won
-                          ? '1px solid rgba(158, 125, 74, 0.7)'
-                          : '1px solid rgba(207, 212, 214, 0.16)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                      }}
-                    >
-                      <strong style={{ fontSize: '0.82rem', color: won ? '#e4e7e8' : '#898f92' }}>
-                        {myth.name}
-                      </strong>
-                      <span style={{ fontSize: '0.72rem', color: won ? '#9e7d4a' : '#6c7377' }}>
-                        {won ? 'Vitória Completa' : bossSlain ? 'Chefe Abatido' : 'Não Superado'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {runHistory.recentRuns.length > 0 && (
-              <div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-bone)', marginBottom: 6 }}>
-                  Jornadas Recentes
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {runHistory.recentRuns.slice(0, 5).map((entry, idx) => (
-                    <div
-                      key={`${entry.seed}-${idx}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: '0.78rem',
-                        padding: '5px 8px',
-                        background: 'rgba(8, 10, 12, 0.7)',
-                        borderRadius: 3,
-                        color: '#b2b8ba',
-                      }}
-                    >
-                      <span>
-                        {entry.victory ? 'Vitória' : 'Derrota'} • Seed {entry.seed}
-                        {entry.challengePactIds.length > 0
-                          ? ` • ${entry.challengePactIds.length} Pacto(s)`
-                          : ''}
-                      </span>
-                      <span>
-                        Mitos {entry.mythsCleared}/3 • {entry.battlesWon} batalhas
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <CodexModal
+          catalogs={catalogs}
+          runHistory={runHistory}
+          onClose={() => setShowChronicle(false)}
+        />
       )}
     </main>
   );

@@ -1,7 +1,7 @@
 # RELATÓRIO DE SIMULAÇÃO DE COMBATE — Myths of the Abyss
 
 **Versão Avaliada:** Código recalibrado (`#93–#102`) | **Meta Oficial (`#94` Roguelite Desafiador):** `aleatorio <= 1%` · `agressivo 20%–30%` · `defensivo 35%–45%`
-**Tempo total de execução:** `36.75s` | **Paridade com `src/core/`:** `PASS` (100% reutilização de `combatEngine`, `resolveCardValue`, `divineEngine`, `mapEngine`, `runReducer`)
+**Tempo total de execução:** `37.49s` | **Paridade com `src/core/`:** `PASS` (100% reutilização de `combatEngine`, `resolveCardValue`, `divineEngine`, `mapEngine`, `runReducer`)
 **Integridade:** Todas as simulações usam diretamente o catálogo oficial em `src/data/` e os handlers reais de `src/core/`.
 
 ---
@@ -21,24 +21,24 @@
 ## 2. Verificação Pós-Rebalanceamento (`#94–#100`) nas Metas Oficiais
 
 ### 1. Curva gradual Ato I → Ato II → Ato III e taxas dentro da meta Roguelite Desafiador
-- **Evidência empírica:** Nas `1.000` campanhas `defensivo`, **89.8%** vencem o Ato 1, **73.3%** vencem o Ato 2 e **43.6%** vencem a campanha inteira (dentro da meta `35%–45%`; antes do ajuste era `85,3%`, com `99,2%` no Ato 3).
+- **Evidência empírica:** Nas `1.000` campanhas `defensivo`, **87.8%** vencem o Ato 1, **72.7%** vencem o Ato 2 e **42.2%** vencem a campanha inteira (dentro da meta `35%–45%`; antes do ajuste era `85,3%`, com `99,2%` no Ato 3).
 - No snapshot real pré-chefe, **Loki** (`9.6%` def / `2.9%` agr) e **Tífon** (`41.9%` def / `23.4%` agr, restando `2.6/50 HP`) atuam como os maiores exames de Ato III (entradas básicas apocalípticas: `71.6%–100,0%`).
 
 ### 2. Paridade entre mitos da mesma categoria (`Dédalo` vs `Orochi`, `Odisseia` vs `Völsungos`, `Ragnarök` vs `Tifonomaquia`)
 - **Ato 1 (`Orochi` vs `Dédalo`):** Na chegada real pré-chefe, **Minotauro** dá **99.9%** (`14.4 HP`) vs **Yamata no Orochi** (`38` mortes `defensivo`).
 - Nos Elites iniciais (`10 HP`), **Protótipo de Talos** registra **92.9%** (`agressivo`) / **100,0%** (`defensivo`) vs **Cabeça Desgarrada** com **96.2%** (`agressivo`) / **100.0%** (`defensivo`).
-- **Ato 2 & Rotas:** **Loba de Siggeir + Serpente de Gnitaheiðr** registra **27.2%** (`agressivo`) / **64.9%** (`defensivo`). Nas 8 combinações de rotas `defensivo`, a vitória varia entre **36.2%** e **50.0%**.
+- **Ato 2 & Rotas:** **Loba de Siggeir + Serpente de Gnitaheiðr** registra **27.2%** (`agressivo`) / **64.9%** (`defensivo`). Nas 8 combinações de rotas `defensivo`, a vitória varia entre **32.0%** e **53.0%**.
 
-### 3. Equilíbrio entre arquétipos (`Defensivo 43.6%` vs `Agressivo 20.5%`) e Bônus Iniciais
-- `aleatorio` fecha em **0.0%** (`<= 1%`; `20.3%` passam do Ato 1), `agressivo` vence **20.5%** (dentro da meta `20%–30%`, apoiado por Defesa/Roubo de Vida em Atq. e cura rápida `+8 HP` em vitórias `<= 3t`), e `defensivo` vence **43.6%** (dentro da meta `35%–45%`).
-- Bônus iniciais (`defensivo`, `500` runs): **`+75 Ouro`** atinge **53.8%** vs **`+1 Agilidade`** **51.0%** (diferença de `2.8 pp` < `5 pp`, vs `10,1 pp` anterior). `agressivo` atinge `21.0%` / `35.0%`.
+### 3. Equilíbrio entre arquétipos (`Defensivo 42.2%` vs `Agressivo 21.1%`) e Bônus Iniciais
+- `aleatorio` fecha em **0.0%** (`<= 1%`; `21.5%` passam do Ato 1), `agressivo` vence **21.1%** (dentro da meta `20%–30%`, apoiado por Defesa/Roubo de Vida em Atq. e cura rápida `+8 HP` em vitórias `<= 3t`), e `defensivo` vence **42.2%** (dentro da meta `35%–45%`).
+- Bônus iniciais (`defensivo`, `500` runs): **`+75 Ouro`** atinge **49.6%** vs **`+1 Agilidade`** **47.6%** (diferença de `2.0 pp` < `5 pp`, vs `10,1 pp` anterior). `agressivo` atinge `21.0%` / `34.8%`.
 
 ### 4. Teto de `Veneno` (`#71`) equilibrado com escalamento de Ato 2–3
 - Com o teto ativo de `POISON` (`max(3, floor(maxHp × 0,2))`), o teste isolado pré-chefe `defensivo` alcança **100.0%** contra os alvos de veneno, preservando desafio real no run completo.
 
 ### 5. Escolta mista do Chefe (`1 Elite + 1 Básico`, `#99` Opção B) e remoção de cartas mortas (`#98`)
 - Chegar ao Chefe com `< 5` batalhas invoca **`1 Elite + 1 Básico`**: `Minotauro + 1x Talos + 1x Tributo` registra **50.2%** (`defensivo`, `3.5 HP`), enquanto `Yamata + 1x Cabeça + 1x Serpente` registra **14.0%** — punição severa sem o bloqueio absoluto (`0,0%`) anterior de `2× Elite`.
-- Com `Golpe Sombrio` (`4 + 1.5×F`) e `Golpe Mágico` (`3 + 1.5×I + Queimadura 3`) reajustadas (`#98`), reter cartas iniciais em `defensivo` correlaciona com **0.6%** (162 runs).
+- Com `Golpe Sombrio` (`4 + 1.5×F`) e `Golpe Mágico` (`3 + 1.5×I + Queimadura 3`) reajustadas (`#98`), reter cartas iniciais em `defensivo` correlaciona com **1.2%** (172 runs).
 
 ---
 
@@ -111,27 +111,27 @@
 
 | Perfil | Vitória | Passa Ato 1 | Passa Ato 2 | Batalhas Méd. | Deck Méd. | Relíquias Méd. | Ouro Méd. | Dano Emboscada Méd. |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `aleatorio` | 0.0% | 20.3% | 0.6% | 6.9 | 13.6 | 1.0 | 164.8 | 7.8 |
-| `agressivo` | 20.5% | 85.2% | 55.0% | 18.0 | 25.2 | 4.0 | 531.9 | 55.5 |
-| `defensivo` | 43.6% | 89.8% | 73.3% | 19.2 | 25.0 | 5.6 | 575.6 | 7.1 |
+| `aleatorio` | 0.0% | 21.5% | 0.6% | 6.9 | 13.6 | 1.0 | 167.2 | 7.7 |
+| `agressivo` | 21.1% | 85.7% | 58.0% | 18.4 | 25.6 | 4.1 | 544.7 | 56.8 |
+| `defensivo` | 42.2% | 87.8% | 72.7% | 19.0 | 24.9 | 5.5 | 569.9 | 7.1 |
 
 ### 4.1 Desempenho por Ordem Sorteada dos Mitos (`8` Combinações — Perfil `defensivo` e `agressivo`)
 
 | Ordem Sorteada (Menor → Épico → Apocalíptico) | Defensivo (Vitória) | Agressivo (Vitória) | Aleatório (Vitória) |
 |---|---:|---:|---:|
-| Dédalo → Fafnir → Ragnarök | 44.4% | 9.4% | 0.0% |
-| Dédalo → Fafnir → Tífon | 44.9% | 25.2% | 0.0% |
-| Dédalo → Odisseu → Ragnarök | 42.2% | 14.1% | 0.0% |
-| Dédalo → Odisseu → Tífon | 36.2% | 25.9% | 0.0% |
-| Orochi → Fafnir → Ragnarök | 49.6% | 13.0% | 0.0% |
+| Dédalo → Fafnir → Ragnarök | 42.7% | 15.4% | 0.0% |
+| Dédalo → Fafnir → Tífon | 44.9% | 20.5% | 0.0% |
+| Dédalo → Odisseu → Ragnarök | 32.0% | 26.6% | 0.0% |
+| Dédalo → Odisseu → Tífon | 32.8% | 22.4% | 0.0% |
+| Orochi → Fafnir → Ragnarök | 53.0% | 13.0% | 0.0% |
 | Orochi → Fafnir → Tífon | 50.0% | 22.1% | 0.0% |
-| Orochi → Odisseu → Ragnarök | 38.8% | 20.9% | 0.0% |
-| Orochi → Odisseu → Tífon | 43.3% | 31.2% | 0.0% |
+| Orochi → Odisseu → Ragnarök | 42.5% | 17.2% | 0.0% |
+| Orochi → Odisseu → Tífon | 40.4% | 29.8% | 0.0% |
 
 ### 4.2 Principais Causas de Morte (Baseline Atual)
 
-- **Defensivo:** Loki (myth_ragnarok): **128** (22.7%) · Tífon (myth_typhon): **122** (21.6%) · Cila (myth_odyssey): **62** (11.0%) · Minotauro (myth_daedalus): **53** (9.4%) · Fafnir (myth_volsung): **47** (8.3%) · Yamata no Orochi (myth_orochi): **38** (6.7%)
-- **Agressivo:** Loki (myth_ragnarok): **113** (14.2%) · Tífon (myth_typhon): **87** (10.9%) · Minotauro (myth_daedalus): **81** (10.2%) · Cila (myth_odyssey): **70** (8.8%) · Fafnir (myth_volsung): **66** (8.3%) · Regin, o Ferreiro Traidor (myth_volsung): **53** (6.7%)
+- **Defensivo:** Tífon (myth_typhon): **131** (22.7%) · Loki (myth_ragnarok): **123** (21.3%) · Minotauro (myth_daedalus): **73** (12.6%) · Fafnir (myth_volsung): **50** (8.7%) · Cila (myth_odyssey): **49** (8.5%) · Yamata no Orochi (myth_orochi): **38** (6.6%)
+- **Agressivo:** Loki (myth_ragnarok): **117** (14.8%) · Tífon (myth_typhon): **97** (12.3%) · Minotauro (myth_daedalus): **75** (9.5%) · Cila (myth_odyssey): **68** (8.6%) · Fafnir (myth_volsung): **63** (8.0%) · Regin, o Ferreiro Traidor (myth_volsung): **46** (5.8%)
 - **Aleatório:** Minotauro (myth_daedalus): **200** (20.0%) · Oni da Névoa (myth_orochi): **132** (13.2%) · Yamata no Orochi (myth_orochi): **120** (12.0%) · Ave de Bronze (myth_daedalus): **100** (10.0%) · Kappa do Rio Hi (myth_orochi): **84** (8.4%) · Cabeça Desgarrada de Orochi (myth_orochi): **48** (4.8%)
 
 ---
@@ -160,9 +160,9 @@
 - **Introdutórios leves no Ato 1:** `Tributo Perdido` (8.2/10 HP, 2.0t) e `Kappa do Rio Hi` (9.0/10 HP, 2.1t).
 
 ### Cartas fortes / fracas nos dados de campanha (`>= 30` aparições)
-- **Maior correlação de vitória (`defensivo`):** Névoa da Cilícia (**73.0%**, 37 runs), Sopro das Cinzas (**68.3%**, 123 runs), Sangue da Hidra (**65.2%**, 330 runs), Mortalha de Helheim (**64.7%**, 34 runs), Juramento do Draugr (**63.7%**, 278 runs), Passo de Brynhild (**62.9%**, 143 runs).
-- **Menor correlação em `agressivo`:** Égide do Corredor (17.8%, 45 runs), Picada de Estátua (16.6%, 265 runs), Brado do Touro (13.6%, 191 runs), Salto de Engrenagem (13.4%, 67 runs), Manto de Bruma (0.9%, 436 runs); no topo `agressivo`: Sangue da Hidra (**52.0%**), Mordida Bicéfala (**50.6%**), Queda do Olimpo (**50.2%**).
-- **Peso morto no fim de run:** Reter `Golpe Sombrio` básica sem expurgo caiu para **0.6%** de taxa de vitória (162 runs `defensivo`).
+- **Maior correlação de vitória (`defensivo`):** Névoa da Cilícia (**70.0%**, 30 runs), Juramento do Draugr (**64.4%**, 270 runs), Passo de Brynhild (**63.8%**, 152 runs), Mortalha de Helheim (**63.2%**, 38 runs), Sangue da Hidra (**62.3%**, 329 runs), Conselho do Andarilho (**61.5%**, 221 runs).
+- **Menor correlação em `agressivo`:** Corrente do Rio Hi (19.3%, 389 runs), Névoa do Egeu (17.5%, 40 runs), Brado do Touro (17.5%, 183 runs), Égide do Corredor (17.0%, 47 runs), Manto de Bruma (1.2%, 429 runs); no topo `agressivo`: Abraço de Equidna (**48.1%**), Raio do Etna (**47.1%**), Queda do Olimpo (**45.6%**).
+- **Peso morto no fim de run:** Reter `Golpe Sombrio` básica sem expurgo caiu para **1.2%** de taxa de vitória (172 runs `defensivo`).
 
 ### Comparação de Sensibilidade: Regra Atual pós-`#71` vs Sonda Histórica de Decaimento
 
@@ -184,30 +184,30 @@ Comparação automática executada com as sementes idênticas de campanha (`1.00
 
 | Perfil | Métrica | Antes | Depois | Variação |
 |---|---|---:|---:|---:|
-| `aleatorio` | Passa Ato 1 | 20.3% | 20.3% | +0.0 pp |
+| `aleatorio` | Passa Ato 1 | 21.5% | 21.5% | +0.0 pp |
 | `aleatorio` | Passa Ato 2 | 0.6% | 0.6% | +0.0 pp |
 | `aleatorio` | Vitória Total | 0.0% | 0.0% | +0.0 pp |
-| `agressivo` | Passa Ato 1 | 85.2% | 85.2% | +0.0 pp |
-| `agressivo` | Passa Ato 2 | 55.0% | 55.0% | +0.0 pp |
-| `agressivo` | Vitória Total | 20.5% | 20.5% | +0.0 pp |
-| `defensivo` | Passa Ato 1 | 89.8% | 89.8% | +0.0 pp |
-| `defensivo` | Passa Ato 2 | 73.3% | 73.3% | +0.0 pp |
-| `defensivo` | Vitória Total | 43.6% | 43.6% | +0.0 pp |
+| `agressivo` | Passa Ato 1 | 85.7% | 85.7% | +0.0 pp |
+| `agressivo` | Passa Ato 2 | 58.0% | 58.0% | +0.0 pp |
+| `agressivo` | Vitória Total | 21.1% | 21.1% | +0.0 pp |
+| `defensivo` | Passa Ato 1 | 87.8% | 87.8% | +0.0 pp |
+| `defensivo` | Passa Ato 2 | 72.7% | 72.7% | +0.0 pp |
+| `defensivo` | Vitória Total | 42.2% | 42.2% | +0.0 pp |
 
 ### 7.2 Impacto nas Ordens de Mitos (`defensivo`) e Principais Algozes (Depois)
 
-- **Top algozes (Depois):** Loki (myth_ragnarok): **128** (22.7%) · Tífon (myth_typhon): **122** (21.6%) · Cila (myth_odyssey): **62** (11.0%) · Minotauro (myth_daedalus): **53** (9.4%) · Fafnir (myth_volsung): **47** (8.3%) · Yamata no Orochi (myth_orochi): **38** (6.7%)
+- **Top algozes (Depois):** Tífon (myth_typhon): **131** (22.7%) · Loki (myth_ragnarok): **123** (21.3%) · Minotauro (myth_daedalus): **73** (12.6%) · Fafnir (myth_volsung): **50** (8.7%) · Cila (myth_odyssey): **49** (8.5%) · Yamata no Orochi (myth_orochi): **38** (6.6%)
 
 | Ordem Sorteada (`defensivo`) | Antes | Depois | Variação |
 |---|---:|---:|---:|
-| Dédalo → Fafnir → Ragnarök | 44.4% | 44.4% | +0.0 pp |
+| Dédalo → Fafnir → Ragnarök | 42.7% | 42.7% | +0.0 pp |
 | Dédalo → Fafnir → Tífon | 44.9% | 44.9% | +0.0 pp |
-| Dédalo → Odisseu → Ragnarök | 42.2% | 42.2% | +0.0 pp |
-| Dédalo → Odisseu → Tífon | 36.2% | 36.2% | +0.0 pp |
-| Orochi → Fafnir → Ragnarök | 49.6% | 49.6% | +0.0 pp |
+| Dédalo → Odisseu → Ragnarök | 32.0% | 32.0% | +0.0 pp |
+| Dédalo → Odisseu → Tífon | 32.8% | 32.8% | +0.0 pp |
+| Orochi → Fafnir → Ragnarök | 53.0% | 53.0% | +0.0 pp |
 | Orochi → Fafnir → Tífon | 50.0% | 50.0% | +0.0 pp |
-| Orochi → Odisseu → Ragnarök | 38.8% | 38.8% | +0.0 pp |
-| Orochi → Odisseu → Tífon | 43.3% | 43.3% | +0.0 pp |
+| Orochi → Odisseu → Ragnarök | 42.5% | 42.5% | +0.0 pp |
+| Orochi → Odisseu → Tífon | 40.4% | 40.4% | +0.0 pp |
 
 ---
 *Relatório gerado automaticamente a partir de [`simulador/results.json`](results.json) via `node simulador/run.mjs`.*
