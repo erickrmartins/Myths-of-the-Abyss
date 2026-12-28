@@ -501,7 +501,7 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(nodeSrc).not.toContain('PACT_HASTE');
 
     const prepSrc = readSrc('src/ui/screens/PreparationScreen.tsx');
-    expect(prepSrc).toContain('PREPARATION_HEAL_RATIO');
+    expect(prepSrc).toContain('resolvePreparationHealRatio');
     expect(prepSrc).not.toContain('mas o vazio nada devolveu');
   });
 

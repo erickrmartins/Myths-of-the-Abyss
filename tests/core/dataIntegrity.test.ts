@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CARDS,
+  CHALLENGE_PACTS,
   DIVINE_ELEMENTS,
   ENEMIES,
   EVENTS,
@@ -312,5 +313,32 @@ describe('GAME_CATALOGS integrity', () => {
       expect(off.price).toBeLessThanOrEqual(40);
       expect(off.combatHooks.length).toBeGreaterThan(0);
     }
+  });
+
+  it('validates Wave 3 contracts: 6 Boss traits (#110), 16 Events + SVG art (#111), and 7 Challenge Pacts (#121)', () => {
+    // #110: All 6 Bosses define visible traitTitle/traitSummary + bossHooks, and Fafnir never defends
+    const bosses = Object.values(ENEMIES).filter((e) => e.category === 'BOSS');
+    expect(bosses).toHaveLength(6);
+    for (const boss of bosses) {
+      expect((boss.traitTitle ?? '').trim().length, `${boss.id} traitTitle`).toBeGreaterThan(0);
+      expect((boss.traitSummary ?? '').trim().length, `${boss.id} traitSummary`).toBeGreaterThan(0);
+      expect((boss.bossHooks?.length ?? 0), `${boss.id} bossHooks`).toBeGreaterThan(0);
+    }
+    expect(ENEMIES.fafnir.intents.every((i) => i.type !== 'DEFEND' && !i.blockValue)).toBe(true);
+
+    // #111: >= 15 events in EVENTS (16), >= 2 cultural events per myth, 3 shared_key events
+    expect(Object.keys(EVENTS).length).toBe(16);
+    for (const myth of Object.values(MYTHS)) {
+      expect(myth.eventIds.length, `${myth.id} >= 2 events`).toBeGreaterThanOrEqual(2);
+    }
+    const keyEvents = Object.values(EVENTS).filter((ev) => ev.mythId === 'shared_key');
+    expect(keyEvents).toHaveLength(3);
+    for (const evId of Object.keys(EVENTS)) {
+      expect(EVENT_ART_ASSETS[evId as keyof typeof EVENT_ART_ASSETS]).toBeDefined();
+    }
+
+    // #121: 7 opt-in Challenge Pacts registered in GAME_CATALOGS.challengePacts
+    expect(Object.keys(CHALLENGE_PACTS)).toHaveLength(7);
+    expect(GAME_CATALOGS.challengePacts).toBe(CHALLENGE_PACTS);
   });
 });

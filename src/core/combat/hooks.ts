@@ -1,4 +1,4 @@
-import type { RngState } from '../rng/seededRng';
+import { shuffle, type RngState } from '../rng/seededRng';
 import type {
   CardDefinition,
   ChallengePactDefinition,
@@ -25,6 +25,7 @@ export interface HookCatalogs {
   enemies?: Record<string, EnemyDefinition>;
   challengePacts?: Record<string, ChallengePactDefinition>;
   cards?: Record<string, CardDefinition>;
+  tempCards?: Record<string, CardDefinition>;
   preparedOfferings?: Record<string, PreparedOfferingDefinition>;
   mutations?: Record<
     string,
@@ -41,6 +42,7 @@ export interface HookContext {
   hookDepth?: number;
   directPlayerDamageThisTurn?: number;
   appliedStatusId?: StatusId;
+  attackedEnemyDefinitionIds?: readonly string[];
   isMultiHitAttack?: boolean;
   isPlayerFirst?: boolean;
 }
@@ -77,10 +79,14 @@ export function applyDamageToEnemyWithBlock(
   const blocked = Math.min(enemy.block, damage);
   const remainingDamage = damage - blocked;
   const nextHp = Math.max(0, enemy.hp - remainingDamage);
+  const nextBlock = enemy.block - blocked;
   return {
     enemy: {
       ...enemy,
-      block: enemy.block - blocked,
+      block: nextBlock,
+      ...(enemy.retainBlockUntilBroken && nextBlock <= 0
+        ? { retainBlockUntilBroken: false }
+        : {}),
       hp: nextHp,
     },
     hpLost: enemy.hp - nextHp,
@@ -124,6 +130,13 @@ function collectSourceDescriptors(
       if (!enemiesMap) break;
       for (const enemy of ctx.combat.enemies) {
         if (enemy.hp <= 0) continue;
+        if (
+          trigger === 'ON_BOSS_ATTACKED' &&
+          ctx.attackedEnemyDefinitionIds &&
+          !ctx.attackedEnemyDefinitionIds.includes(enemy.definitionId)
+        ) {
+          continue;
+        }
         const enemyDef = Object.prototype.hasOwnProperty.call(
           enemiesMap,
           enemy.definitionId
@@ -131,6 +144,9 @@ function collectSourceDescriptors(
           ? enemiesMap[enemy.definitionId]
           : undefined;
         for (const hook of enemyDef?.bossHooks ?? []) {
+          if (hook.hpThresholdStepRatio !== undefined) {
+            continue;
+          }
           pushIfMatch(hook);
         }
       }
@@ -244,9 +260,11 @@ function shouldExecuteDescriptor(
   ) {
     return null;
   }
+  const effectiveDirectDmg =
+    ctx.directPlayerDamageThisTurn ?? combat.playerDirectEnemyDamageThisTurn ?? 0;
   if (
     desc.requiresZeroPlayerDirectDamage &&
-    (ctx.directPlayerDamageThisTurn ?? 0) > 0
+    effectiveDirectDmg > 0
   ) {
     return null;
   }
@@ -639,7 +657,11 @@ export function dispatchCombatHooks(
           if (shieldAmount > 0) {
             const updatedEnemies = combat.enemies.map((enemy) =>
               enemy.hp > 0 && enemy.category === 'BOSS'
-                ? { ...enemy, block: enemy.block + shieldAmount }
+                ? {
+                    ...enemy,
+                    block: enemy.block + shieldAmount,
+                    retainBlockUntilBroken: true,
+                  }
                 : enemy
             );
             combat = {
@@ -650,6 +672,37 @@ export function dispatchCombatHooks(
                 `${desc.name}: escudou com ${shieldAmount} de Defesa igual ao Ouro da Sombra.`,
               ],
             };
+          }
+          break;
+        }
+        case 'BOSS_PERMANENT_BLOCK_STEP': {
+          if (amount > 0) {
+            let nextBossBlock = 0;
+            const updatedEnemies = combat.enemies.map((enemy) => {
+              if (enemy.hp <= 0 || enemy.category !== 'BOSS') {
+                return enemy;
+              }
+              const nextPermanent = (enemy.permanentBlockBonus ?? 0) + amount;
+              nextBossBlock = nextPermanent;
+              return {
+                ...enemy,
+                permanentBlockBonus: nextPermanent,
+                block:
+                  trigger === 'ON_COMBAT_START'
+                    ? Math.max(enemy.block, nextPermanent)
+                    : nextPermanent,
+              };
+            });
+            if (nextBossBlock > 0) {
+              combat = {
+                ...combat,
+                enemies: updatedEnemies,
+                log: [
+                  ...combat.log,
+                  `${desc.name}: +${amount} Defesa permanente (atual: ${nextBossBlock}).`,
+                ],
+              };
+            }
           }
           break;
         }
@@ -670,11 +723,16 @@ export function dispatchCombatHooks(
           break;
         }
         case 'ADD_TEMP_CARD_TO_DRAW': {
+          const tempMap = ctx.catalogs?.tempCards;
           const cardsMap = ctx.catalogs?.cards;
           const cardDef =
             desc.cardId &&
-            cardsMap &&
-            Object.prototype.hasOwnProperty.call(cardsMap, desc.cardId)
+            tempMap &&
+            Object.prototype.hasOwnProperty.call(tempMap, desc.cardId)
+              ? tempMap[desc.cardId]
+              : desc.cardId &&
+                cardsMap &&
+                Object.prototype.hasOwnProperty.call(cardsMap, desc.cardId)
               ? cardsMap[desc.cardId]
               : undefined;
           if (cardDef && amount > 0) {
@@ -685,9 +743,15 @@ export function dispatchCombatHooks(
                 definition: cardDef,
               })
             );
+            let nextDrawPile = [...added, ...combat.drawPile];
+            if (nextRng) {
+              const shuffled = shuffle([...combat.drawPile, ...added], nextRng);
+              nextDrawPile = shuffled.items;
+              nextRng = shuffled.nextRng;
+            }
             combat = {
               ...combat,
-              drawPile: [...combat.drawPile, ...added],
+              drawPile: nextDrawPile,
               log: [
                 ...combat.log,
                 `${desc.name}: inseriu ${amount}× ${cardDef.name} no baralho de compras.`,

@@ -1,5 +1,5 @@
 import type { GameCatalogs } from '../core/types';
-import { CARDS } from './cards';
+import { CARDS, TEMP_COMBAT_CARDS } from './cards';
 import { DIVINE_ELEMENTS } from './divineElements';
 import { ENEMIES } from './enemies';
 import { CHALLENGE_PACTS, EVENTS } from './events';
@@ -25,6 +25,7 @@ export * from './openingEchoes';
 export const GAME_CATALOGS: GameCatalogs = {
   races: RACES,
   cards: CARDS,
+  tempCards: TEMP_COMBAT_CARDS,
   enemies: ENEMIES,
   myths: MYTHS,
   divineElements: DIVINE_ELEMENTS,

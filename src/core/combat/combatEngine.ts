@@ -65,6 +65,73 @@ export interface CombatContext {
   rng: RngState;
 }
 
+function syncBossHpThresholdBuffs(
+  enemies: CombatEnemyState[],
+  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>,
+  existingLogs: readonly string[] = []
+): { enemies: CombatEnemyState[]; logs: string[] } {
+  const enemiesMap = hookCatalogs?.enemies;
+  if (!enemiesMap) {
+    return { enemies, logs: [] };
+  }
+  const logs: string[] = [];
+  let changed = false;
+
+  const updatedEnemies = enemies.map((enemy) => {
+    if (enemy.hp <= 0 || enemy.maxHp <= 0) {
+      return enemy;
+    }
+    const def = Object.prototype.hasOwnProperty.call(
+      enemiesMap,
+      enemy.definitionId
+    )
+      ? enemiesMap[enemy.definitionId]
+      : undefined;
+    const stepHooks = (def?.bossHooks ?? []).filter(
+      (h) => h.hpThresholdStepRatio !== undefined && h.hpThresholdStepRatio > 0
+    );
+    if (stepHooks.length === 0) {
+      return enemy;
+    }
+
+    let nextEnemy = enemy;
+    for (const hook of stepHooks) {
+      const step = hook.hpThresholdStepRatio!;
+      const triggered = [...(nextEnemy.triggeredHpThresholds ?? [])];
+      let nextStatuses = nextEnemy.statuses;
+      let hitNewStep = false;
+
+      for (let t = 1 - step; t > 0.001; t -= step) {
+        const threshold = Number(t.toFixed(4));
+        const thresholdHp = Math.floor(nextEnemy.maxHp * threshold);
+        if (nextEnemy.hp <= thresholdHp && !triggered.includes(threshold)) {
+          triggered.push(threshold);
+          const statusId = hook.statusId ?? 'STRENGTH';
+          const amount = hook.value ?? 3;
+          nextStatuses = applyStatus(nextStatuses, statusId, amount);
+          hitNewStep = true;
+          logs.push(
+            `${hook.name}: ${nextEnemy.name} caiu a ${Math.round(threshold * 100)}% de HP e recebeu +${amount} ${statusId}!`
+          );
+        }
+      }
+
+      if (hitNewStep) {
+        changed = true;
+        nextEnemy = {
+          ...nextEnemy,
+          statuses: nextStatuses,
+          triggeredHpThresholds: triggered,
+        };
+      }
+    }
+    return nextEnemy;
+  });
+
+  void existingLogs;
+  return changed ? { enemies: updatedEnemies, logs } : { enemies, logs: [] };
+}
+
 function triggerKillRelics(
   killCount: number,
   character: CharacterState,
@@ -172,7 +239,8 @@ function runEnemyPhase(
   character: CharacterState,
   combat: CombatState,
   relicEffects: Record<string, RelicEffectDefinition>,
-  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>
+  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>,
+  preserveOpeningBlock = false
 ): { character: CharacterState; combat: CombatState; attackers: string[] } {
   let nextChar = character;
   let nextCombat = combat;
@@ -197,14 +265,34 @@ function runEnemyPhase(
       continue;
     }
 
-    // Block resets at start of the enemy's own turn
-    enemy = { ...enemy, block: 0 };
+    // Block resets at start of enemy's turn unless Fafnir's Gold Shield, Cila's permanent scale, or Turn-0 opening ambush preserves it (#110, #121)
+    enemy = {
+      ...enemy,
+      block:
+        preserveOpeningBlock
+          ? Math.max(enemy.block, enemy.permanentBlockBonus ?? 0)
+          : enemy.retainBlockUntilBroken && enemy.block > 0
+            ? enemy.block
+            : enemy.permanentBlockBonus ?? 0,
+    };
 
     // Status tick (Poison persists, Burn triggers once then expires)
     const tick = tickTurnStatuses(enemy.hp, enemy.statuses, enemy.name);
     enemy = { ...enemy, hp: tick.hp, statuses: tick.statuses };
     if (tick.logs.length > 0) {
       nextCombat = { ...nextCombat, log: [...nextCombat.log, ...tick.logs] };
+    }
+    if (enemy.hp > 0) {
+      nextEnemies[i] = enemy;
+      const synced = syncBossHpThresholdBuffs(nextEnemies, hookCatalogs);
+      if (synced.logs.length > 0) {
+        enemy = synced.enemies[i];
+        nextCombat = {
+          ...nextCombat,
+          enemies: synced.enemies,
+          log: [...nextCombat.log, ...synced.logs],
+        };
+      }
     }
 
     if (enemy.hp <= 0) {
@@ -371,6 +459,7 @@ function beginPlayerTurn(
     energy: options.preserveOpeningEnergy ? combat.energy : combat.maxEnergy,
     playerBlock: startingBlock,
     retainedBlock: 0,
+    playerDirectEnemyDamageThisTurn: 0,
   };
 
   // Tick player statuses (Poison / Burn) at start of player turn.
@@ -478,6 +567,7 @@ export function initCombat(
   let bossHpMultiplier = 1;
   let bossStrengthBonus = 0;
   let enemyAgilityBonus = 0;
+  let eliteStartBlock = 0;
 
   if (pactsCatalog) {
     for (const pactId of pactList) {
@@ -489,6 +579,9 @@ export function initCombat(
         if (pact.bossMaxHpMultiplier) bossHpMultiplier *= pact.bossMaxHpMultiplier;
         if (pact.bossStrengthBonus) bossStrengthBonus += pact.bossStrengthBonus;
       }
+      if (flags.isEliteCombat && pact.eliteStartBlock) {
+        eliteStartBlock += pact.eliteStartBlock;
+      }
       if (pact.enemyAgilityBonus) enemyAgilityBonus += pact.enemyAgilityBonus;
     }
   } else {
@@ -496,6 +589,13 @@ export function initCombat(
     if (flags.isBossCombat && pactSet.has('PACT_ESCORT')) {
       bossHpMultiplier = 1.25;
       bossStrengthBonus = 1;
+    }
+    if (flags.isBossCombat && pactSet.has('PACT_ABYSSAL_FURY')) {
+      bossHpMultiplier = 1.1;
+      bossStrengthBonus = 1;
+    }
+    if (flags.isEliteCombat && pactSet.has('PACT_ARMORED_ELITES')) {
+      eliteStartBlock = 8;
     }
     if (pactSet.has('PACT_HASTE')) {
       enemyAgilityBonus = 1;
@@ -517,8 +617,11 @@ export function initCombat(
       hp: scaledMaxHp,
       maxHp: scaledMaxHp,
       agility: def.agility + enemyAgilityBonus,
-      block: 0,
+      block: def.category === 'ELITE' ? eliteStartBlock : 0,
       spritePath: def.spritePath,
+      ...(def.traitTitle ? { traitTitle: def.traitTitle } : {}),
+      ...(def.traitSummary ? { traitSummary: def.traitSummary } : {}),
+      ...(def.retainBlockUntilBroken ? { retainBlockUntilBroken: true } : {}),
       statuses: baseStatuses,
       intents: def.intents,
       currentIntentIndex: 0,
@@ -673,7 +776,8 @@ export function initCombat(
         enemies: ambushEnemies,
       },
       relicEffects,
-      hookCatalogs
+      hookCatalogs,
+      true
     );
     const restoredEnemies = enemyRes.combat.enemies.map((e, idx) =>
       idx === fastestIdx ? e : nextCombat.enemies[idx]
@@ -748,6 +852,8 @@ function applySingleCardEffect(
 
       const nextEnemies = [...nextCombat.enemies];
       let killCount = 0;
+      let directHpDamage = 0;
+      const attackedDefIds: string[] = [];
 
       for (let i = 0; i < nextEnemies.length; i++) {
         if (!targetAll && i !== targetIdx) {
@@ -757,9 +863,11 @@ function applySingleCardEffect(
         if (enemy.hp <= 0) {
           continue;
         }
+        attackedDefIds.push(enemy.definitionId);
         for (let h = 0; h < hits; h++) {
           const hitRes = applyDamageToEnemyWithBlock(enemy, dmg);
           enemy = hitRes.enemy;
+          directHpDamage += hitRes.hpLost;
           if (hitRes.killed) {
             killCount += 1;
           }
@@ -767,16 +875,34 @@ function applySingleCardEffect(
         nextEnemies[i] = enemy;
       }
 
+      const synced = syncBossHpThresholdBuffs(nextEnemies, hookCatalogs);
       nextCombat = {
         ...nextCombat,
-        enemies: nextEnemies,
+        enemies: synced.enemies,
+        playerDirectEnemyDamageThisTurn:
+          (nextCombat.playerDirectEnemyDamageThisTurn ?? 0) + directHpDamage,
         log: [
           ...nextCombat.log,
           `Causou ${dmg}${hits > 1 ? `×${hits}` : ''} de dano${
             targetAll ? ' em todos os inimigos' : ''
           }.`,
+          ...synced.logs,
         ],
       };
+
+      if (attackedDefIds.length > 0) {
+        const bossAtkHook = dispatchCombatHooks('ON_BOSS_ATTACKED', {
+          character: nextChar,
+          combat: nextCombat,
+          relicEffects,
+          rng: nextRng,
+          catalogs: hookCatalogs,
+          attackedEnemyDefinitionIds: attackedDefIds,
+        });
+        nextChar = bossAtkHook.character;
+        nextCombat = bossAtkHook.combat;
+        nextRng = bossAtkHook.rng ?? nextRng;
+      }
 
       if (killCount > 0) {
         const killRes = triggerKillRelics(

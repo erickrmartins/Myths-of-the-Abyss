@@ -8,6 +8,7 @@ import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
 import type {
   CardDefinition,
+  ChallengePactId,
   CharacterState,
   GameCatalogs,
   GachaFeedback,
@@ -19,13 +20,39 @@ export const PREPARATION_HEAL_RATIO = 0.25;
 export const PREPARATION_GACHA_NOTHING_CHANCE = 0;
 
 /**
- * Restores 25% of maxHp rounded up (Math.ceil), capped at maxHp.
+ * Resolves effective Hex 9 rest heal ratio factoring active Challenge Pacts (#121 PACT_FRUGAL_SHRINE).
  */
-export function applyPreparationHeal(character: CharacterState): {
+export function resolvePreparationHealRatio(
+  challengePactIds?: readonly ChallengePactId[],
+  catalogs?: Pick<GameCatalogs, 'challengePacts'>
+): number {
+  const pactCatalog = catalogs?.challengePacts;
+  let ratio = PREPARATION_HEAL_RATIO;
+  for (const id of challengePactIds ?? []) {
+    const pact =
+      pactCatalog && Object.prototype.hasOwnProperty.call(pactCatalog, id)
+        ? pactCatalog[id]
+        : undefined;
+    if (pact?.preparationHealRatio !== undefined) {
+      ratio = Math.min(ratio, pact.preparationHealRatio);
+    } else if (!pactCatalog && id === 'PACT_FRUGAL_SHRINE') {
+      ratio = Math.min(ratio, 0.15);
+    }
+  }
+  return ratio;
+}
+
+/**
+ * Restores a fraction of maxHp (default 25%, or reduced by active Challenge Pacts) rounded up, capped at maxHp.
+ */
+export function applyPreparationHeal(
+  character: CharacterState,
+  healRatio = PREPARATION_HEAL_RATIO
+): {
   character: CharacterState;
   healedAmount: number;
 } {
-  const healValue = Math.ceil(character.maxHp * PREPARATION_HEAL_RATIO);
+  const healValue = Math.ceil(character.maxHp * healRatio);
   const nextHp = Math.min(character.maxHp, character.hp + healValue);
   return {
     character: { ...character, hp: nextHp },

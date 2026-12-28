@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { previewEventOutcomeHpAndStats } from '../../core/events/eventEngine';
+import {
+  meetsEventCondition,
+  previewEventOutcomeHpAndStats,
+} from '../../core/events/eventEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
@@ -117,7 +120,11 @@ export function EventScreen() {
                   const missingCard =
                     (choice.requiresDeckCard || choice.outcome.removeCard) &&
                     state.character.deck.length <= 1;
-                  const disabled = Boolean(missingGold || missingCard);
+                  const missingCondition = !meetsEventCondition(
+                    state.character,
+                    choice.requiresCondition
+                  );
+                  const disabled = Boolean(missingGold || missingCard || missingCondition);
                   const projected = previewEventOutcomeHpAndStats(
                     state.character,
                     choice.outcome,
@@ -167,6 +174,15 @@ export function EventScreen() {
                         {missingCard && (
                           <span style={{ display: 'block', color: '#cf746d', marginTop: 2 }}>
                             Mínimo de 1 carta no baralho (requer ao menos 2 cartas).
+                          </span>
+                        )}
+                        {(missingCondition || missingGold) && (
+                          <span
+                            data-testid={`event-condition-hint-${choice.id}`}
+                            style={{ display: 'block', color: '#cf746d', marginTop: 2 }}
+                          >
+                            {choice.requiresCondition?.label ??
+                              `Ouro insuficiente (requer ${choice.requiresGold} Ouro).`}
                           </span>
                         )}
                         {isLethal && (

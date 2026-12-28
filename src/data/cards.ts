@@ -2211,3 +2211,18 @@ export const CARDS: Record<string, CardDefinition> = {
     },
   },
 };
+
+/**
+ * Temporary combat-only status/curse token cards (excluded from collectible 64-card pool and Códice Abissal, #110).
+ */
+export const TEMP_COMBAT_CARDS: Record<string, CardDefinition> = {
+  temp_loki_illusion: {
+    id: 'temp_loki_illusion',
+    name: 'Ilusão',
+    cost: 1,
+    type: 'SKILL',
+    exhaust: true,
+    description: 'Miragem de Naglfar. Sem efeito. Exaure.',
+    effects: [],
+  },
+};

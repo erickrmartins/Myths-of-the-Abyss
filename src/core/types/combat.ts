@@ -40,6 +40,9 @@ export interface EnemyDefinition {
   agility: number;
   spritePath: string;
   loreText: string;
+  traitTitle?: string;
+  traitSummary?: string;
+  retainBlockUntilBroken?: boolean;
   intents: EnemyIntent[];
   bossHooks?: PassiveHookDescriptor[];
 }
@@ -61,6 +64,11 @@ export interface CombatEnemyState {
   agility: number;
   block: number;
   spritePath: string;
+  traitTitle?: string;
+  traitSummary?: string;
+  retainBlockUntilBroken?: boolean;
+  permanentBlockBonus?: number;
+  triggeredHpThresholds?: number[];
   statuses: Record<StatusId, number>;
   intents: EnemyIntent[];
   currentIntentIndex: number;
@@ -94,6 +102,7 @@ export interface CombatState {
   activeOfferingIds?: string[];
   firedHookKeysThisTurn?: string[];
   activeChallengePactIds?: string[];
+  playerDirectEnemyDamageThisTurn?: number;
   forceNextTurnPlayerFirst?: boolean;
   enemies: CombatEnemyState[];
   isBossCombat: boolean;

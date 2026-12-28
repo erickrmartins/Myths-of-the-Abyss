@@ -4,7 +4,10 @@ import {
   resolveCardBaseValue,
   resolveEnemyAttackDamage,
 } from '../src/core/combat/resolveCardValue';
-import { previewEventOutcomeHpAndStats } from '../src/core/events/eventEngine';
+import {
+  meetsEventCondition,
+  previewEventOutcomeHpAndStats,
+} from '../src/core/events/eventEngine';
 import { canSelectMapNode } from '../src/core/map/mapEngine';
 import { type RngState, nextInt } from '../src/core/rng/seededRng';
 import type {
@@ -641,7 +644,9 @@ export function decideNonCombatAction(
       }
       const validChoices: EventChoice[] = ev.event.choices.filter(
         (c) =>
-          (!c.requiresDeckCard && !c.outcome.removeCard) || state.character.deck.length > 1
+          (c.requiresGold === undefined || state.character.gold >= c.requiresGold) &&
+          meetsEventCondition(state.character, c.requiresCondition) &&
+          ((!c.requiresDeckCard && !c.outcome.removeCard) || state.character.deck.length > 1)
       );
       if (profile === 'aleatorio') {
         const picked = pickUniform(validChoices, rng);

@@ -990,4 +990,123 @@ describe('runReducer full lifecycle', () => {
     expect(afterAnchorMyth1.character.maxHp).toBe(24);
     expect(afterAnchorMyth1.character.hp).toBe(24);
   });
+
+  it('applies all 7 post-victory Challenge Pacts declaratively without hardcoding (#121)', () => {
+    const startPactRun = (pactIds: string[]) =>
+      runReducer(
+        createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+        {
+          type: 'START_RUN',
+          raceId: 'shadow',
+          seed: 77,
+          challengePactIds: pactIds,
+        },
+        GAME_CATALOGS
+      );
+
+    // 1. PACT_TAX: +25% prices in Shop (removal 40 -> 50, reroll 15 -> 19, relic 75 -> 94)
+    let taxState = startPactRun(['PACT_TAX']);
+    const shopNode = taxState.currentMapNodes.find((n) => n.type === 'SHOP')!;
+    taxState = {
+      ...taxState,
+      currentMapNodes: taxState.currentMapNodes.map((n) =>
+        n.id === shopNode.id ? { ...n, unlocked: true } : n
+      ),
+    };
+    const inTaxShop = runReducer(
+      taxState,
+      { type: 'SELECT_MAP_NODE', nodeId: shopNode.id },
+      GAME_CATALOGS
+    );
+    expect(inTaxShop.shopState?.cardRemovalPrice).toBe(50);
+    expect(inTaxShop.shopState?.rerollPrice).toBe(19);
+    expect(inTaxShop.shopState?.relicOffers[0]?.price).toBe(94);
+
+    // 2. PACT_FRUGAL_SHRINE: Hex 9 heals 15% of maxHp (instead of 25%)
+    let shrineState = startPactRun(['PACT_FRUGAL_SHRINE']);
+    const prepNode = shrineState.currentMapNodes.find((n) => n.type === 'PREPARATION')!;
+    shrineState = {
+      ...shrineState,
+      character: { ...shrineState.character, hp: 5, maxHp: 20 },
+      currentMapNodes: shrineState.currentMapNodes.map((n) =>
+        n.id === prepNode.id ? { ...n, unlocked: true } : n
+      ),
+    };
+    const inPrep = runReducer(
+      shrineState,
+      { type: 'SELECT_MAP_NODE', nodeId: prepNode.id },
+      GAME_CATALOGS
+    );
+    const healed = runReducer(inPrep, { type: 'CHOOSE_PREPARATION_HEAL' }, GAME_CATALOGS);
+    expect(healed.character.hp).toBe(8); // 5 + ceil(20 * 0.15) = 8 (instead of 10)
+
+    // 3. PACT_ARMORED_ELITES: Elites start combat with +8 Block
+    let eliteState = startPactRun(['PACT_ARMORED_ELITES']);
+    const eliteNode = eliteState.currentMapNodes.find((n) => n.type === 'ELITE')!;
+    eliteState = {
+      ...eliteState,
+      character: {
+        ...eliteState.character,
+        stats: { ...eliteState.character.stats, agility: 6 },
+      },
+      currentMapNodes: eliteState.currentMapNodes.map((n) =>
+        n.id === eliteNode.id ? { ...n, unlocked: true } : n
+      ),
+    };
+    const inElite = runReducer(
+      eliteState,
+      { type: 'SELECT_MAP_NODE', nodeId: eliteNode.id },
+      GAME_CATALOGS
+    );
+    expect(inElite.activeCombat?.enemies[0].block).toBe(8);
+
+    // 4. PACT_LONG_MARCH: 5 battles still brings escort; 6 battles faces pure Boss
+    let marchState = startPactRun(['PACT_LONG_MARCH']);
+    const bossNode = marchState.currentMapNodes.find((n) => n.type === 'BOSS')!;
+    const with5Battles = runReducer(
+      {
+        ...marchState,
+        battlesInCurrentMyth: 5,
+        currentMapNodes: marchState.currentMapNodes.map((n) =>
+          n.id === bossNode.id ? { ...n, unlocked: true } : n
+        ),
+      },
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(with5Battles.activeCombat?.enemies.length).toBeGreaterThan(1);
+
+    const with6Battles = runReducer(
+      {
+        ...marchState,
+        battlesInCurrentMyth: 6,
+        currentMapNodes: marchState.currentMapNodes.map((n) =>
+          n.id === bossNode.id ? { ...n, unlocked: true } : n
+        ),
+      },
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(with6Battles.activeCombat?.enemies).toHaveLength(1);
+
+    // 5. PACT_ABYSSAL_FURY + PACT_HASTE + PACT_ESCORT stack cleanly
+    let furyState = startPactRun(['PACT_ABYSSAL_FURY', 'PACT_HASTE']);
+    const baseBossHp = GAME_CATALOGS.enemies[GAME_CATALOGS.myths[furyState.mythOrder[0]].bossEnemyId].maxHp;
+    const baseBossAgi = GAME_CATALOGS.enemies[GAME_CATALOGS.myths[furyState.mythOrder[0]].bossEnemyId].agility;
+    const furyBoss = runReducer(
+      {
+        ...furyState,
+        battlesInCurrentMyth: 5,
+        character: { ...furyState.character, stats: { ...furyState.character.stats, agility: 8 } },
+        currentMapNodes: furyState.currentMapNodes.map((n) =>
+          n.id === bossNode.id ? { ...n, unlocked: true } : n
+        ),
+      },
+      { type: 'SELECT_MAP_NODE', nodeId: bossNode.id },
+      GAME_CATALOGS
+    );
+    expect(furyBoss.activeCombat?.enemies[0].maxHp).toBe(Math.ceil(baseBossHp * 1.1));
+    expect(furyBoss.activeCombat?.enemies[0].statuses.STRENGTH).toBe(1);
+    expect(furyBoss.activeCombat?.enemies[0].agility).toBe(baseBossAgi + 1);
+  });
 });

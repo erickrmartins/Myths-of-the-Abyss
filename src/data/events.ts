@@ -21,6 +21,37 @@ export const CHALLENGE_PACTS: Record<ChallengePactId, ChallengePactDefinition> =
     description: 'Todos os inimigos ganham +1 de Agilidade inicial.',
     enemyAgilityBonus: 1,
   },
+  PACT_TAX: {
+    id: 'PACT_TAX',
+    name: 'Pressão Econômica',
+    description: 'Todos os preços nas Lojas aumentam em +25%.',
+    shopPriceMultiplier: 1.25,
+  },
+  PACT_FRUGAL_SHRINE: {
+    id: 'PACT_FRUGAL_SHRINE',
+    name: 'Santuário Restrito',
+    description: 'Descansar no Hex 9 recupera 15% do HP máx. (em vez de 25%).',
+    preparationHealRatio: 0.15,
+  },
+  PACT_ARMORED_ELITES: {
+    id: 'PACT_ARMORED_ELITES',
+    name: 'Elites Blindados',
+    description: 'Inimigos Elite iniciam o Turno 1 com +8 de Defesa.',
+    eliteStartBlock: 8,
+  },
+  PACT_LONG_MARCH: {
+    id: 'PACT_LONG_MARCH',
+    name: 'Emboscada Longa',
+    description: 'Exige 6 batalhas no Mito para evitar a escolta do Chefe.',
+    minBattlesForPureBoss: 6,
+  },
+  PACT_ABYSSAL_FURY: {
+    id: 'PACT_ABYSSAL_FURY',
+    name: 'Fúria do Abismo',
+    description: 'Chefes iniciam o combate com +1 Força adicional e +10% HP máximo.',
+    bossStrengthBonus: 1,
+    bossMaxHpMultiplier: 1.1,
+  },
 };
 
 /**
@@ -301,6 +332,496 @@ export const EVENTS: Record<string, EventDefinition> = {
             'Você arranca um artefato da fenda antes que duas cabeças ferozes emerjam da fumaça!',
           addRelic: true,
           triggerCombatEnemyIds: ['cao_ortro'],
+        },
+      },
+    ],
+  },
+
+  // ===== NOVOS EVENTOS MITOLÓGICOS & TRANSVERSAIS (#111) =====
+  event_asas_cera: {
+    id: 'event_asas_cera',
+    mythId: 'myth_daedalus',
+    title: 'Asas de Cera e Piche',
+    narrative:
+      'Penduradas sobre uma forja apagada de Dédalo, armações de penas unidas por cera fria ainda guardam a esperança de fuga sobre os muros.',
+    choices: [
+      {
+        id: 'choice_craft_wings',
+        label: 'Reajustar as articulações (+1 Agilidade, +12 Ouro)',
+        description:
+          '[Intelecto >= 2] Aperfeiçoa o equilíbrio da armação sem riscos.',
+        requiresCondition: {
+          minStat: { stat: 'intellect', value: 2 },
+          label: 'Requer Intelecto >= 2',
+        },
+        outcome: {
+          id: 'out_craft_wings',
+          description:
+            'Seu domínio técnico ajusta o encaixe preciso e revela moedas escondidas na bancada.',
+          statModifiers: { agility: 1 },
+          goldDelta: 12,
+        },
+      },
+      {
+        id: 'choice_harvest_wax',
+        label: 'Derreter a cera no escudo (+Salto de Engrenagem, -3 HP)',
+        description:
+          'Adiciona Salto de Engrenagem ao baralho sofrendo 3 de dano térmico.',
+        outcome: {
+          id: 'out_harvest_wax',
+          description: 'A cera quente molda uma placa ágil em seu manto.',
+          addCardId: 'daedalus_labyrinth_vault',
+          hpDelta: -3,
+        },
+      },
+      {
+        id: 'choice_rest_bench',
+        label: 'Descansar sob a vigília silenciosa (+4 HP)',
+        description: 'Recupera 4 HP sem perturbar as armadilhas da oficina.',
+        outcome: {
+          id: 'out_rest_bench',
+          description: 'A sombra se recomporá antes de seguir pelos corredores.',
+          hpDelta: 4,
+        },
+      },
+    ],
+  },
+
+  event_mastro_sereias: {
+    id: 'event_mastro_sereias',
+    mythId: 'myth_odyssey',
+    title: 'O Mastro e as Sereias',
+    narrative:
+      'Cabos rompidos ainda pendem de um mastro rachado à beira do penhasco. O eco de um cântico hipnótico sobe das ondas negras abaixo.',
+    choices: [
+      {
+        id: 'choice_listen_bound',
+        label: 'Ouvir atado ao mastro (+Eco das Sereias, +18 Ouro, -4 HP)',
+        description:
+          'Suporta o chamado e recebe Eco das Sereias + 18 Ouro ao custo de 4 HP.',
+        outcome: {
+          id: 'out_listen_bound',
+          description: 'A melodia grava-se em forma rúnica antes que os nós cedam.',
+          addCardId: 'odyssey_siren_cadence',
+          goldDelta: 18,
+          hpDelta: -4,
+        },
+      },
+      {
+        id: 'choice_plug_ears',
+        label: 'Vedar os ouvidos com cera (+8 HP)',
+        description: 'Ignora a tentação e recupera 8 HP no convés frio.',
+        outcome: {
+          id: 'out_plug_ears',
+          description: 'Sem ceder ao canto, sua forma recupera estabilidade.',
+          hpDelta: 8,
+        },
+      },
+      {
+        id: 'choice_command_wind',
+        label: 'Silenciar o eco (+1 Força, +1 Relíquia, -15 Ouro)',
+        description:
+          '[Força >= 3] Quebra o recife onde ecoa o canto por uma relíquia e +1 Força.',
+        requiresGold: 15,
+        requiresCondition: {
+          minStat: { stat: 'strength', value: 3 },
+          label: 'Requer Força >= 3 e 15 Ouro',
+        },
+        outcome: {
+          id: 'out_command_wind',
+          description: 'O impacto estilhaça a rocha e revela um relicário submerso.',
+          statModifiers: { strength: 1 },
+          addRelic: true,
+          goldDelta: -15,
+        },
+      },
+    ],
+  },
+
+  event_gado_helios: {
+    id: 'event_gado_helios',
+    mythId: 'myth_odyssey',
+    title: 'O Gado Sagrado de Hélios',
+    narrative:
+      'Em uma pastagem silenciosa iluminada por um crepúsculo parado, sombras douradas pastam intactas. Tocar nelas desperta a fúria solar.',
+    choices: [
+      {
+        id: 'choice_respect_herd',
+        label: 'Contornar o campo sagrado (+1 Agilidade)',
+        description:
+          '[Dádiva >= 1] Sua reverência às divindades garante passagem veloz (+1 Agilidade).',
+        requiresCondition: {
+          minDivineElements: 1,
+          label: 'Requer ao menos 1 Dádiva Divina',
+        },
+        outcome: {
+          id: 'out_respect_herd',
+          description: 'A luz pálida acompanha seus passos sem queimar.',
+          statModifiers: { agility: 1 },
+        },
+      },
+      {
+        id: 'choice_offer_gold_helios',
+        label: 'Depositar oferenda no altar (-25 Ouro, Remover 1 carta)',
+        description: 'Entrega 25 Ouro para purificar 1 carta do baralho.',
+        requiresGold: 25,
+        requiresDeckCard: true,
+        outcome: {
+          id: 'out_offer_gold_helios',
+          description: 'As moedas somem na claridade e levam uma lembrança inútil.',
+          goldDelta: -25,
+          removeCard: true,
+        },
+      },
+      {
+        id: 'choice_feast_taboo',
+        label: 'Quebrar o tabu (+25 Ouro, +6 HP, Combate)',
+        description: 'Saqueia o pasto e enfrenta uma Fera de Eéia enfurecida.',
+        outcome: {
+          id: 'out_feast_taboo',
+          description: 'Você arranca provisões solares antes que a guarda do vale ataque!',
+          goldDelta: 25,
+          hpDelta: 6,
+          triggerCombatEnemyIds: ['fera_enfeiticada'],
+        },
+      },
+    ],
+  },
+
+  event_fonte_mimir: {
+    id: 'event_fonte_mimir',
+    mythId: 'myth_ragnarok',
+    title: 'A Fonte de Mímir',
+    narrative:
+      'Sob uma raiz petrificada de Yggdrasil, águas cinzentas refletem memórias perdidas. O preço do conhecimento nunca foi leve.',
+    choices: [
+      {
+        id: 'choice_drink_mimir',
+        label: 'Sacrificar um reflexo (+2 Intelecto, -6 HP máx.)',
+        description:
+          'Entrega parte da vitalidade máxima em troca de +2 Intelecto permanente.',
+        outcome: {
+          id: 'out_drink_mimir',
+          description: 'A visão abissal alarga sua mente além do inverno.',
+          statModifiers: { intellect: 2 },
+          maxHpDelta: -6,
+        },
+      },
+      {
+        id: 'choice_read_roots',
+        label: 'Decifrar as runas submersas (+Seiva de Yggdrasil)',
+        description:
+          '[Intelecto >= 3] Colhe Seiva de Yggdrasil sem pagar o tributo de sangue.',
+        requiresCondition: {
+          minStat: { stat: 'intellect', value: 3 },
+          label: 'Requer Intelecto >= 3',
+        },
+        outcome: {
+          id: 'out_read_roots',
+          description: 'As runas se desdobram e destilam uma dádiva da árvore.',
+          addCardId: 'ragnarok_yggdrasil_sap',
+        },
+      },
+      {
+        id: 'choice_wash_ash',
+        label: 'Lavar as feridas na margem (+10 HP)',
+        description: 'Recupera 10 HP sem beber das águas profundas.',
+        outcome: {
+          id: 'out_wash_ash',
+          description: 'A água gelada fecha cortes antigos.',
+          hpDelta: 10,
+        },
+      },
+    ],
+  },
+
+  event_espelho_aguas: {
+    id: 'event_espelho_aguas',
+    mythId: 'myth_orochi',
+    title: 'Espelho nas Águas de Izumo',
+    narrative:
+      'Um lago parado ao pé do santuário devolve não o seu rosto sombrio, mas oito silhuetas serpenteantes em torno da sua chave.',
+    choices: [
+      {
+        id: 'choice_attune_reflection',
+        label: 'Sintonizar o reflexo (+Postura do Oni, -4 HP)',
+        description: 'Adiciona o Poder Postura do Oni ao baralho ao custo de 4 HP.',
+        outcome: {
+          id: 'out_attune_reflection',
+          description: 'As águas escuras endurecem sua postura de combate.',
+          addCardId: 'orochi_oni_stance',
+          hpDelta: -4,
+        },
+      },
+      {
+        id: 'choice_skim_stone',
+        label: 'Cortar a superfície antes que feche (+1 Agilidade)',
+        description:
+          '[Agilidade >= 2] Sua velocidade intercepta o brilho (+1 Agilidade permanente).',
+        requiresCondition: {
+          minStat: { stat: 'agility', value: 2 },
+          label: 'Requer Agilidade >= 2',
+        },
+        outcome: {
+          id: 'out_skim_stone',
+          description: 'O corte limpa a neblina e afia seus reflexos.',
+          statModifiers: { agility: 1 },
+        },
+      },
+      {
+        id: 'choice_meditate_bank',
+        label: 'Meditar diante do lago (+5 HP)',
+        description: 'Recupera 5 HP com segurança.',
+        outcome: {
+          id: 'out_meditate_bank',
+          description: 'O silêncio do vale renova suas forças.',
+          hpDelta: 5,
+        },
+      },
+    ],
+  },
+
+  event_fogueira_brynhild: {
+    id: 'event_fogueira_brynhild',
+    mythId: 'myth_volsung',
+    title: 'O Círculo de Chamas',
+    narrative:
+      'Um muro baixo de fogo pálido cerca um escudo partido sobre Hindarfjall. As chamas não apagam sob a chuva da charneca.',
+    choices: [
+      {
+        id: 'choice_walk_fire',
+        label: 'Atravessar o anel de fogo (+Passo de Brynhild, +12 Ouro, -5 HP)',
+        description:
+          'Suporta as chamas por Passo de Brynhild e +12 Ouro sofrendo 5 de dano.',
+        outcome: {
+          id: 'out_walk_fire',
+          description: 'Você sai do fogo carregando uma técnica das valquírias.',
+          addCardId: 'volsung_valkyrie_feint',
+          goldDelta: 12,
+          hpDelta: -5,
+        },
+      },
+      {
+        id: 'choice_spark_ward',
+        label: 'Usar a Manto de Bruma para cruzar ileso (+1 Força)',
+        description:
+          '[Carta: Manto de Bruma] A bruma contém as labaredas e forja +1 Força.',
+        requiresCondition: {
+          requiresCardId: 'starter_defend',
+          label: 'Requer possuir Manto de Bruma',
+        },
+        outcome: {
+          id: 'out_spark_ward',
+          description: 'Seu manto atravessa o calor mantendo sua estrutura intacta.',
+          statModifiers: { strength: 1 },
+        },
+      },
+      {
+        id: 'choice_ember_rest_volsung',
+        label: 'Aquecer-se à margem do círculo (+8 HP)',
+        description: 'Recupera 8 HP sem cruzar as chamas.',
+        outcome: {
+          id: 'out_ember_rest_volsung',
+          description: 'O calor moderado restaura sua vitalidade.',
+          hpDelta: 8,
+        },
+      },
+    ],
+  },
+
+  event_monte_cassio: {
+    id: 'event_monte_cassio',
+    mythId: 'myth_typhon',
+    title: 'As Cavernas do Monte Cássio',
+    narrative:
+      'Fumarolas sulfurosas riscam o cume despedaçado onde deuses recuaram diante de Tífon. Fragmentos de relâmpago brilham no basalto.',
+    choices: [
+      {
+        id: 'choice_tempered_ash',
+        label: 'Forjar uma carta nas brasas (+Sopro das Cinzas, +15 Ouro, -7 HP)',
+        description: 'Ganha Sopro das Cinzas e 15 Ouro sofrendo 7 de dano.',
+        outcome: {
+          id: 'out_tempered_ash',
+          description: 'Você retira a carta ainda incandescente da fenda.',
+          addCardId: 'typhon_ash_surge',
+          goldDelta: 15,
+          hpDelta: -7,
+        },
+      },
+      {
+        id: 'choice_anchor_stone',
+        label: 'Firmar os pés contra o tremor (+1 Constituição, -20 Ouro)',
+        description:
+          '[Constituição >= 3] Ofertando 20 Ouro ao basalto, ganha +1 Constituição.',
+        requiresGold: 20,
+        requiresCondition: {
+          minStat: { stat: 'constitution', value: 3 },
+          label: 'Requer Constituição >= 3 e 20 Ouro',
+        },
+        outcome: {
+          id: 'out_anchor_stone',
+          description: 'A crosta vulcânica reforça seu corpo sombrio.',
+          statModifiers: { constitution: 1 },
+          goldDelta: -20,
+        },
+      },
+      {
+        id: 'choice_catch_breath_cassio',
+        label: 'Abrigar-se na gruta (+9 HP)',
+        description: 'Recupera 9 HP protegido da cinza.',
+        outcome: {
+          id: 'out_catch_breath_cassio',
+          description: 'Um breve repouso antes do pico apocalíptico.',
+          hpDelta: 9,
+        },
+      },
+    ],
+  },
+
+  // ===== EVENTOS TRANSVERSAIS DA CHAVE E DA SOMBRA (ATOS 2-3, #111) =====
+  event_key_threshold: {
+    id: 'event_key_threshold',
+    mythId: 'shared_key',
+    title: 'O Portal Sem Fechadura',
+    narrative:
+      'Entre dois atos, uma moldura de pedra flutua vazia no nevoeiro. A chave dourada em seu pescoço vibra como se reconhecesse uma fenda irmã.',
+    choices: [
+      {
+        id: 'choice_key_unlock_relic',
+        label: 'Inserir a Chave carregada (+1 Relíquia, +15 Ouro)',
+        description:
+          '[Chave 1/1 carregada] Gira o selo oculto sem perder carga permanente.',
+        requiresCondition: {
+          requiresKeyCharge: true,
+          label: 'Requer Chave Ancestral carregada (1/1)',
+        },
+        outcome: {
+          id: 'out_key_unlock_relic',
+          description:
+            'A fechadura se abre por um instante, revelando um artefato antigo e moedas.',
+          addRelic: true,
+          goldDelta: 15,
+        },
+      },
+      {
+        id: 'choice_scrape_frame',
+        label: 'Raspar poeira abissal da moldura (+22 Ouro)',
+        description: 'Recolhe 22 Ouro com cautela.',
+        outcome: {
+          id: 'out_scrape_frame',
+          description: 'Pó metálico condensa em moedas úteis.',
+          goldDelta: 22,
+        },
+      },
+      {
+        id: 'choice_threshold_purge',
+        label: 'Deixar um peso através da fenda (Remover 1 carta)',
+        description: 'Remove permanentemente 1 carta do baralho.',
+        requiresDeckCard: true,
+        outcome: {
+          id: 'out_threshold_purge',
+          description: 'A moldura fecha-se levando uma peça dispensável.',
+          removeCard: true,
+        },
+      },
+    ],
+  },
+
+  event_key_archive: {
+    id: 'event_key_archive',
+    mythId: 'shared_key',
+    title: 'O Escriba das Cinzas',
+    narrative:
+      'Um vulto sem rosto dobra pergaminhos cinzentos sob um lampião apagado. Suas anotações registram cada mito que a Sombra atravessou.',
+    choices: [
+      {
+        id: 'choice_read_ledger',
+        label: 'Consultar os registros divinos (+1 Força, +1 Intelecto, -20 Ouro)',
+        description:
+          '[Intelecto >= 3 e Dádiva >= 1] Decifra as notas secretas pagando 20 Ouro.',
+        requiresGold: 20,
+        requiresCondition: {
+          minStat: { stat: 'intellect', value: 3 },
+          minDivineElements: 1,
+          label: 'Requer Intelecto >= 3, >= 1 Dádiva e 20 Ouro',
+        },
+        outcome: {
+          id: 'out_read_ledger',
+          description:
+            'O conhecimento acumulado expande sua precisão física e arcana.',
+          statModifiers: { strength: 1, intellect: 1 },
+          goldDelta: -20,
+        },
+      },
+      {
+        id: 'choice_trade_ink',
+        label: 'Trocar lembranças por descanso (+10 HP, Remover 1 carta)',
+        description: 'Remove 1 carta do baralho e recupera 10 HP.',
+        requiresDeckCard: true,
+        outcome: {
+          id: 'out_trade_ink',
+          description: 'O escriba apaga um registro antigo e restaura seu contorno.',
+          removeCard: true,
+          hpDelta: 10,
+        },
+      },
+      {
+        id: 'choice_take_coin_archive',
+        label: 'Aceitar o salvo-conduto (+18 Ouro)',
+        description: 'Recebe +18 Ouro e segue adiante.',
+        outcome: {
+          id: 'out_take_coin_archive',
+          description: 'O escriba desliza algumas moedas antigas sobre a mesa.',
+          goldDelta: 18,
+        },
+      },
+    ],
+  },
+
+  event_key_mirror: {
+    id: 'event_key_mirror',
+    mythId: 'shared_key',
+    title: 'A Sombra Espelhada',
+    narrative:
+      'Em um obelisco de obsidiana polida, seu próprio reflexo ergue uma chave idêntica — pronta para disputar qual versão permanece no abismo.',
+    choices: [
+      {
+        id: 'choice_outspeed_mirror',
+        label: 'Antecipar o reflexo (+1 Agilidade, +10 HP, -15 Ouro)',
+        description:
+          '[Agilidade >= 3] Supera o espelho por velocidade pagando 15 Ouro de tributo.',
+        requiresGold: 15,
+        requiresCondition: {
+          minStat: { stat: 'agility', value: 3 },
+          label: 'Requer Agilidade >= 3 e 15 Ouro',
+        },
+        outcome: {
+          id: 'out_outspeed_mirror',
+          description: 'Você atravessa antes do vidro responder.',
+          statModifiers: { agility: 1 },
+          hpDelta: 10,
+          goldDelta: -15,
+        },
+      },
+      {
+        id: 'choice_shatter_mirror',
+        label: 'Estilhaçar a obsidiana (+1 Força, -6 HP)',
+        description: 'Ganha +1 Força sofrendo 6 de dano dos estilhaços.',
+        outcome: {
+          id: 'out_shatter_mirror',
+          description: 'Os fragmentos fortalecem seu golpe sombrio.',
+          statModifiers: { strength: 1 },
+          hpDelta: -6,
+        },
+      },
+      {
+        id: 'choice_pass_quietly',
+        label: 'Contornar o obelisco em silêncio (+7 HP)',
+        description: 'Recupera 7 HP evitando confrontar o reflexo.',
+        outcome: {
+          id: 'out_pass_quietly',
+          description: 'Você recua para a névoa mantendo sua forma intacta.',
+          hpDelta: 7,
         },
       },
     ],

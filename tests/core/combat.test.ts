@@ -20,6 +20,7 @@ import type { CharacterState, DeckCardInstance, EnemyDefinition } from '../../sr
 import {
   CARDS,
   ENEMIES,
+  GAME_CATALOGS,
   RELIC_EFFECTS,
   RELIC_VISUALS,
 } from '../../src/data';
@@ -1067,5 +1068,155 @@ describe('combatEngine & card scaling', () => {
       { cards: CARDS }
     );
     expect(c6.combat.playerBlock).toBe(2);
+  });
+
+  it('enforces all 6 Boss signature traits deterministically (#110)', () => {
+    const hookCatalogs = {
+      cards: CARDS,
+      tempCards: GAME_CATALOGS.tempCards,
+      enemies: ENEMIES,
+    };
+
+    // 1. Minotauro: +3 STR per 25% HP lost (<=75%, <=50%, <=25%)
+    const bigHitCard = {
+      ...CARDS.starter_strike,
+      id: 'test_minotaur_hit',
+      effects: [{ type: 'DAMAGE' as const, baseValue: 35, target: 'ENEMY' as const }],
+    };
+    let cMin = initCombat(
+      makeChar({
+        hp: 30,
+        maxHp: 30,
+        stats: { strength: 0, agility: 5, intellect: 1, constitution: 3 },
+        deck: toDeck(bigHitCard, bigHitCard, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.minotauro],
+      createRng(1101),
+      RELIC_EFFECTS,
+      {
+        isBossCombat: true,
+        isEliteCombat: false,
+        hookCatalogs: { ...hookCatalogs, cards: { ...CARDS, test_minotaur_hit: bigHitCard } },
+      }
+    );
+    const minCard1 = cMin.combat.hand.find((c) => c.definition.id === 'test_minotaur_hit')!;
+    cMin = playCard(cMin, minCard1.instanceId, cMin.combat.enemies[0].instanceId, RELIC_EFFECTS, hookCatalogs);
+    // 65 - 35 = 30 HP (crossed 75% (48) and 50% (32) thresholds -> +6 STR!)
+    expect(cMin.combat.enemies[0].statuses.STRENGTH).toBe(6);
+
+    // 2. Yamata no Orochi: stays 66 HP and returns POISON whenever attacked
+    let cOro = initCombat(
+      makeChar({
+        hp: 30,
+        maxHp: 30,
+        stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+        deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.yamata_no_orochi],
+      createRng(1102),
+      RELIC_EFFECTS,
+      { isBossCombat: true, isEliteCombat: false, hookCatalogs }
+    );
+    expect(cOro.combat.enemies[0].maxHp).toBe(66);
+    const oroAtk = cOro.combat.hand.find((c) => c.definition.id === 'starter_strike')!;
+    cOro = playCard(cOro, oroAtk.instanceId, cOro.combat.enemies[0].instanceId, RELIC_EFFECTS, hookCatalogs);
+    expect(cOro.combat.playerStatuses.POISON).toBe(1);
+
+    // 3. Cila: +5 permanent Block every round + +5 additional if 0 direct HP dmg that round
+    let cCila = initCombat(
+      makeChar({
+        hp: 60,
+        maxHp: 60,
+        stats: { strength: 1, agility: 5, intellect: 1, constitution: 6 },
+        deck: toDeck(CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.cila],
+      createRng(1103),
+      RELIC_EFFECTS,
+      { isBossCombat: true, isEliteCombat: false, hookCatalogs }
+    );
+    expect(cCila.combat.enemies[0].block).toBe(5);
+    cCila = endPlayerTurn(cCila, RELIC_EFFECTS, hookCatalogs);
+    // 0 direct dmg in Turn 1 -> +5 base + 5 penalty = 15 Block in Turn 2!
+    expect(cCila.combat.enemies[0].block).toBe(15);
+
+    // 4. Fafnir: Round 1 shield equals held gold, kept across rounds until broken, zero DEFEND intents
+    expect(
+      ENEMIES.fafnir.intents.every((i) => i.type !== 'DEFEND' && !i.blockValue)
+    ).toBe(true);
+    let cFaf = initCombat(
+      makeChar({
+        hp: 60,
+        maxHp: 60,
+        gold: 45,
+        stats: { strength: 2, agility: 5, intellect: 1, constitution: 6 },
+        deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.fafnir],
+      createRng(1104),
+      RELIC_EFFECTS,
+      { isBossCombat: true, isEliteCombat: false, hookCatalogs }
+    );
+    expect(cFaf.combat.enemies[0].block).toBe(45);
+    cFaf = playCard(
+      cFaf,
+      cFaf.combat.hand.find((c) => c.definition.id === 'starter_strike')!.instanceId,
+      cFaf.combat.enemies[0].instanceId,
+      RELIC_EFFECTS,
+      hookCatalogs
+    );
+    const remainingGoldShield = cFaf.combat.enemies[0].block;
+    expect(remainingGoldShield).toBeLessThan(45);
+    cFaf = endPlayerTurn(cFaf, RELIC_EFFECTS, hookCatalogs);
+    expect(cFaf.combat.enemies[0].block).toBe(remainingGoldShield);
+
+    // 5. Loki: inserts 2 temp Ilusão (cost 1, exhaust) cards/turn into combat piles without mutating deck
+    const lokiHero = makeChar({
+      hp: 60,
+      maxHp: 60,
+      stats: { strength: 2, agility: 5, intellect: 2, constitution: 6 },
+      deck: toDeck(
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend
+      ),
+    });
+    let cLoki = initCombat(
+      lokiHero,
+      [ENEMIES.loki],
+      createRng(1105),
+      RELIC_EFFECTS,
+      { isBossCombat: true, isEliteCombat: false, hookCatalogs }
+    );
+    const t1TempCount = [...cLoki.combat.drawPile, ...cLoki.combat.hand, ...cLoki.combat.discardPile]
+      .filter((c) => c.definition.id === 'temp_loki_illusion').length;
+    expect(t1TempCount).toBe(2);
+    cLoki = endPlayerTurn(cLoki, RELIC_EFFECTS, hookCatalogs);
+    const t2TempCount = [...cLoki.combat.drawPile, ...cLoki.combat.hand, ...cLoki.combat.discardPile]
+      .filter((c) => c.definition.id === 'temp_loki_illusion').length;
+    expect(t2TempCount).toBe(4);
+    expect(cLoki.character.deck.some((c) => c.cardId === 'temp_loki_illusion')).toBe(false);
+
+    // 6. Tífon: odd turns apply WEAK, even turns apply BURN on A Sombra
+    let cTif = initCombat(
+      makeChar({
+        hp: 60,
+        maxHp: 60,
+        stats: { strength: 2, agility: 5, intellect: 2, constitution: 6 },
+        deck: toDeck(CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.tifon],
+      createRng(1106),
+      RELIC_EFFECTS,
+      { isBossCombat: true, isEliteCombat: false, hookCatalogs }
+    );
+    expect(cTif.combat.playerStatuses.WEAK).toBe(1);
+    cTif = endPlayerTurn(cTif, RELIC_EFFECTS, hookCatalogs);
+    expect(cTif.combat.playerStatuses.BURN).toBeGreaterThanOrEqual(3);
   });
 });

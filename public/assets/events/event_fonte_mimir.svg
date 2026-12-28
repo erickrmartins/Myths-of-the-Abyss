@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">
+  <defs>
+    <linearGradient id="bgMimir" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1013"/><stop offset="55%" stop-color="#5d666b"/><stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <filter id="glowMim"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <rect width="260" height="260" fill="url(#bgMimir)"/>
+  <path d="M0 0 H48 C62 82 40 162 0 188 Z M212 0 H260 V192 C216 168 198 84 212 0 Z" fill="#050608"/>
+  <ellipse cx="130" cy="196" rx="88" ry="18" fill="#1b2226" stroke="#9E7D4A" stroke-width="1.5"/>
+  <ellipse cx="130" cy="196" rx="58" ry="10" stroke="#CFD4D6" stroke-width="1" fill="none" opacity="0.7" filter="url(#glowMim)"/>
+  <path d="M0 210 H260 V260 H0 Z" fill="#050608"/>
+  <circle cx="130" cy="126" r="14" stroke="#CFD4D6" stroke-width="1.4" fill="none" opacity="0.5"/>
+</svg>
