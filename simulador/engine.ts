@@ -1,4 +1,9 @@
-import { endPlayerTurn, initCombat, playCard } from '../src/core/combat/combatEngine';
+import {
+  endPlayerTurn,
+  initCombat,
+  playCard,
+  useAncestralKey,
+} from '../src/core/combat/combatEngine';
 import { createRng } from '../src/core/rng/seededRng';
 import { createInitialRunState, runReducer } from '../src/core/run/runReducer';
 import type {
@@ -56,6 +61,7 @@ export function simulateSingleCombat(params: {
     enemies: catalogs.enemies,
     challengePacts: catalogs.challengePacts,
     cards: catalogs.cards,
+    preparedOfferings: catalogs.preparedOfferings,
   };
 
   let ctx = initCombat(character, enemies, combatRng, catalogs.relicEffects, {
@@ -77,7 +83,18 @@ export function simulateSingleCombat(params: {
     const decision = decideCombatAction(ctx.combat, ctx.character, profile, decisionRng);
     decisionRng = decision.nextRng;
 
-    if (decision.action.type === 'PLAY_CARD') {
+    if (decision.action.type === 'USE_ANCESTRAL_KEY') {
+      const prevCtx = ctx;
+      ctx = useAncestralKey(
+        ctx,
+        decision.action.mode,
+        catalogs.relicEffects,
+        hookCatalogs
+      );
+      if (ctx === prevCtx) {
+        ctx = endPlayerTurn(ctx, catalogs.relicEffects, hookCatalogs);
+      }
+    } else if (decision.action.type === 'PLAY_CARD') {
       const prevCtx = ctx;
       ctx = playCard(
         ctx,
@@ -228,7 +245,8 @@ export function simulateCampaign(params: {
       const decision = decideCombatAction(state.activeCombat, state.character, profile, decisionRng);
       decisionRng = decision.nextRng;
       const action =
-        decision.action.type === 'PLAY_CARD'
+        decision.action.type === 'PLAY_CARD' ||
+        decision.action.type === 'USE_ANCESTRAL_KEY'
           ? decision.action
           : ({ type: 'END_PLAYER_TURN', expectedTurn: state.activeCombat.turn } as const);
       const nextState = runReducer(state, action, catalogs);

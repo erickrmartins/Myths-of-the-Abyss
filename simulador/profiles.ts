@@ -25,6 +25,7 @@ export type SimProfile = 'aleatorio' | 'agressivo' | 'defensivo';
 
 export type CombatDecision =
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
+  | { type: 'USE_ANCESTRAL_KEY'; mode: 'SEAL' | 'RIFT' }
   | { type: 'END_PLAYER_TURN' };
 
 function pickUniform<T>(items: readonly T[], rng: RngState): { item: T; nextRng: RngState } {
@@ -229,8 +230,34 @@ export function decideCombatAction(
   profile: SimProfile,
   rng: RngState
 ): { action: CombatDecision; nextRng: RngState } {
+  const living = getLivingEnemies(combat);
+  if (living.length === 0) {
+    return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
+  }
+
+  // Ancestral Key signature mechanic (#104): tactical emergency valve (1 charge per Myth)
+  if ((character.keyCharges ?? 1) > 0 && profile !== 'aleatorio') {
+    const { netHpLoss } = computeTotalEnemyThreat(combat.enemies, combat.playerBlock);
+    const debuffStacks =
+      (combat.playerStatuses.POISON ?? 0) +
+      (combat.playerStatuses.BURN ?? 0) +
+      (combat.playerStatuses.WEAK ?? 0);
+    if (profile === 'defensivo') {
+      if (netHpLoss >= character.hp || (debuffStacks >= 4 && character.hp <= character.maxHp * 0.65)) {
+        return { action: { type: 'USE_ANCESTRAL_KEY', mode: 'SEAL' }, nextRng: rng };
+      }
+    } else if (profile === 'agressivo') {
+      if (netHpLoss >= character.hp && combat.energy === 0) {
+        return { action: { type: 'USE_ANCESTRAL_KEY', mode: 'SEAL' }, nextRng: rng };
+      }
+      if (combat.isBossCombat && combat.turn === 1 && !combat.forceNextTurnPlayerFirst) {
+        return { action: { type: 'USE_ANCESTRAL_KEY', mode: 'RIFT' }, nextRng: rng };
+      }
+    }
+  }
+
   const playable = combat.hand.filter((card) => card.definition.cost <= combat.energy);
-  if (playable.length === 0 || getLivingEnemies(combat).length === 0) {
+  if (playable.length === 0) {
     return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
   }
 
@@ -439,7 +466,7 @@ export function decideNonCombatAction(
 
     case 'PREPARATION': {
       const prep = state.preparationState!;
-      if (prep.gachaFeedback?.resolved) {
+      if (prep.gachaFeedback?.resolved || prep.upgradeFeedback?.resolved) {
         return { action: { type: 'DISMISS_PREPARATION_FEEDBACK' }, nextRng: rng };
       }
       if (profile === 'aleatorio') {
@@ -453,9 +480,30 @@ export function decideNonCombatAction(
           nextRng: idx.nextRng,
         };
       }
-      const healThreshold = profile === 'defensivo' ? 0.78 : 0.6;
+      const healThreshold = profile === 'defensivo' ? 0.72 : 0.55;
       if (state.character.hp < state.character.maxHp * healThreshold || state.character.deck.length <= 1) {
         return { action: { type: 'CHOOSE_PREPARATION_HEAL' }, nextRng: rng };
+      }
+      // Prefer Temperar na Névoa (+) (#105) on high-impact non-upgraded cards when HP is healthy
+      const upgradeCandidates = state.character.deck
+        .map((entry, index) => {
+          if (entry.upgraded) return null;
+          const def = catalogs.cards[entry.cardId];
+          if (!def?.upgrade) return null;
+          return { entry, index, score: scoreCardForDeck(def, state.character, profile) };
+        })
+        .filter((x): x is { entry: (typeof state.character.deck)[number]; index: number; score: number } => Boolean(x))
+        .sort((a, b) => b.score - a.score);
+      if (upgradeCandidates.length > 0) {
+        const bestUp = upgradeCandidates[0];
+        return {
+          action: {
+            type: 'CHOOSE_PREPARATION_UPGRADE',
+            cardUid: bestUp.entry.uid,
+            deckIndex: bestUp.index,
+          },
+          nextRng: rng,
+        };
       }
       const starterIdx = state.character.deck.findIndex((c) =>
         profile === 'agressivo'
@@ -510,6 +558,47 @@ export function decideNonCombatAction(
           action: { type: 'BUY_SHOP_RELIC', offerId: affordableRelics[0].offerId },
           nextRng: rng,
         };
+      }
+      if (
+        shop.offeringOffer &&
+        !shop.offeringOffer.sold &&
+        !state.preparedOfferingId &&
+        state.character.gold >= shop.offeringOffer.price &&
+        state.currentMythIndex >= 1
+      ) {
+        return {
+          action: {
+            type: 'BUY_SHOP_OFFERING',
+            offerId: shop.offeringOffer.offerId,
+          },
+          nextRng: rng,
+        };
+      }
+      const upgradePrice = shop.cardUpgradePrice ?? 60;
+      if (
+        state.currentMythIndex >= 1 &&
+        !shop.cardUpgraded &&
+        state.character.gold >= upgradePrice
+      ) {
+        const upgradeCandidate = state.character.deck
+          .map((entry, index) => {
+            if (entry.upgraded) return null;
+            const def = catalogs.cards[entry.cardId];
+            if (!def?.upgrade) return null;
+            return { entry, index, s: scoreCardForDeck(def, state.character, profile) };
+          })
+          .filter((x): x is { entry: (typeof state.character.deck)[number]; index: number; s: number } => Boolean(x))
+          .sort((a, b) => b.s - a.s)[0];
+        if (upgradeCandidate) {
+          return {
+            action: {
+              type: 'UPGRADE_SHOP_CARD',
+              cardUid: upgradeCandidate.entry.uid,
+              deckIndex: upgradeCandidate.index,
+            },
+            nextRng: rng,
+          };
+        }
       }
       if (
         !shop.cardRemoved &&

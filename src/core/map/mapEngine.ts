@@ -1,4 +1,7 @@
-import { determineTurnOrder } from '../combat/combatEngine';
+import {
+  determineTurnOrder,
+  resolveCharacterCombatAgility,
+} from '../combat/combatEngine';
 import type {
   ChallengePactId,
   CharacterState,
@@ -137,7 +140,10 @@ export function previewMapNodeEncounter(
       effectiveAgility: definition.agility + agilityBonus,
     }));
 
-  const playerAgility = state.character.stats.agility;
+  const playerAgility = resolveCharacterCombatAgility(
+    state.character,
+    catalogs.divineElements
+  );
   const maxEnemyAgility = enemies.reduce(
     (max, item) => Math.max(max, item.effectiveAgility),
     0

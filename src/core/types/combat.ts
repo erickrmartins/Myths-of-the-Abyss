@@ -15,6 +15,7 @@ export interface CharacterState {
   divineElementIds: string[];
   relics: RelicInstance[];
   mutationIds: string[];
+  keyCharges?: number;
 }
 
 export type EnemyCategory = 'BASIC' | 'ELITE' | 'BOSS';
@@ -90,8 +91,10 @@ export interface CombatState {
   discardPile: CombatCardInstance[];
   exhaustPile: CombatCardInstance[];
   activePowers?: CombatCardInstance[];
+  activeOfferingIds?: string[];
   firedHookKeysThisTurn?: string[];
   activeChallengePactIds?: string[];
+  forceNextTurnPlayerFirst?: boolean;
   enemies: CombatEnemyState[];
   isBossCombat: boolean;
   isEliteCombat: boolean;

@@ -6,6 +6,7 @@ import type {
   EventState,
   PendingReward,
   PreparationState,
+  PreparedOfferingDefinition,
   ShopState,
 } from './events';
 import type { MapNode, MythDefinition } from './map';
@@ -99,6 +100,7 @@ export interface RunState {
   divineChoices: DivineElementDefinition[];
   modifierIds: string[];
   nextCardUid?: number;
+  preparedOfferingId?: string;
   challengePactIds?: ChallengePactId[];
   runSummary: RunSummary | null;
 }
@@ -127,6 +129,7 @@ export interface GameCatalogs {
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
   challengePacts?: Record<ChallengePactId, ChallengePactDefinition>;
+  preparedOfferings?: Record<string, PreparedOfferingDefinition>;
   modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
@@ -143,6 +146,7 @@ export type RunAction =
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
+  | { type: 'USE_ANCESTRAL_KEY'; mode: 'SEAL' | 'RIFT' }
   | { type: 'END_PLAYER_TURN'; expectedTurn?: number }
   | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
   | { type: 'CLAIM_REWARD_GOLD' }
@@ -151,7 +155,9 @@ export type RunAction =
   | { type: 'FINISH_REWARD' }
   | { type: 'BUY_SHOP_CARD'; offerId: string }
   | { type: 'BUY_SHOP_RELIC'; offerId: string }
+  | { type: 'BUY_SHOP_OFFERING'; offerId: string }
   | { type: 'REMOVE_SHOP_CARD'; deckIndex?: number; cardUid?: string }
+  | { type: 'UPGRADE_SHOP_CARD'; deckIndex?: number; cardUid?: string }
   | { type: 'REROLL_SHOP' }
   | { type: 'LEAVE_SHOP' }
   | { type: 'CHOOSE_PREPARATION_HEAL' }
@@ -159,6 +165,11 @@ export type RunAction =
       type: 'CHOOSE_PREPARATION_GACHA';
       discardDeckIndex?: number;
       discardCardUid?: string;
+    }
+  | {
+      type: 'CHOOSE_PREPARATION_UPGRADE';
+      deckIndex?: number;
+      cardUid?: string;
     }
   | { type: 'DISMISS_PREPARATION_FEEDBACK' }
   | {

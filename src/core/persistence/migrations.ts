@@ -444,6 +444,10 @@ export function migrateSavedRun(
         relics: Array.isArray(rawChar.relics)
           ? rawChar.relics.map((relic) => hydrateRelic(relic, catalogs))
           : rawChar.relics ?? [],
+        keyCharges:
+          typeof rawChar.keyCharges === 'number' && Number.isInteger(rawChar.keyCharges)
+            ? rawChar.keyCharges
+            : 1,
         deck: migratedDeck,
       }
     : rest.character;
@@ -499,6 +503,24 @@ export function migrateSavedRun(
               return { ...safeOffer, relic: hydrateRelic(safeOffer.relic, catalogs) };
             })
           : rawShop.relicOffers,
+        ...(isPlainRecord(rawShop.offeringOffer)
+          ? (() => {
+              const safeOffOffer = cloneSafeRecord(rawShop.offeringOffer);
+              const rawOff = isPlainRecord(safeOffOffer.offering)
+                ? cloneSafeRecord(safeOffOffer.offering)
+                : undefined;
+              const catalogOff =
+                rawOff && typeof rawOff.id === 'string'
+                  ? getOwnCatalogEntry(catalogs.preparedOfferings, rawOff.id)
+                  : undefined;
+              return {
+                offeringOffer: {
+                  ...safeOffOffer,
+                  offering: catalogOff ?? safeOffOffer.offering,
+                },
+              };
+            })()
+          : {}),
       }
     : rest.shopState ?? null;
 
@@ -517,6 +539,20 @@ export function migrateSavedRun(
                     ? {
                         ...safeFeedback,
                         wonCard: hydrateCard(safeFeedback.wonCard, catalogs),
+                      }
+                    : safeFeedback,
+              };
+            })()
+          : {}),
+        ...(isPlainRecord(rawPrep.upgradeFeedback)
+          ? (() => {
+              const safeFeedback = cloneSafeRecord(rawPrep.upgradeFeedback);
+              return {
+                upgradeFeedback:
+                  safeFeedback.upgradedCard !== undefined
+                    ? {
+                        ...safeFeedback,
+                        upgradedCard: hydrateCard(safeFeedback.upgradedCard, catalogs),
                       }
                     : safeFeedback,
               };

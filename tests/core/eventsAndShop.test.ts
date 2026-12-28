@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPreparationGacha,
   applyPreparationHeal,
+  applyPreparationUpgrade,
   PREPARATION_GACHA_NOTHING_CHANCE,
 } from '../../src/core/events/preparationEngine';
 import { rollUniqueRelic } from '../../src/core/events/relicPool';
 import {
   buyShopCard,
+  buyShopOffering,
   buyShopRelic,
   createShopState,
   removeShopCard,
   rerollShopCards,
+  SHOP_CARD_UPGRADE_PRICE,
   SHOP_REROLL_PRICE,
+  upgradeShopCard,
 } from '../../src/core/events/shopEngine';
 import { createRng } from '../../src/core/rng/seededRng';
+import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
 import type { CharacterState, DeckCardInstance } from '../../src/core/types';
 import { CARDS, GAME_CATALOGS, MYTHS, RELIC_EFFECTS } from '../../src/data';
 
@@ -200,5 +205,85 @@ describe('preparation, shop & hybrid relic pools', () => {
         rerolled.nextRng
       )
     ).toBeNull();
+  });
+
+  it('handles Shop Offering purchases, Shop card upgrades (#112, #105), and Preparation Temperar na Névoa (#105)', () => {
+    const rich = makeRichChar();
+    const { shopState: act1Shop } = createShopState(
+      MYTHS.myth_daedalus,
+      rich,
+      [],
+      GAME_CATALOGS,
+      createRng(45),
+      false
+    );
+    expect(act1Shop.cardUpgradePrice).toBeUndefined();
+
+    const { shopState } = createShopState(
+      MYTHS.myth_odyssey,
+      rich,
+      [],
+      GAME_CATALOGS,
+      createRng(45),
+      true
+    );
+    expect(shopState.offeringOffer).toBeDefined();
+    expect(shopState.cardUpgradePrice).toBe(SHOP_CARD_UPGRADE_PRICE);
+
+    // Buy offering in Shop Reducer (single offering slot cap enforced)
+    let runState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    const shopNode = runState.currentMapNodes.find((n) => n.type === 'SHOP')!;
+    runState = {
+      ...runState,
+      character: { ...runState.character, gold: 200 },
+      currentMapNodes: runState.currentMapNodes.map((n) =>
+        n.id === shopNode.id ? { ...n, unlocked: true } : n
+      ),
+    };
+    runState = runReducer(runState, { type: 'SELECT_MAP_NODE', nodeId: shopNode.id }, GAME_CATALOGS);
+    const offerId = runState.shopState!.offeringOffer!.offerId;
+    const boughtOfferingState = runReducer(
+      runState,
+      { type: 'BUY_SHOP_OFFERING', offerId },
+      GAME_CATALOGS
+    );
+    expect(boughtOfferingState.preparedOfferingId).toBe(
+      runState.shopState!.offeringOffer!.offering.id
+    );
+    expect(boughtOfferingState.shopState!.offeringOffer!.sold).toBe(true);
+    // Cannot buy already-sold offering a second time in the same shop
+    expect(
+      buyShopOffering(
+        boughtOfferingState.character,
+        boughtOfferingState.shopState!,
+        boughtOfferingState.shopState!.offeringOffer!.offerId
+      )
+    ).toBeNull();
+    // Buying another offering in a new shop replaces the single preparedOfferingId slot
+    const replaced = buyShopOffering(
+      boughtOfferingState.character,
+      { ...shopState, offeringOffer: { ...shopState.offeringOffer!, sold: false } },
+      shopState.offeringOffer!.offerId
+    );
+    expect(replaced).not.toBeNull();
+    expect(replaced!.preparedOfferingId).toBe(shopState.offeringOffer!.offering.id);
+
+    // Upgrade card in Shop: costs 60g, blocks double upgrade and second upgrade in same visit
+    const upg1 = upgradeShopCard(rich, shopState, { uid: rich.deck[0].uid })!;
+    expect(upg1.character.gold).toBe(200 - SHOP_CARD_UPGRADE_PRICE);
+    expect(upg1.character.deck[0].upgraded).toBe(true);
+    expect(upg1.shopState.cardUpgraded).toBe(true);
+    expect(upgradeShopCard(upg1.character, upg1.shopState, { uid: rich.deck[1].uid })).toBeNull();
+    expect(upgradeShopCard(upg1.character, shopState, { uid: rich.deck[0].uid })).toBeNull();
+
+    // Hex 9 Temperar na Névoa: upgrades once and rejects double-upgrade
+    const prepUp = applyPreparationUpgrade(rich, { uid: rich.deck[1].uid }, GAME_CATALOGS)!;
+    expect(prepUp.character.deck[1].upgraded).toBe(true);
+    expect(prepUp.feedback.upgradedCard.name).toBe(`${CARDS.starter_defend.name}+`);
+    expect(applyPreparationUpgrade(prepUp.character, { uid: rich.deck[1].uid }, GAME_CATALOGS)).toBeNull();
   });
 });

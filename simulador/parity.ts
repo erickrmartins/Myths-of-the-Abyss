@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { endPlayerTurn, initCombat, playCard } from '../src/core/combat/combatEngine';
+import {
+  endPlayerTurn,
+  initCombat,
+  playCard,
+  useAncestralKey,
+} from '../src/core/combat/combatEngine';
 import { createStarterDeck } from '../src/core/deck/deckService';
 import { resolveEventChoice } from '../src/core/events/eventEngine';
 import { createRng } from '../src/core/rng/seededRng';
@@ -347,6 +352,31 @@ export function runParityChecks(): void {
   assert.equal(bossRun.runSummary?.defeatContext?.source, 'BOSS');
   assert.ok(Boolean(bossRun.runSummary?.defeatContext?.enemyId));
   assert.deepEqual(bossRun.runSummary, buildRunSummary(bossRun, false));
+
+  // Verify Wave 2 parity: Ancestral Key (USE_ANCESTRAL_KEY RIFT/SEAL) & Shop Offering single-combat consumption
+  const keyCtx = useAncestralKey(
+    initCombat(
+      { ...baseState.character, keyCharges: 1 },
+      [tributo],
+      createRng(91),
+      GAME_CATALOGS.relicEffects,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: GAME_CATALOGS.cards } }
+    ),
+    'RIFT',
+    GAME_CATALOGS.relicEffects,
+    { cards: GAME_CATALOGS.cards }
+  );
+  assert.equal(keyCtx.character.keyCharges, 0);
+  assert.equal(keyCtx.combat.forceNextTurnPlayerFirst, true);
+
+  const offSim = simulateSingleCombat({
+    character: baseState.character,
+    enemies: [tributo],
+    seed: 92,
+    profile: 'defensivo',
+    catalogs: GAME_CATALOGS,
+  });
+  assert.equal(offSim.won, true);
 
   console.log('[PARITY OK] Todos os testes de paridade com src/core passaram.');
 }

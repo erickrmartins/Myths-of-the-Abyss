@@ -61,6 +61,24 @@
   border: 1px solid rgba(158, 125, 74, 0.58);
 }
 
+.upgradeBadge {
+  position: absolute;
+  top: 10px;
+  left: 38px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #e6d1a4;
+  background: rgba(14, 12, 8, 0.92);
+  border: 1px solid rgba(158, 125, 74, 0.78);
+  box-shadow: 0 0 8px rgba(158, 125, 74, 0.32);
+  z-index: 4;
+  pointer-events: none;
+}
+
 .playable {
   filter:
     drop-shadow(0 0 10px rgba(207, 212, 214, 0.34))

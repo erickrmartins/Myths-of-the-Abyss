@@ -2,6 +2,7 @@ import {
   findDeckCardTarget,
   resolveDeckCard,
   transmuteCardInDeck,
+  upgradeCardInDeck,
 } from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
@@ -11,6 +12,7 @@ import type {
   GameCatalogs,
   GachaFeedback,
   MythDefinition,
+  UpgradeFeedback,
 } from '../types';
 
 export const PREPARATION_HEAL_RATIO = 0.25;
@@ -94,5 +96,49 @@ export function applyPreparationGacha(
     },
     nextRng: cardPick.nextRng,
     nextCardUid: transmuted.nextCardUid,
+  };
+}
+
+/**
+ * Tempera permanentemente 1 carta elegível (não aprimorada) para sua variação `+` no Santuário (#105).
+ */
+export function applyPreparationUpgrade(
+  character: CharacterState,
+  cardTarget: number | { uid?: string; deckIndex?: number },
+  catalogs: GameCatalogs
+): {
+  character: CharacterState;
+  feedback: UpgradeFeedback;
+} | null {
+  const targetObj =
+    typeof cardTarget === 'number' ? { deckIndex: cardTarget } : cardTarget;
+  const idx = findDeckCardTarget(character.deck, targetObj);
+  if (idx === -1 || character.deck[idx].upgraded) {
+    return null;
+  }
+  const baseDef = resolveDeckCard(
+    { ...character.deck[idx], upgraded: false },
+    catalogs.cards
+  );
+  const upgradedRes = upgradeCardInDeck(character.deck, targetObj);
+  if (!upgradedRes) {
+    return null;
+  }
+  const nextEntry = upgradedRes.deck[upgradedRes.upgradedIndex];
+  const upgradedDef = resolveDeckCard(nextEntry, catalogs.cards);
+  if (!upgradedDef) {
+    return null;
+  }
+
+  return {
+    character: {
+      ...character,
+      deck: upgradedRes.deck,
+    },
+    feedback: {
+      resolved: true,
+      cardName: baseDef?.name ?? nextEntry.cardId,
+      upgradedCard: upgradedDef,
+    },
   };
 }

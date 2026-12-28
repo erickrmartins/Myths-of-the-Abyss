@@ -11,8 +11,10 @@ import type {
   EnemyDefinition,
   PassiveHookDescriptor,
   PassiveHookSource,
+  PreparedOfferingDefinition,
   RelicEffectDefinition,
   RelicTrigger,
+  StatusId,
 } from '../types';
 import { drawCards } from './deckDraw';
 import { applyPlayerStatusWithCaps, applyStatus } from './statusEffects';
@@ -23,11 +25,8 @@ export interface HookCatalogs {
   enemies?: Record<string, EnemyDefinition>;
   challengePacts?: Record<string, ChallengePactDefinition>;
   cards?: Record<string, CardDefinition>;
+  preparedOfferings?: Record<string, PreparedOfferingDefinition>;
   mutations?: Record<
-    string,
-    { id: string; name: string; combatHooks?: PassiveHookDescriptor[] }
-  >;
-  preparedOfferings?: Record<
     string,
     { id: string; name: string; combatHooks?: PassiveHookDescriptor[] }
   >;
@@ -41,6 +40,9 @@ export interface HookContext {
   catalogs?: Omit<HookCatalogs, 'relicEffects'>;
   hookDepth?: number;
   directPlayerDamageThisTurn?: number;
+  appliedStatusId?: StatusId;
+  isMultiHitAttack?: boolean;
+  isPlayerFirst?: boolean;
 }
 
 export interface HookResult {
@@ -207,8 +209,11 @@ function collectSourceDescriptors(
     case 'PREPARED_OFFERING': {
       const offeringsMap = ctx.catalogs?.preparedOfferings;
       if (!offeringsMap) break;
-      for (const offering of Object.values(offeringsMap)) {
-        for (const hook of offering.combatHooks ?? []) {
+      for (const offeringId of ctx.combat.activeOfferingIds ?? []) {
+        const offering = Object.prototype.hasOwnProperty.call(offeringsMap, offeringId)
+          ? offeringsMap[offeringId]
+          : undefined;
+        for (const hook of offering?.combatHooks ?? []) {
           pushIfMatch(hook);
         }
       }
@@ -225,7 +230,7 @@ function shouldExecuteDescriptor(
   trigger: CombatHookTrigger,
   combat: CombatState,
   firedKeysSet: Set<string>,
-  directPlayerDamageThisTurn?: number
+  ctx: HookContext
 ): string | null {
   if (desc.turnParity === 'ODD' && combat.turn % 2 !== 1) {
     return null;
@@ -239,7 +244,22 @@ function shouldExecuteDescriptor(
   ) {
     return null;
   }
-  if (desc.requiresZeroPlayerDirectDamage && (directPlayerDamageThisTurn ?? 0) > 0) {
+  if (
+    desc.requiresZeroPlayerDirectDamage &&
+    (ctx.directPlayerDamageThisTurn ?? 0) > 0
+  ) {
+    return null;
+  }
+  if (desc.requiresPlayerFirst && ctx.isPlayerFirst !== true) {
+    return null;
+  }
+  if (desc.onlyIfMultiHit && ctx.isMultiHitAttack !== true) {
+    return null;
+  }
+  if (
+    desc.filterStatusIds &&
+    (!ctx.appliedStatusId || !desc.filterStatusIds.includes(ctx.appliedStatusId))
+  ) {
     return null;
   }
   const key = `${source}:${desc.id}:${trigger}`;
@@ -291,7 +311,7 @@ export function dispatchCombatHooks(
         trigger,
         combat,
         firedSet,
-        ctx.directPlayerDamageThisTurn
+        ctx
       );
       if (fireKey === null) {
         continue;
@@ -303,7 +323,10 @@ export function dispatchCombatHooks(
         firedMutated = true;
       }
 
-      const amount = desc.value ?? 0;
+      const scaledExtra = desc.scaleStat
+        ? Math.round(character.stats[desc.scaleStat] * (desc.scaleRatio ?? 1))
+        : 0;
+      const amount = (desc.value ?? 0) + scaledExtra;
 
       switch (desc.effectKind) {
         case 'GAIN_BLOCK': {
@@ -420,6 +443,26 @@ export function dispatchCombatHooks(
           }
           break;
         }
+        case 'CLEANSE_PLAYER_STATUS': {
+          if (desc.statusId && amount > 0) {
+            const cur = combat.playerStatuses[desc.statusId] ?? 0;
+            if (cur > 0) {
+              const removed = Math.min(cur, amount);
+              combat = {
+                ...combat,
+                playerStatuses: {
+                  ...combat.playerStatuses,
+                  [desc.statusId]: cur - removed,
+                },
+                log: [
+                  ...combat.log,
+                  `${desc.name}: purificou ${removed} ${desc.statusId}.`,
+                ],
+              };
+            }
+          }
+          break;
+        }
         case 'APPLY_ALL_ENEMIES_STATUS': {
           if (desc.statusId) {
             const statusId = desc.statusId;
@@ -436,6 +479,34 @@ export function dispatchCombatHooks(
                 `${desc.name}: aplicou ${amount} ${statusId} nos inimigos.`,
               ],
             };
+          }
+          break;
+        }
+        case 'APPLY_FASTEST_ENEMY_STATUS': {
+          if (desc.statusId && amount > 0) {
+            let fastestIdx = -1;
+            for (let i = 0; i < combat.enemies.length; i++) {
+              const e = combat.enemies[i];
+              if (e.hp > 0 && (fastestIdx === -1 || e.agility > combat.enemies[fastestIdx].agility)) {
+                fastestIdx = i;
+              }
+            }
+            if (fastestIdx !== -1) {
+              const target = combat.enemies[fastestIdx];
+              const updatedEnemies = combat.enemies.map((enemy, i) =>
+                i === fastestIdx
+                  ? { ...enemy, statuses: applyStatus(enemy.statuses, desc.statusId!, amount) }
+                  : enemy
+              );
+              combat = {
+                ...combat,
+                enemies: updatedEnemies,
+                log: [
+                  ...combat.log,
+                  `${desc.name}: aplicou ${amount} ${desc.statusId} em ${target.name}.`,
+                ],
+              };
+            }
           }
           break;
         }
@@ -486,6 +557,56 @@ export function dispatchCombatHooks(
               `${desc.name}: causou ${amount} de dano aos inimigos.`,
             ],
           };
+          break;
+        }
+        case 'DAMAGE_WEAKEST_ENEMY': {
+          let weakestIdx = -1;
+          for (let i = 0; i < combat.enemies.length; i++) {
+            const e = combat.enemies[i];
+            if (e.hp > 0 && (weakestIdx === -1 || e.hp < combat.enemies[weakestIdx].hp)) {
+              weakestIdx = i;
+            }
+          }
+          if (weakestIdx !== -1 && amount > 0) {
+            const target = combat.enemies[weakestIdx];
+            const res = applyDamageToEnemyWithBlock(target, amount);
+            if (res.killed) killsTriggered += 1;
+            combat = {
+              ...combat,
+              enemies: combat.enemies.map((e, i) => (i === weakestIdx ? res.enemy : e)),
+              log: [
+                ...combat.log,
+                `${desc.name}: causou ${amount} de dano em ${target.name}.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'DAMAGE_WEAKENED_ENEMIES': {
+          if (amount > 0) {
+            let localKills = 0;
+            let hitAny = false;
+            const updatedEnemies = combat.enemies.map((enemy) => {
+              if (enemy.hp > 0 && (enemy.statuses.WEAK ?? 0) > 0) {
+                hitAny = true;
+                const res = applyDamageToEnemyWithBlock(enemy, amount);
+                if (res.killed) localKills += 1;
+                return res.enemy;
+              }
+              return enemy;
+            });
+            if (hitAny) {
+              killsTriggered += localKills;
+              combat = {
+                ...combat,
+                enemies: updatedEnemies,
+                log: [
+                  ...combat.log,
+                  `${desc.name}: causou ${amount} de dano gélido aos inimigos enfraquecidos.`,
+                ],
+              };
+            }
+          }
           break;
         }
         case 'DAMAGE_SELF': {

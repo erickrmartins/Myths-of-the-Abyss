@@ -5,6 +5,8 @@ import {
   initCombat,
   MAX_HAND_SIZE,
   playCard,
+  resolveCharacterCombatAgility,
+  useAncestralKey,
 } from '../../src/core/combat/combatEngine';
 import {
   computeTotalEnemyThreat,
@@ -797,5 +799,273 @@ describe('combatEngine & card scaling', () => {
     expect(ctx.combat.playerStatuses.POISON).toBe(3); // 3 <= cap(3)
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.playerStatuses.POISON).toBe(3); // Re-application capped at 3 instead of stacking to 6
+  });
+
+  it('executes Ancestral Key SEAL and RIFT at 0 Energy and consumes 1/1 charge per Myth (#104)', () => {
+    const startChar = makeChar({
+      hp: 20,
+      maxHp: 20,
+      keyCharges: 1,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 2 },
+      deck: toDeck(
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike
+      ),
+    });
+    const fastEnemy = makeDummy({
+      id: 'fast-key-foe',
+      maxHp: 40,
+      agility: 4,
+      intents: [{ type: 'DEFEND', value: 4 }],
+    });
+
+    // RIFT works even with 0 Energy remaining, grants +2 STR, and overrides Turn 2 to PLAYER_FIRST
+    let ctxRift = initCombat(startChar, [fastEnemy], createRng(104), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
+    });
+    ctxRift = {
+      ...ctxRift,
+      combat: { ...ctxRift.combat, energy: 0 },
+    };
+    ctxRift = useAncestralKey(ctxRift, 'RIFT', RELIC_EFFECTS, { cards: CARDS });
+    expect(ctxRift.character.keyCharges).toBe(0);
+    expect(ctxRift.combat.playerStatuses.STRENGTH).toBe(2);
+    expect(ctxRift.combat.forceNextTurnPlayerFirst).toBe(true);
+
+    // 2nd activation blocked while keyCharges === 0
+    const blockedSecond = useAncestralKey(ctxRift, 'SEAL', RELIC_EFFECTS, { cards: CARDS });
+    expect(blockedSecond).toBe(ctxRift);
+
+    // Turn 2 becomes PLAYER_FIRST despite enemy AGI 4 > Shadow AGI 1, then Turn 3 reverts
+    const turn2 = endPlayerTurn(ctxRift, RELIC_EFFECTS, { cards: CARDS });
+    expect(turn2.combat.turn).toBe(2);
+    expect(turn2.combat.activeTurnOrder).toBe('PLAYER_FIRST');
+    expect(turn2.combat.forceNextTurnPlayerFirst).toBe(false);
+    const turn3 = endPlayerTurn(turn2, RELIC_EFFECTS, { cards: CARDS });
+    expect(turn3.combat.turn).toBe(3);
+    expect(turn3.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+
+    // SEAL cleanses up to 2 debuffs, grants +6 Block, and draws 2 cards
+    let ctxSeal = initCombat(startChar, [fastEnemy], createRng(204), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
+    });
+    const handBefore = ctxSeal.combat.hand.length;
+    ctxSeal = {
+      ...ctxSeal,
+      combat: {
+        ...ctxSeal.combat,
+        playerStatuses: { POISON: 1, BURN: 2, WEAK: 1, STRENGTH: 0 },
+      },
+    };
+    ctxSeal = useAncestralKey(ctxSeal, 'SEAL', RELIC_EFFECTS, { cards: CARDS });
+    expect(ctxSeal.character.keyCharges).toBe(0);
+    expect(ctxSeal.combat.playerBlock).toBe(6);
+    expect(ctxSeal.combat.hand.length).toBe(handBefore + 2);
+    // Cleanse priority order WEAK -> POISON -> BURN (total 2 cleansed: 1 WEAK + 1 POISON)
+    expect(ctxSeal.combat.playerStatuses.WEAK).toBe(0);
+    expect(ctxSeal.combat.playerStatuses.POISON).toBe(0);
+    expect(ctxSeal.combat.playerStatuses.BURN).toBe(2);
+    expect(resolveCharacterCombatAgility(startChar)).toBe(1);
+  });
+
+  it('activates continuous POWER hooks across all 6 myth powers (#106)', () => {
+    const baseStats = { strength: 1, agility: 3, intellect: 2, constitution: 2 };
+    const sturdyDummy = makeDummy({
+      id: 'power-dummy',
+      maxHp: 80,
+      agility: 1,
+      intents: [{ type: 'DEFEND', value: 0 }],
+    });
+
+    // 1. daedalus_echoing_focus: ON_TURN_END requires playerBlock >= 5 -> damages weakest enemy by 3 + INT (5)
+    let c1 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.daedalus_echoing_focus,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_strike,
+          CARDS.starter_strike
+        ),
+      }),
+      [
+        makeDummy({ id: 'e-strong', maxHp: 50, agility: 1, intents: [{ type: 'DEFEND', value: 0 }] }),
+        makeDummy({ id: 'e-weak', maxHp: 20, agility: 1, intents: [{ type: 'DEFEND', value: 0 }] }),
+      ],
+      createRng(11),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    const focusCard = c1.combat.hand.find((c) => c.definition.id === 'daedalus_echoing_focus')!;
+    const defCard = c1.combat.hand.find((c) => c.definition.id === 'starter_defend')!;
+    c1 = playCard(c1, focusCard.instanceId, undefined, RELIC_EFFECTS, { cards: CARDS }); // +5 block (3 + INT 2)
+    c1 = playCard(c1, defCard.instanceId, undefined, RELIC_EFFECTS, { cards: CARDS });
+    const afterFocusTurn = endPlayerTurn(c1, RELIC_EFFECTS, { cards: CARDS });
+    expect(afterFocusTurn.combat.enemies[1].hp).toBe(15); // 20 - (3 + 2)
+    expect(afterFocusTurn.combat.enemies[0].hp).toBe(50);
+
+    // 2. orochi_oni_stance: ON_STATUS_APPLIED(POISON) applies +1 extra POISON to ALL enemies
+    let c2 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.orochi_oni_stance,
+          CARDS.odyssey_circe_venom,
+          CARDS.starter_strike,
+          CARDS.starter_strike,
+          CARDS.starter_strike
+        ),
+      }),
+      [sturdyDummy],
+      createRng(12),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    c2 = playCard(
+      c2,
+      c2.combat.hand.find((c) => c.definition.id === 'orochi_oni_stance')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    c2 = playCard(
+      c2,
+      c2.combat.hand.find((c) => c.definition.id === 'odyssey_circe_venom')!.instanceId,
+      c2.combat.enemies[0].instanceId,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    expect(c2.combat.enemies[0].statuses.POISON).toBe(6); // 3 + INT(2) = 5, plus Oni Stance +1 = 6
+
+    // 3. odyssey_nectar_draft: ON_SKILL_PLAYED (oncePerTurn) grants +3 Block
+    let c3 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.odyssey_nectar_draft,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_strike,
+          CARDS.starter_strike
+        ),
+      }),
+      [sturdyDummy],
+      createRng(13),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    c3 = playCard(
+      c3,
+      c3.combat.hand.find((c) => c.definition.id === 'odyssey_nectar_draft')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    c3 = playCard(
+      c3,
+      c3.combat.hand.find((c) => c.definition.id === 'starter_defend')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    expect(c3.combat.playerBlock).toBe(6); // 3 (defend base 2 + 1) + 3 (Nectar Power)
+
+    // 4. volsung_dragon_blood: Turn Start on EVEN turns grants +1 STRENGTH
+    let c4 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.volsung_dragon_blood,
+          CARDS.starter_strike,
+          CARDS.starter_strike,
+          CARDS.starter_defend,
+          CARDS.starter_defend
+        ),
+      }),
+      [sturdyDummy],
+      createRng(14),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    c4 = playCard(
+      c4,
+      c4.combat.hand.find((c) => c.definition.id === 'volsung_dragon_blood')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    const turn2Volsung = endPlayerTurn(c4, RELIC_EFFECTS, { cards: CARDS });
+    expect(turn2Volsung.combat.playerStatuses.STRENGTH).toBe(3); // +2 initial + 1 Even Turn
+
+    // 5. ragnarok_helheim_shroud: ON_TURN_END deals 4 dmg to WEAKened enemies
+    let c5 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.ragnarok_helheim_shroud,
+          CARDS.starter_strike,
+          CARDS.starter_strike,
+          CARDS.starter_defend,
+          CARDS.starter_defend
+        ),
+      }),
+      [sturdyDummy],
+      createRng(15),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    c5 = playCard(
+      c5,
+      c5.combat.hand.find((c) => c.definition.id === 'ragnarok_helheim_shroud')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    const turn2Helheim = endPlayerTurn(c5, RELIC_EFFECTS, { cards: CARDS });
+    expect(turn2Helheim.combat.enemies[0].hp).toBe(76); // 80 - 4
+
+    // 6. typhon_echidna_coil: ON_STATUS_APPLIED(BURN/POISON) grants +2 Block
+    let c6 = initCombat(
+      makeChar({
+        stats: baseStats,
+        deck: toDeck(
+          CARDS.typhon_echidna_coil,
+          CARDS.starter_arcane_bolt,
+          CARDS.starter_strike,
+          CARDS.starter_defend,
+          CARDS.starter_defend
+        ),
+      }),
+      [sturdyDummy],
+      createRng(16),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
+    );
+    c6 = playCard(
+      c6,
+      c6.combat.hand.find((c) => c.definition.id === 'typhon_echidna_coil')!.instanceId,
+      undefined,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    c6 = playCard(
+      c6,
+      c6.combat.hand.find((c) => c.definition.id === 'starter_arcane_bolt')!.instanceId,
+      c6.combat.enemies[0].instanceId,
+      RELIC_EFFECTS,
+      { cards: CARDS }
+    );
+    expect(c6.combat.playerBlock).toBe(2);
   });
 });

@@ -14,6 +14,10 @@ export interface DivineElementDefinition {
   layerOrder: 'BACK' | 'FRONT';
   itemSpriteLayerPath: string;
   iconPath: string;
+  /** Narrative/UI summary of passive divine blessing (#107). */
+  passiveSummary?: string;
+  /** Optional combat-only agility bonus for initiative (e.g. Tsukuyomi #107). */
+  combatAgilityBonus?: number;
   passiveHooks?: PassiveHookDescriptor[];
 }
 
@@ -68,8 +72,12 @@ export type PassiveHookEffectKind =
   | 'RETAIN_BLOCK'
   | 'APPLY_SELF_STATUS'
   | 'APPLY_ALL_ENEMIES_STATUS'
+  | 'APPLY_FASTEST_ENEMY_STATUS'
   | 'RETALIATE_STATUS'
   | 'DAMAGE_ALL_ENEMIES'
+  | 'DAMAGE_WEAKEST_ENEMY'
+  | 'DAMAGE_WEAKENED_ENEMIES'
+  | 'CLEANSE_PLAYER_STATUS'
   | 'BYPASS_MAP'
   | 'ADD_MAX_ENERGY_THIS_COMBAT'
   | 'DAMAGE_SELF'
@@ -87,13 +95,18 @@ export interface PassiveHookDescriptor {
   trigger: CombatHookTrigger;
   effectKind: PassiveHookEffectKind;
   value?: number;
+  scaleStat?: StatKey;
+  scaleRatio?: number;
   statusId?: StatusId;
   secondaryStatusId?: StatusId;
   secondaryValue?: number;
+  filterStatusIds?: StatusId[];
   cardId?: string;
   oncePerTurn?: boolean;
   turnParity?: 'ODD' | 'EVEN';
   requiresMinBlock?: number;
+  requiresPlayerFirst?: boolean;
+  onlyIfMultiHit?: boolean;
   requiresZeroPlayerDirectDamage?: boolean;
   hpThresholdStepRatio?: number;
   maxTriggersPerCombat?: number;

@@ -140,6 +140,16 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
   if ((raw.currentMythIndex as number) >= raw.mythOrder.length) return false;
   if (!isStringArray(raw.usedRelicEffectIds) || !isStringArray(raw.modifierIds)) return false;
   if (
+    raw.preparedOfferingId !== undefined &&
+    (typeof raw.preparedOfferingId !== 'string' ||
+      !Object.prototype.hasOwnProperty.call(
+        GAME_CATALOGS.preparedOfferings ?? {},
+        raw.preparedOfferingId
+      ))
+  ) {
+    return false;
+  }
+  if (
     raw.challengePactIds !== undefined &&
     (!Array.isArray(raw.challengePactIds) ||
       !raw.challengePactIds.every((id) =>
@@ -179,6 +189,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     !isStringArray(char.mutationIds) ||
     !Array.isArray(char.relics) ||
     !char.relics.every(isValidRelic) ||
+    (char.keyCharges !== undefined && !isFiniteNumber(char.keyCharges, 0)) ||
     !Array.isArray(char.deck) ||
     char.deck.length === 0 ||
     !char.deck.every(isValidDeckCardInstance)
@@ -220,6 +231,17 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
           isFiniteNumber(raw.shopState.rerollPrice, 0)) &&
         (raw.shopState.rerolled === undefined ||
           typeof raw.shopState.rerolled === 'boolean') &&
+        (raw.shopState.cardUpgradePrice === undefined ||
+          isFiniteNumber(raw.shopState.cardUpgradePrice, 0)) &&
+        (raw.shopState.cardUpgraded === undefined ||
+          typeof raw.shopState.cardUpgraded === 'boolean') &&
+        (raw.shopState.offeringOffer === undefined ||
+          (isPlainRecord(raw.shopState.offeringOffer) &&
+            typeof raw.shopState.offeringOffer.offerId === 'string' &&
+            typeof raw.shopState.offeringOffer.sold === 'boolean' &&
+            isFiniteNumber(raw.shopState.offeringOffer.price, 0) &&
+            isPlainRecord(raw.shopState.offeringOffer.offering) &&
+            typeof raw.shopState.offeringOffer.offering.id === 'string')) &&
         Array.isArray(raw.shopState.cardOffers) &&
         raw.shopState.cardOffers.every(
           (o) =>
@@ -244,12 +266,19 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
         isPlainRecord(raw.preparationState) &&
         typeof raw.preparationState.healUsed === 'boolean' &&
         typeof raw.preparationState.gachaUsed === 'boolean' &&
+        (raw.preparationState.upgradeUsed === undefined ||
+          typeof raw.preparationState.upgradeUsed === 'boolean') &&
         (raw.preparationState.gachaFeedback === undefined ||
           (isPlainRecord(raw.preparationState.gachaFeedback) &&
             raw.preparationState.gachaFeedback.resolved === true &&
             typeof raw.preparationState.gachaFeedback.discardedCardName === 'string' &&
             (raw.preparationState.gachaFeedback.wonCard === undefined ||
-              isValidCardDef(raw.preparationState.gachaFeedback.wonCard))))
+              isValidCardDef(raw.preparationState.gachaFeedback.wonCard)))) &&
+        (raw.preparationState.upgradeFeedback === undefined ||
+          (isPlainRecord(raw.preparationState.upgradeFeedback) &&
+            raw.preparationState.upgradeFeedback.resolved === true &&
+            typeof raw.preparationState.upgradeFeedback.cardName === 'string' &&
+            isValidCardDef(raw.preparationState.upgradeFeedback.upgradedCard)))
       );
     case 'EVENT':
       return (

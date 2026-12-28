@@ -775,4 +775,40 @@ describe('storageAdapter persistence (#3)', () => {
     expect(afterRun.defeatedEnemyIds).toEqual(['tributo_perdido']);
     expect(afterRun.seenDivineElementIds).toEqual(['deity_hephaestus']);
   });
+
+  it('persists Wave 2 state cleanly across save/load round-trips: keyCharges (#104), upgraded cards (#105), and preparedOfferingId (#112)', () => {
+    installMemoryStorageMock();
+
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    state = {
+      ...state,
+      preparedOfferingId: 'offering_icarus_oil',
+      character: {
+        ...state.character,
+        keyCharges: 0,
+        deck: state.character.deck.map((entry, idx) =>
+          idx === 0 ? { ...entry, upgraded: true } : entry
+        ),
+      },
+    };
+
+    expect(isValidSavedRun(state)).toBe(true);
+    expect(syncRunPersistence(state)).toBe(true);
+    const loaded = loadSavedRun(GAME_CATALOGS);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.character.keyCharges).toBe(0);
+    expect(loaded!.character.deck[0].upgraded).toBe(true);
+    expect(loaded!.preparedOfferingId).toBe('offering_icarus_oil');
+
+    // Legacy v1/v2 saves missing keyCharges safely default keyCharges -> 1
+    const v1Like = { ...state, character: { ...state.character } };
+    delete (v1Like.character as Partial<typeof v1Like.character>).keyCharges;
+    const migrated = migrateSavedRun(v1Like, GAME_CATALOGS) as typeof state | null;
+    expect(migrated).not.toBeNull();
+    expect(migrated!.character.keyCharges).toBe(1);
+  });
 });

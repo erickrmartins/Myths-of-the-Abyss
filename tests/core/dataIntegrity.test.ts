@@ -9,6 +9,7 @@ import {
   GAME_CATALOGS,
   MYTHS,
   OPENING_ECHOES,
+  PREPARED_OFFERINGS,
   RACES,
   RELIC_EFFECTS,
   RELIC_VISUALS,
@@ -267,6 +268,49 @@ describe('GAME_CATALOGS integrity', () => {
         (echo.addRandomMythPoolCards ?? 0) > 0 ||
         Boolean(echo.grantRandomRelic);
       expect(hasAnyEffect, `${echo.id} must declare at least one opening effect`).toBe(true);
+    }
+  });
+
+  it('validates Wave 2 catalog contracts: 64 upgrades (#105), 6 continuous POWERS (#106), 16 divine passives (#107), 3 offerings (#112)', () => {
+    // #105: All 64 cards have valid declarative upgrades preserving HEAL exhaust
+    expect(Object.keys(CARDS)).toHaveLength(64);
+    for (const card of Object.values(CARDS)) {
+      expect(card.upgrade, `${card.id} must define CardUpgradeDefinition`).toBeDefined();
+      expect(card.upgrade!.name?.endsWith('+'), `${card.id} upgrade name ends with '+'`).toBe(true);
+      expect((card.upgrade!.description ?? '').trim().length).toBeGreaterThan(0);
+      expect((card.upgrade!.effects ?? []).length).toBeGreaterThan(0);
+      if (card.effects.some((e) => e.type === 'HEAL')) {
+        expect(card.upgrade!.exhaust ?? card.exhaust).toBe(true);
+      }
+    }
+
+    // #106: All 6 myths include >= 1 continuous POWER card with powerHooks
+    for (const myth of Object.values(MYTHS)) {
+      const mythPowers = myth.cardPoolIds
+        .map((id) => CARDS[id])
+        .filter((c) => c?.type === 'POWER' && (c.powerHooks?.length ?? 0) > 0);
+      expect(mythPowers.length, `${myth.id} must have >=1 continuous POWER card`).toBeGreaterThanOrEqual(1);
+    }
+
+    // #107: All 16 Divine Elements define passiveSummary + mechanical passive
+    for (const divine of Object.values(DIVINE_ELEMENTS)) {
+      expect((divine.passiveSummary ?? '').trim().length, `${divine.id} passiveSummary`).toBeGreaterThan(0);
+      const hasPassive =
+        (divine.passiveHooks?.length ?? 0) > 0 || (divine.combatAgilityBonus ?? 0) > 0;
+      expect(hasPassive, `${divine.id} must have passiveHooks or combatAgilityBonus`).toBe(true);
+    }
+
+    // #112: 3 Shop Offerings wired with bounded prices
+    expect(Object.keys(PREPARED_OFFERINGS).sort()).toEqual([
+      'offering_icarus_oil',
+      'offering_protective_ash',
+      'offering_turbid_incense',
+    ]);
+    expect(GAME_CATALOGS.preparedOfferings).toBe(PREPARED_OFFERINGS);
+    for (const off of Object.values(PREPARED_OFFERINGS)) {
+      expect(off.price).toBeGreaterThanOrEqual(20);
+      expect(off.price).toBeLessThanOrEqual(40);
+      expect(off.combatHooks.length).toBeGreaterThan(0);
     }
   });
 });

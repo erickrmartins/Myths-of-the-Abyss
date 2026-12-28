@@ -1,9 +1,9 @@
 import type { DivineElementDefinition } from '../core/types';
 
 /**
- * 8 Divine Elements granted upon defeating the Boss of Myth 1 (Minotauro) and Myth 2 (Cila).
- * Each gives +2 primaryStat and +1 to the other 3 stats, recalculating maxHp = constitution * 10
- * and stacking visually onto A Sombra without occluding the neck key.
+ * 16 Divine Elements granted upon defeating the Boss of Myth 1 and Myth 2.
+ * Each gives +2 primaryStat and +1 to the other 3 stats, recalculating maxHp = constitution * 10,
+ * stacking visually onto A Sombra, AND activating a signature mechanical passive (#107).
  */
 export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
   // ===== MITO 1: O LABIRINTO DE DÉDALO =====
@@ -13,10 +13,22 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Hefesto',
     elementName: 'Chama da Forja',
     description: '+2 Força, +1 nos demais atributos. Incandesce a arma da Sombra.',
+    passiveSummary: '1º Ataque de cada turno aplica +2 Queimadura nos inimigos.',
     primaryStat: 'strength',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/hephaestus_forge.svg',
     iconPath: './assets/items/hephaestus_forge.svg',
+    passiveHooks: [
+      {
+        id: 'passive_hephaestus_burn',
+        name: 'Chama da Forja',
+        trigger: 'ON_ATTACK_PLAYED',
+        effectKind: 'APPLY_ALL_ENEMIES_STATUS',
+        statusId: 'BURN',
+        value: 2,
+        oncePerTurn: true,
+      },
+    ],
   },
   deity_artemis: {
     id: 'deity_artemis',
@@ -24,10 +36,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Ártemis',
     elementName: 'Arco Prateado',
     description: '+2 Agilidade, +1 nos demais atributos. Aljava lunar nas costas.',
+    passiveSummary: 'Ao vencer iniciativa no Turno 1, compra +1 carta inicial.',
     primaryStat: 'agility',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/artemis_bow.svg',
     iconPath: './assets/items/artemis_bow.svg',
+    passiveHooks: [
+      {
+        id: 'passive_artemis_first_draw',
+        name: 'Arco Prateado',
+        trigger: 'ON_COMBAT_START',
+        effectKind: 'DRAW_CARDS',
+        value: 1,
+        requiresPlayerFirst: true,
+      },
+    ],
   },
   deity_athena_minor: {
     id: 'deity_athena_minor',
@@ -35,10 +58,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Atena',
     elementName: 'Coruja Cinzenta',
     description: '+2 Intelecto, +1 nos demais atributos. Aura sábia sobre o ombro.',
+    passiveSummary: 'Sempre que aplicar Fraqueza, ganha +2 de Defesa.',
     primaryStat: 'intellect',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/athena_owl.svg',
     iconPath: './assets/items/athena_owl.svg',
+    passiveHooks: [
+      {
+        id: 'passive_athena_minor_weak_block',
+        name: 'Coruja Cinzenta',
+        trigger: 'ON_STATUS_APPLIED',
+        effectKind: 'GAIN_BLOCK',
+        value: 2,
+        filterStatusIds: ['WEAK'],
+      },
+    ],
   },
   deity_minos: {
     id: 'deity_minos',
@@ -46,10 +80,20 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Minos',
     elementName: 'Égide de Bronze',
     description: '+2 Constituição, +1 nos demais atributos (+20 HP máx.).',
+    passiveSummary: 'Ao vencer cada combate, estabiliza +1 HP.',
     primaryStat: 'constitution',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/minos_pauldron.svg',
     iconPath: './assets/items/minos_pauldron.svg',
+    passiveHooks: [
+      {
+        id: 'passive_minos_post_win_heal',
+        name: 'Égide de Bronze',
+        trigger: 'ON_COMBAT_END',
+        effectKind: 'HEAL',
+        value: 1,
+      },
+    ],
   },
 
   // ===== MITO 2: A ODISSEIA DE ODISSEU =====
@@ -59,10 +103,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Posêidon',
     elementName: 'Tridente Abissal',
     description: '+2 Força, +1 nos demais atributos. Tridente escuro às costas.',
+    passiveSummary: '1ª Habilidade de cada turno concede +2 de Defesa.',
     primaryStat: 'strength',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/poseidon_trident.svg',
     iconPath: './assets/items/poseidon_trident.svg',
+    passiveHooks: [
+      {
+        id: 'passive_poseidon_skill_guard',
+        name: 'Tridente Abissal',
+        trigger: 'ON_SKILL_PLAYED',
+        effectKind: 'GAIN_BLOCK',
+        value: 2,
+        oncePerTurn: true,
+      },
+    ],
   },
   deity_zeus: {
     id: 'deity_zeus',
@@ -70,10 +125,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Zeus',
     elementName: 'Raio da Tempestade',
     description: '+2 Agilidade, +1 nos demais atributos. Centelhas no antebraço.',
+    passiveSummary: 'Nos turnos ímpares, dispara 2 de dano em todos os inimigos.',
     primaryStat: 'agility',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/zeus_lightning.svg',
     iconPath: './assets/items/zeus_lightning.svg',
+    passiveHooks: [
+      {
+        id: 'passive_zeus_odd_bolt',
+        name: 'Raio da Tempestade',
+        trigger: 'ON_TURN_START',
+        effectKind: 'DAMAGE_ALL_ENEMIES',
+        value: 2,
+        turnParity: 'ODD',
+      },
+    ],
   },
   deity_circe: {
     id: 'deity_circe',
@@ -81,10 +147,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Circe',
     elementName: 'Círculo de Eéia',
     description: '+2 Intelecto, +1 nos demais atributos. Runas lunares flutuantes.',
+    passiveSummary: 'Inicia cada combate aplicando 2 de Veneno nos inimigos.',
     primaryStat: 'intellect',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/circe_rings.svg',
     iconPath: './assets/items/circe_rings.svg',
+    passiveHooks: [
+      {
+        id: 'passive_circe_start_poison',
+        name: 'Círculo de Eéia',
+        trigger: 'ON_COMBAT_START',
+        effectKind: 'APPLY_ALL_ENEMIES_STATUS',
+        statusId: 'POISON',
+        value: 2,
+      },
+    ],
   },
   deity_athena_epic: {
     id: 'deity_athena_epic',
@@ -92,10 +169,20 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Atena',
     elementName: 'Escudo do Estrategista',
     description: '+2 Constituição, +1 nos demais atributos (+20 HP máx.).',
+    passiveSummary: 'Inicia cada combate com +3 de Defesa.',
     primaryStat: 'constitution',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/athena_aegis.svg',
     iconPath: './assets/items/athena_aegis.svg',
+    passiveHooks: [
+      {
+        id: 'passive_athena_epic_start_block',
+        name: 'Escudo do Estrategista',
+        trigger: 'ON_COMBAT_START',
+        effectKind: 'GAIN_BLOCK',
+        value: 3,
+      },
+    ],
   },
 
   // ===== MITO 4 (MENOR): SUSANOO E YAMATA NO OROCHI =====
@@ -105,10 +192,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Susanoo',
     elementName: 'Lâmina Kusanagi',
     description: '+2 Força, +1 nos demais atributos. Espada celeste nas costas da Sombra.',
+    passiveSummary: 'Ataques multi-acerto causam +3 de dano tempestuoso nos inimigos.',
     primaryStat: 'strength',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/susanoo_kusanagi.svg',
     iconPath: './assets/items/susanoo_kusanagi.svg',
+    passiveHooks: [
+      {
+        id: 'passive_susanoo_multihit',
+        name: 'Lâmina Kusanagi',
+        trigger: 'ON_ATTACK_PLAYED',
+        effectKind: 'DAMAGE_ALL_ENEMIES',
+        value: 3,
+        onlyIfMultiHit: true,
+      },
+    ],
   },
   deity_tsukuyomi: {
     id: 'deity_tsukuyomi',
@@ -116,10 +214,13 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Tsukuyomi',
     elementName: 'Crescente Lunar',
     description: '+2 Agilidade, +1 nos demais atributos. Halo prateado nos ombros.',
+    passiveSummary: '+1 Agilidade efetiva em combate para contestar iniciativa e emboscadas.',
     primaryStat: 'agility',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/tsukuyomi_crescent.svg',
     iconPath: './assets/items/tsukuyomi_crescent.svg',
+    combatAgilityBonus: 1,
+    passiveHooks: [],
   },
   deity_omoikane: {
     id: 'deity_omoikane',
@@ -127,10 +228,22 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Omoikane',
     elementName: 'Joia Yasakani',
     description: '+2 Intelecto, +1 nos demais atributos. Magatama pálido flutuante.',
+    passiveSummary: '1ª Habilidade de cada turno aplica 1 Veneno no inimigo mais ágil.',
     primaryStat: 'intellect',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/omoikane_yasakani.svg',
     iconPath: './assets/items/omoikane_yasakani.svg',
+    passiveHooks: [
+      {
+        id: 'passive_omoikane_skill_poison',
+        name: 'Joia Yasakani',
+        trigger: 'ON_SKILL_PLAYED',
+        effectKind: 'APPLY_FASTEST_ENEMY_STATUS',
+        statusId: 'POISON',
+        value: 1,
+        oncePerTurn: true,
+      },
+    ],
   },
   deity_amaterasu: {
     id: 'deity_amaterasu',
@@ -138,10 +251,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Amaterasu',
     elementName: 'Espelho Yata',
     description: '+2 Constituição, +1 nos demais atributos (+20 HP máx.).',
+    passiveSummary: 'Purifica 1 pilha de Veneno da Sombra no início de cada turno.',
     primaryStat: 'constitution',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/amaterasu_mirror.svg',
     iconPath: './assets/items/amaterasu_mirror.svg',
+    passiveHooks: [
+      {
+        id: 'passive_amaterasu_cleanse',
+        name: 'Espelho Yata',
+        trigger: 'ON_TURN_START',
+        effectKind: 'CLEANSE_PLAYER_STATUS',
+        statusId: 'POISON',
+        value: 1,
+      },
+    ],
   },
 
   // ===== MITO 5 (ÉPICO): SIGURD E O DRAGÃO FAFNIR =====
@@ -151,10 +275,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Sigurd',
     elementName: 'Espada Gram Reforjada',
     description: '+2 Força, +1 nos demais atributos. Lâmina partida e soldada.',
+    passiveSummary: '1º abate em cada turno concede +1 de Energia.',
     primaryStat: 'strength',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/sigurd_gram.svg',
     iconPath: './assets/items/sigurd_gram.svg',
+    passiveHooks: [
+      {
+        id: 'passive_sigurd_kill_energy',
+        name: 'Espada Gram Reforjada',
+        trigger: 'ON_ENEMY_KILLED',
+        effectKind: 'GAIN_ENERGY',
+        value: 1,
+        oncePerTurn: true,
+      },
+    ],
   },
   deity_brynhild: {
     id: 'deity_brynhild',
@@ -162,10 +297,20 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Brynhild',
     elementName: 'Elmo de Hindarfjall',
     description: '+2 Agilidade, +1 nos demais atributos. Asas de aço escurecido.',
+    passiveSummary: 'Conserva até 2 de Defesa não consumida para o próximo turno.',
     primaryStat: 'agility',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/brynhild_helm.svg',
     iconPath: './assets/items/brynhild_helm.svg',
+    passiveHooks: [
+      {
+        id: 'passive_brynhild_retain',
+        name: 'Elmo de Hindarfjall',
+        trigger: 'ON_TURN_END',
+        effectKind: 'RETAIN_BLOCK',
+        value: 2,
+      },
+    ],
   },
   deity_odin_volsung: {
     id: 'deity_odin_volsung',
@@ -173,10 +318,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Odin',
     elementName: 'Runas do Andarilho',
     description: '+2 Intelecto, +1 nos demais atributos. Glifos cinzentos orbitando.',
+    passiveSummary: 'Nos turnos pares, compra +1 carta adicional.',
     primaryStat: 'intellect',
     layerOrder: 'BACK',
     itemSpriteLayerPath: './assets/items/odin_runes.svg',
     iconPath: './assets/items/odin_runes.svg',
+    passiveHooks: [
+      {
+        id: 'passive_odin_even_draw',
+        name: 'Runas do Andarilho',
+        trigger: 'ON_TURN_START',
+        effectKind: 'DRAW_CARDS',
+        value: 1,
+        turnParity: 'EVEN',
+      },
+    ],
   },
   deity_sigmund: {
     id: 'deity_sigmund',
@@ -184,9 +340,21 @@ export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
     deityName: 'Sigmund',
     elementName: 'Cálice do Veneno',
     description: '+2 Constituição, +1 nos demais atributos (+20 HP máx.).',
+    passiveSummary: 'Ao recuperar HP pela 1ª vez no turno, ganha +1 Força.',
     primaryStat: 'constitution',
     layerOrder: 'FRONT',
     itemSpriteLayerPath: './assets/items/sigmund_chalice.svg',
     iconPath: './assets/items/sigmund_chalice.svg',
+    passiveHooks: [
+      {
+        id: 'passive_sigmund_heal_strength',
+        name: 'Cálice do Veneno',
+        trigger: 'ON_HEAL',
+        effectKind: 'APPLY_SELF_STATUS',
+        statusId: 'STRENGTH',
+        value: 1,
+        oncePerTurn: true,
+      },
+    ],
   },
 };
