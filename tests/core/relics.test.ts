@@ -5,7 +5,7 @@ import {
   initCombat,
   playCard,
 } from '../../src/core/combat/combatEngine';
-import { applyRelicHooks } from '../../src/core/combat/hooks';
+import { applyRelicHooks, dispatchCombatHooks } from '../../src/core/combat/hooks';
 import {
   hasRelicAffinityMatch,
   rollUniqueRelic,
@@ -13,6 +13,7 @@ import {
 import { createRng } from '../../src/core/rng/seededRng';
 import type {
   CharacterState,
+  DeckCardInstance,
   EnemyDefinition,
   RelicEffectDefinition,
   RelicInstance,
@@ -40,6 +41,10 @@ function makeRelic(effectId: keyof typeof RELIC_EFFECTS): RelicInstance {
   };
 }
 
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `rel-${idx + 1}-${c.id}`, cardId: c.id }));
+}
+
 function makeChar(overrides?: Partial<CharacterState>): CharacterState {
   return {
     raceId: 'shadow',
@@ -47,13 +52,13 @@ function makeChar(overrides?: Partial<CharacterState>): CharacterState {
     maxHp: 30,
     gold: 0,
     stats: { strength: 2, agility: 3, intellect: 2, constitution: 3 },
-    deck: [
+    deck: toDeck(
       CARDS.starter_strike,
       CARDS.starter_defend,
       CARDS.starter_potion,
       CARDS.daedalus_thread_pull,
-      CARDS.starter_strike,
-    ],
+      CARDS.starter_strike
+    ),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -101,6 +106,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let ctx = initCombat(char, [minion, tank], createRng(14), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     // ON_COMBAT_START (+10 Pele Petrificada) + ON_TURN_START (+3 Guarda Persistente)
@@ -136,6 +142,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let fullCtx = initCombat(fullChar, [tank], createRng(19), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     const fullPotion = fullCtx.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
     const fullEnergyBefore = fullCtx.combat.energy;
@@ -163,7 +170,12 @@ describe('relics complete coverage & deck reshuffle', () => {
     const char = makeChar({
       hp: 15,
       maxHp: 30,
-      deck: [CARDS.starter_potion, CARDS.daedalus_thread_pull, CARDS.starter_strike, CARDS.starter_defend],
+      deck: toDeck(
+        CARDS.starter_potion,
+        CARDS.daedalus_thread_pull,
+        CARDS.starter_strike,
+        CARDS.starter_defend
+      ),
       relics: [
         makeRelic('relic_effect_retaliate_status'),
         {
@@ -182,6 +194,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     let ctx = initCombat(char, [makeDummy({ maxHp: 40 })], createRng(21), customEffects, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     // Trigger ON_HEAL via starter_potion
@@ -258,7 +271,9 @@ describe('relics complete coverage & deck reshuffle', () => {
   });
 
   it('uses shared drawCards in relic hooks and emits overflow discard logs identically (#16)', () => {
-    const fullHandDeck = Array.from({ length: 12 }, () => CARDS.starter_strike);
+    const fullHandDeck = toDeck(
+      ...Array.from({ length: 12 }, () => CARDS.starter_strike)
+    );
     const char = makeChar({
       deck: fullHandDeck,
       relics: [makeRelic('relic_effect_start_draw')],
@@ -266,6 +281,7 @@ describe('relics complete coverage & deck reshuffle', () => {
     const ctx = initCombat(char, [makeDummy()], createRng(15), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctx.combat.hand.length).toBe(7);
 
@@ -291,5 +307,170 @@ describe('relics complete coverage & deck reshuffle', () => {
     expect(
       hookWithNine.combat.log.some((entry) => entry.includes('Mão cheia (10):'))
     ).toBe(true);
+  });
+
+  it('dispatches unified combat hooks in deterministic precedence with oncePerTurn, turnParity, and dynamic maxEnergy ceiling (#116)', () => {
+    const baseEnemy: EnemyDefinition = {
+      ...makeDummy({ id: 'test_boss', category: 'BOSS', maxHp: 50 }),
+      bossHooks: [
+        {
+          id: 'boss_odd_debuff',
+          name: 'Traço Ímpar',
+          trigger: 'ON_TURN_START',
+          effectKind: 'APPLY_PLAYER_STATUS',
+          statusId: 'WEAK',
+          value: 1,
+          turnParity: 'ODD',
+        },
+      ],
+    };
+
+    const customPowerCard = {
+      ...CARDS.starter_strike,
+      id: 'test_power_card',
+      name: 'Poder do Abismo',
+      type: 'POWER' as const,
+      powerHooks: [
+        {
+          id: 'power_turn_block',
+          name: 'Égide Contínua',
+          trigger: 'ON_TURN_START' as const,
+          effectKind: 'GAIN_BLOCK' as const,
+          value: 2,
+        },
+        {
+          id: 'power_once_guard',
+          name: 'Pulso Único',
+          trigger: 'ON_ATTACK_PLAYED' as const,
+          effectKind: 'GAIN_BLOCK' as const,
+          value: 3,
+          oncePerTurn: true,
+        },
+      ],
+    };
+
+    const divineId = 'deity_test_hook';
+    const customCatalogs = {
+      challengePacts: {
+        PACT_TEST_HOOK: {
+          id: 'PACT_TEST_HOOK',
+          name: 'Pacto do Pulso',
+          description: 'Teste',
+          combatHooks: [
+            {
+              id: 'pact_turn_dmg',
+              name: 'Pacto Afiado',
+              trigger: 'ON_TURN_START' as const,
+              effectKind: 'GAIN_BLOCK' as const,
+              value: 1,
+            },
+          ],
+        },
+      },
+      enemies: {
+        test_boss: baseEnemy,
+      },
+      divineElements: {
+        [divineId]: {
+          ...Object.values(GAME_CATALOGS.divineElements)[0],
+          id: divineId,
+          passiveHooks: [
+            {
+              id: 'divine_ceiling',
+              name: 'Centelha Permanente',
+              trigger: 'ON_COMBAT_START' as const,
+              effectKind: 'ADD_MAX_ENERGY_THIS_COMBAT' as const,
+              value: 1,
+            },
+          ],
+        },
+      },
+      cards: {
+        ...GAME_CATALOGS.cards,
+        test_power_card: customPowerCard,
+      },
+    };
+
+    const char = makeChar({
+      divineElementIds: [divineId],
+      relics: [makeRelic('relic_effect_turn_block')],
+      deck: toDeck(
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_strike
+      ),
+    });
+
+    let ctx = initCombat(char, [baseEnemy], createRng(77), RELIC_EFFECTS, {
+      isBossCombat: true,
+      isEliteCombat: false,
+      challengePactIds: ['PACT_TEST_HOOK'],
+      hookCatalogs: customCatalogs,
+    });
+
+    // Turn 1: DIVINE_PASSIVES ADD_MAX_ENERGY_THIS_COMBAT bumps maxEnergy 3 -> 4
+    expect(ctx.combat.maxEnergy).toBe(4);
+    expect(ctx.combat.baseMaxEnergy).toBe(4);
+    expect(ctx.combat.playerStatuses.WEAK).toBe(1); // turnParity: 'ODD' fired on Turn 1
+
+    // Add an active power manually and verify precedence order on ON_TURN_START
+    ctx = {
+      ...ctx,
+      combat: {
+        ...ctx.combat,
+        activePowers: [
+          { instanceId: 'pwr-1', definition: customPowerCard },
+        ],
+      },
+    };
+
+    const turnHook = dispatchCombatHooks('ON_TURN_START', {
+      character: ctx.character,
+      combat: ctx.combat,
+      relicEffects: RELIC_EFFECTS,
+      catalogs: customCatalogs,
+      rng: ctx.rng,
+    });
+    const turnLogs = turnHook.combat.log.slice(ctx.combat.log.length);
+    // Strict precedence: CHALLENGE_PACTS -> BOSS_TRAITS -> DIVINE_PASSIVES -> RELICS -> ACTIVE_POWERS
+    expect(turnLogs[0]).toContain('Pacto Afiado');
+    expect(turnLogs[1]).toContain('Traço Ímpar');
+    expect(turnLogs[2]).toContain(RELIC_EFFECTS.relic_effect_turn_block.name);
+    expect(turnLogs[3]).toContain('Égide Contínua');
+
+    // Verify oncePerTurn on ON_ATTACK_PLAYED fires only once per turn
+    const atk1 = dispatchCombatHooks('ON_ATTACK_PLAYED', {
+      character: turnHook.character,
+      combat: turnHook.combat,
+      relicEffects: RELIC_EFFECTS,
+      catalogs: customCatalogs,
+    });
+    const blockAfterAtk1 = atk1.combat.playerBlock;
+    const atk2 = dispatchCombatHooks('ON_ATTACK_PLAYED', {
+      character: atk1.character,
+      combat: atk1.combat,
+      relicEffects: RELIC_EFFECTS,
+      catalogs: customCatalogs,
+    });
+    expect(atk2.combat.playerBlock).toBe(blockAfterAtk1);
+
+    // Depth guard blocks recursive dispatch beyond MAX_HOOK_REENTRY_DEPTH
+    const blockedDepth = dispatchCombatHooks('ON_TURN_START', {
+      character: atk2.character,
+      combat: atk2.combat,
+      relicEffects: RELIC_EFFECTS,
+      catalogs: customCatalogs,
+      hookDepth: 2,
+    });
+    expect(blockedDepth.combat.playerBlock).toBe(atk2.combat.playerBlock);
+
+    // Turn 2 preserves permanent ADD_MAX_ENERGY_THIS_COMBAT (4/4), resets firedHookKeysThisTurn, skips ODD turnParity
+    const turn2 = endPlayerTurn(ctx, RELIC_EFFECTS, customCatalogs);
+    expect(turn2.combat.turn).toBe(2);
+    expect(turn2.combat.maxEnergy).toBe(4);
+    expect(turn2.combat.energy).toBe(4);
+    expect(turn2.combat.firedHookKeysThisTurn).toEqual([]);
   });
 });

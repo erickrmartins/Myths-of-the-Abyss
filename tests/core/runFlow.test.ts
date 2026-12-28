@@ -511,7 +511,10 @@ describe('runReducer full lifecycle', () => {
         currentMythIndex: 0,
         character: {
           ...start.character,
-          deck: Array.from({ length: 5 }, () => GAME_CATALOGS.cards.starter_strike),
+          deck: Array.from({ length: 5 }, (_, idx) => ({
+            uid: `rf-${idx + 1}-starter_strike`,
+            cardId: 'starter_strike',
+          })),
         },
         currentMapNodes: start.currentMapNodes.map((n) =>
           n.id === hex.id
@@ -857,7 +860,7 @@ describe('runReducer full lifecycle', () => {
       );
 
     const countCard = (state: RunState, cardId: string) =>
-      state.character.deck.filter((c) => c.id === cardId).length;
+      state.character.deck.filter((c) => c.cardId === cardId).length;
 
     const assertInvariants = (state: RunState) => {
       expect(state.character.hp).toBeGreaterThanOrEqual(1);
@@ -879,7 +882,7 @@ describe('runReducer full lifecycle', () => {
     expect(countCard(domain, 'starter_strike')).toBe(2);
     expect(countCard(domain, 'starter_defend')).toBe(2);
     expect(
-      domain.character.deck.some((c) => domainFirstMyth.cardPoolIds.includes(c.id))
+      domain.character.deck.some((c) => domainFirstMyth.cardPoolIds.includes(c.cardId))
     ).toBe(true);
     expect(domain.character.hp).toBe(10);
     expect(domain.character.maxHp).toBe(10);
@@ -953,7 +956,7 @@ describe('runReducer full lifecycle', () => {
     assertInvariants(blade);
     expect(blade.character.deck).toHaveLength(9);
     expect(
-      blade.character.deck.some((c) => bladeFirstMyth.cardPoolIds.includes(c.id))
+      blade.character.deck.some((c) => bladeFirstMyth.cardPoolIds.includes(c.cardId))
     ).toBe(true);
     expect(blade.character.gold).toBe(30);
     expect(blade.character.hp).toBe(8);

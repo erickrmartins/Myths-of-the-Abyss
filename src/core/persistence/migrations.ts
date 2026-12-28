@@ -1,11 +1,20 @@
+import {
+  computeNextCardUid,
+  isDeckCardInstance,
+  migrateLegacyDeckEntry,
+} from '../deck/deckService';
 import type { RelicInstance } from '../types/relics';
-import type { ChallengePactId, GameCatalogs } from '../types/run';
+import type {
+  ChallengePactDefinition,
+  ChallengePactId,
+  GameCatalogs,
+} from '../types/run';
 
 /**
  * Schema version constants for client-side persistence payloads (#115).
  * Payloads omitting `schemaVersion` are treated as legacy `v1`.
  */
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 export const HISTORY_SCHEMA_VERSION = 2;
 
 export const MAX_RECENT_RUNS = 8;
@@ -52,6 +61,19 @@ export interface RunHistoryState {
   clearedMythIds: string[];
   wonMythIds: string[];
   recentRuns: RunHistoryEntry[];
+  encounteredEnemyIds: string[];
+  defeatedEnemyIds: string[];
+  seenCardIds: string[];
+  seenRelicVisualIds: string[];
+  seenDivineElementIds: string[];
+}
+
+export interface CodexDiscoveryPatch {
+  encounteredEnemyIds?: readonly string[];
+  defeatedEnemyIds?: readonly string[];
+  seenCardIds?: readonly string[];
+  seenRelicVisualIds?: readonly string[];
+  seenDivineElementIds?: readonly string[];
 }
 
 /**
@@ -64,6 +86,95 @@ export function createEmptyRunHistory(): RunHistoryState {
     clearedMythIds: [],
     wonMythIds: [],
     recentRuns: [],
+    encounteredEnemyIds: [],
+    defeatedEnemyIds: [],
+    seenCardIds: [],
+    seenRelicVisualIds: [],
+    seenDivineElementIds: [],
+  };
+}
+
+function sanitizeSafeIdList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return Array.from(
+    new Set(
+      raw.filter(
+        (id): id is string =>
+          typeof id === 'string' &&
+          id.length > 0 &&
+          !FORBIDDEN_RECORD_KEYS.has(id)
+      )
+    )
+  );
+}
+
+/**
+ * Purely merges newly discovered Bestiary and Archive IDs into RunHistoryState.
+ * Returns the exact input reference when nothing new was discovered (#109).
+ */
+export function mergeCodexDiscovery(
+  history: RunHistoryState,
+  patch: CodexDiscoveryPatch
+): RunHistoryState {
+  let changed = false;
+  const mergeList = (
+    current: readonly string[],
+    incoming?: readonly string[]
+  ): string[] => {
+    if (!incoming || incoming.length === 0) {
+      return [...current];
+    }
+    const nextSet = new Set(current);
+    let localChanged = false;
+    for (const id of incoming) {
+      if (
+        typeof id === 'string' &&
+        id.length > 0 &&
+        !FORBIDDEN_RECORD_KEYS.has(id) &&
+        !nextSet.has(id)
+      ) {
+        nextSet.add(id);
+        localChanged = true;
+      }
+    }
+    if (localChanged) {
+      changed = true;
+      return Array.from(nextSet);
+    }
+    return [...current];
+  };
+
+  const encounteredEnemyIds = mergeList(
+    history.encounteredEnemyIds,
+    patch.encounteredEnemyIds
+  );
+  const defeatedEnemyIds = mergeList(
+    history.defeatedEnemyIds,
+    patch.defeatedEnemyIds
+  );
+  const seenCardIds = mergeList(history.seenCardIds, patch.seenCardIds);
+  const seenRelicVisualIds = mergeList(
+    history.seenRelicVisualIds,
+    patch.seenRelicVisualIds
+  );
+  const seenDivineElementIds = mergeList(
+    history.seenDivineElementIds,
+    patch.seenDivineElementIds
+  );
+
+  if (!changed) {
+    return history;
+  }
+
+  return {
+    ...history,
+    encounteredEnemyIds,
+    defeatedEnemyIds,
+    seenCardIds,
+    seenRelicVisualIds,
+    seenDivineElementIds,
   };
 }
 
@@ -94,9 +205,19 @@ export function isStringArray(value: unknown): value is string[] {
 
 /**
  * Pure type guard for supported challenge pact identifiers.
+ * Accepts any cataloged pact key when challengePacts is supplied, or well-formed PACT_* tokens cleanly.
  */
-export function isChallengePactId(value: unknown): value is ChallengePactId {
-  return value === 'PACT_ESCORT' || value === 'PACT_HASTE';
+export function isChallengePactId(
+  value: unknown,
+  challengePacts?: Record<string, ChallengePactDefinition>
+): value is ChallengePactId {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  if (challengePacts) {
+    return Object.prototype.hasOwnProperty.call(challengePacts, value);
+  }
+  return value === 'PACT_ESCORT' || value === 'PACT_HASTE' || /^PACT_[A-Z0-9_]+$/.test(value);
 }
 
 /**
@@ -302,6 +423,16 @@ export function migrateSavedRun(
   const rawChar = isPlainRecord(rest.character)
     ? cloneSafeRecord(rest.character)
     : undefined;
+  const migratedDeck = rawChar && Array.isArray(rawChar.deck)
+    ? rawChar.deck.map((card, idx) =>
+        migrateLegacyDeckEntry(card, catalogs.cards, idx + 1)
+      )
+    : rawChar?.deck;
+
+  const validDeckEntries = Array.isArray(migratedDeck)
+    ? migratedDeck.filter(isDeckCardInstance)
+    : [];
+
   const character = rawChar
     ? {
         ...rawChar,
@@ -313,11 +444,14 @@ export function migrateSavedRun(
         relics: Array.isArray(rawChar.relics)
           ? rawChar.relics.map((relic) => hydrateRelic(relic, catalogs))
           : rawChar.relics ?? [],
-        deck: Array.isArray(rawChar.deck)
-          ? rawChar.deck.map((card) => hydrateCard(card, catalogs))
-          : rawChar.deck,
+        deck: migratedDeck,
       }
     : rest.character;
+
+  const nextCardUid =
+    typeof rest.nextCardUid === 'number' && Number.isInteger(rest.nextCardUid)
+      ? Math.max(rest.nextCardUid, computeNextCardUid(validDeckEntries))
+      : computeNextCardUid(validDeckEntries);
 
   const rawReward = isPlainRecord(rest.pendingReward)
     ? cloneSafeRecord(rest.pendingReward)
@@ -401,7 +535,13 @@ export function migrateSavedRun(
     : rest.divineChoices ?? [];
 
   const challengePactIds = Array.isArray(rest.challengePactIds)
-    ? Array.from(new Set(rest.challengePactIds.filter(isChallengePactId)))
+    ? Array.from(
+        new Set(
+          rest.challengePactIds.filter((id) =>
+            isChallengePactId(id, catalogs.challengePacts)
+          )
+        )
+      )
     : rest.challengePactIds ?? [];
 
   return {
@@ -415,6 +555,7 @@ export function migrateSavedRun(
     currentNodeId: rest.currentNodeId ?? null,
     usedRelicEffectIds: rest.usedRelicEffectIds ?? [],
     modifierIds: rest.modifierIds ?? [],
+    nextCardUid,
     challengePactIds,
     character,
     activeCombat: rest.phase === 'COMBAT' ? rest.activeCombat ?? null : null,
@@ -465,7 +606,7 @@ function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
       (id): id is string => typeof id === 'string'
     ),
     challengePactIds: Array.from(
-      new Set((rawEntry.challengePactIds ?? []).filter(isChallengePactId))
+      new Set((rawEntry.challengePactIds ?? []).filter((id) => isChallengePactId(id)))
     ),
     mythsCleared: Math.floor(rawEntry.mythsCleared),
     battlesWon: Math.floor(rawEntry.battlesWon),
@@ -499,6 +640,15 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
   if (raw.recentRuns !== undefined && !Array.isArray(raw.recentRuns)) {
     return createEmptyRunHistory();
   }
+  if (
+    (raw.encounteredEnemyIds !== undefined && !Array.isArray(raw.encounteredEnemyIds)) ||
+    (raw.defeatedEnemyIds !== undefined && !Array.isArray(raw.defeatedEnemyIds)) ||
+    (raw.seenCardIds !== undefined && !Array.isArray(raw.seenCardIds)) ||
+    (raw.seenRelicVisualIds !== undefined && !Array.isArray(raw.seenRelicVisualIds)) ||
+    (raw.seenDivineElementIds !== undefined && !Array.isArray(raw.seenDivineElementIds))
+  ) {
+    return createEmptyRunHistory();
+  }
 
   const clearedMythIds = Array.from(
     new Set(
@@ -525,5 +675,10 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
     clearedMythIds,
     wonMythIds,
     recentRuns,
+    encounteredEnemyIds: sanitizeSafeIdList(raw.encounteredEnemyIds),
+    defeatedEnemyIds: sanitizeSafeIdList(raw.defeatedEnemyIds),
+    seenCardIds: sanitizeSafeIdList(raw.seenCardIds),
+    seenRelicVisualIds: sanitizeSafeIdList(raw.seenRelicVisualIds),
+    seenDivineElementIds: sanitizeSafeIdList(raw.seenDivineElementIds),
   };
 }

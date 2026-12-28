@@ -1,5 +1,10 @@
 import { endPlayerTurn, initCombat, playCard } from '../combat/combatEngine';
-import { completeMapNode } from '../map/mapEngine';
+import type { HookCatalogs } from '../combat/hooks';
+import {
+  completeMapNode,
+  resolveBossEscortEnemyIds,
+  resolveMinBattlesForPureBoss,
+} from '../map/mapEngine';
 import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
 import type {
@@ -56,6 +61,17 @@ function resolveEnemiesForNode(
   return { enemyDefs: [picked.item], nextRng: picked.nextRng };
 }
 
+function toHookCatalogs(
+  catalogs: GameCatalogs
+): Omit<HookCatalogs, 'relicEffects'> {
+  return {
+    divineElements: catalogs.divineElements,
+    enemies: catalogs.enemies,
+    challengePacts: catalogs.challengePacts,
+    cards: catalogs.cards,
+  };
+}
+
 export function startCombatForEnemyIds(
   state: RunState,
   enemyIds: readonly string[],
@@ -76,6 +92,7 @@ export function startCombatForEnemyIds(
       isBossCombat,
       isEliteCombat,
       challengePactIds: state.challengePactIds,
+      hookCatalogs: toHookCatalogs(catalogs),
     }
   );
 
@@ -217,15 +234,21 @@ export function enterCombatMapNode(
   );
   const combatState = { ...enteredState, rng: resolved.nextRng };
   let enemyIds = resolved.enemyDefs.map((e) => e.id);
-  let bossEscortIds: string[] = [];
-
-  if (targetNode.type === 'BOSS' && battlesInCurrentMyth < 5) {
-    const eliteId = currentMyth.eliteEnemyIds[0];
-    const basicId = currentMyth.basicEnemyIds[0];
-    bossEscortIds = [eliteId, basicId].filter((id): id is string => Boolean(id));
-    if (bossEscortIds.length > 0) {
-      enemyIds = [...enemyIds, ...bossEscortIds];
-    }
+  const minBattlesRequired = resolveMinBattlesForPureBoss(
+    enteredState.challengePactIds,
+    catalogs
+  );
+  const bossEscortIds =
+    targetNode.type === 'BOSS'
+      ? resolveBossEscortEnemyIds(
+          currentMyth,
+          battlesInCurrentMyth,
+          enteredState.challengePactIds,
+          catalogs
+        )
+      : [];
+  if (bossEscortIds.length > 0) {
+    enemyIds = [...enemyIds, ...bossEscortIds];
   }
 
   const startedCombat = startCombatForEnemyIds(
@@ -246,7 +269,7 @@ export function enterCombatMapNode(
         ...startedCombat.activeCombat,
         log: [
           ...startedCombat.activeCombat.log,
-          `Você chegou ao Chefe com apenas ${battlesInCurrentMyth}/5 batalhas: ${escortLabel} guardam a passagem.`,
+          `Você chegou ao Chefe com apenas ${battlesInCurrentMyth}/${minBattlesRequired} batalhas: ${escortLabel} guardam a passagem.`,
         ],
       },
     };
@@ -280,7 +303,8 @@ export function handleCombatAction(
         },
         action.cardInstanceId,
         action.targetEnemyInstanceId,
-        catalogs.relicEffects
+        catalogs.relicEffects,
+        toHookCatalogs(catalogs)
       );
       return handleCombatOutcome(
         state,
@@ -307,7 +331,8 @@ export function handleCombatAction(
           combat: state.activeCombat,
           rng: state.rng,
         },
-        catalogs.relicEffects
+        catalogs.relicEffects,
+        toHookCatalogs(catalogs)
       );
       return handleCombatOutcome(
         state,

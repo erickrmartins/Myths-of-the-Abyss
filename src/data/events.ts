@@ -1,10 +1,8 @@
-import type { ChallengePactId, EventDefinition, ModifierDefinition } from '../core/types';
-
-export interface ChallengePactDefinition {
-  id: ChallengePactId;
-  name: string;
-  description: string;
-}
+import type {
+  ChallengePactDefinition,
+  ChallengePactId,
+  EventDefinition,
+} from '../core/types';
 
 /**
  * Optional post-victory challenge pacts adding intensity without permanent power creep (#36).
@@ -14,41 +12,14 @@ export const CHALLENGE_PACTS: Record<ChallengePactId, ChallengePactDefinition> =
     id: 'PACT_ESCORT',
     name: 'Pacto da Vigília',
     description: 'Chefes iniciam com +25% HP máximo e +1 Força.',
+    bossMaxHpMultiplier: 1.25,
+    bossStrengthBonus: 1,
   },
   PACT_HASTE: {
     id: 'PACT_HASTE',
     name: 'Névoa Cega',
     description: 'Todos os inimigos ganham +1 de Agilidade inicial.',
-  },
-};
-
-/**
- * Passive run modifiers applied via Events.
- */
-export const MODIFIERS: Record<string, ModifierDefinition> = {
-  mod_thread_focus: {
-    id: 'mod_thread_focus',
-    name: 'Lucidez do Fio',
-    description: 'Seus passos seguem a trama dourada (+1 Agilidade).',
-    statModifiers: { agility: 1 },
-  },
-  mod_jormungandr_pact: {
-    id: 'mod_jormungandr_pact',
-    name: 'Escama do Abismo',
-    description: 'Suportou o peso da Serpente do Mundo (+1 Constituição).',
-    statModifiers: { constitution: 1 },
-  },
-  mod_andvaranaut_curse: {
-    id: 'mod_andvaranaut_curse',
-    name: 'Cobiça de Andvari',
-    description: 'O ouro amaldiçoado aguça a lâmina (+1 Força).',
-    statModifiers: { strength: 1 },
-  },
-  mod_tendoes_zeus: {
-    id: 'mod_tendoes_zeus',
-    name: 'Tendões Recuperados',
-    description: 'Força divina restaurada entre rochas vulcânicas (+1 Agilidade).',
-    statModifiers: { agility: 1 },
+    enemyAgilityBonus: 1,
   },
 };
 
@@ -84,7 +55,7 @@ export const EVENTS: Record<string, EventDefinition> = {
           id: 'out_study_maze',
           description:
             'As linhas gravadas na pedra revelam atalhos e apuram seus reflexos.',
-          applyModifierId: 'mod_thread_focus',
+          statModifiers: { agility: 1 },
           hpDelta: -2,
         },
       },
@@ -177,7 +148,7 @@ export const EVENTS: Record<string, EventDefinition> = {
           id: 'out_endure_coil',
           description:
             'Sua matéria escura endurece sob a pressão do abismo.',
-          applyModifierId: 'mod_jormungandr_pact',
+          statModifiers: { constitution: 1 },
         },
       },
       {
@@ -258,7 +229,7 @@ export const EVENTS: Record<string, EventDefinition> = {
         outcome: {
           id: 'out_take_ring',
           description: 'O ouro frio pesa em seus dedos sombrios.',
-          applyModifierId: 'mod_andvaranaut_curse',
+          statModifiers: { strength: 1 },
           goldDelta: 35,
           maxHpDelta: -5,
         },
@@ -304,7 +275,7 @@ export const EVENTS: Record<string, EventDefinition> = {
           id: 'out_claim_sinews',
           description:
             'Sua forma sombria estala com velocidade renovada enquanto as brasas queimam.',
-          applyModifierId: 'mod_tendoes_zeus',
+          statModifiers: { agility: 1 },
           addCardId: 'typhon_etna_bolt',
           hpDelta: -6,
         },

@@ -458,11 +458,23 @@ export function decideNonCombatAction(
         return { action: { type: 'CHOOSE_PREPARATION_HEAL' }, nextRng: rng };
       }
       const starterIdx = state.character.deck.findIndex((c) =>
-        profile === 'agressivo' ? c.id === 'starter_defend' : c.id === 'starter_strike'
+        profile === 'agressivo'
+          ? c.cardId === 'starter_defend'
+          : c.cardId === 'starter_strike'
       );
-      const fallbackIdx = state.character.deck.findIndex((c) => c.id.startsWith('starter_'));
+      const fallbackIdx = state.character.deck.findIndex((c) =>
+        c.cardId.startsWith('starter_')
+      );
       const idx = starterIdx >= 0 ? starterIdx : fallbackIdx >= 0 ? fallbackIdx : 0;
-      return { action: { type: 'CHOOSE_PREPARATION_GACHA', discardDeckIndex: idx }, nextRng: rng };
+      const targetCard = state.character.deck[idx];
+      return {
+        action: {
+          type: 'CHOOSE_PREPARATION_GACHA',
+          discardCardUid: targetCard?.uid,
+          discardDeckIndex: idx,
+        },
+        nextRng: rng,
+      };
     }
 
     case 'SHOP': {
@@ -505,10 +517,19 @@ export function decideNonCombatAction(
         state.character.deck.length > 8
       ) {
         const purgeIdx = state.character.deck.findIndex((c) =>
-          profile === 'agressivo' ? c.id === 'starter_defend' : c.id === 'starter_strike'
+          profile === 'agressivo'
+            ? c.cardId === 'starter_defend'
+            : c.cardId === 'starter_strike'
         );
         if (purgeIdx >= 0) {
-          return { action: { type: 'REMOVE_SHOP_CARD', deckIndex: purgeIdx }, nextRng: rng };
+          return {
+            action: {
+              type: 'REMOVE_SHOP_CARD',
+              cardUid: state.character.deck[purgeIdx].uid,
+              deckIndex: purgeIdx,
+            },
+            nextRng: rng,
+          };
         }
       }
       const affordableCards = shop.cardOffers
@@ -555,7 +576,7 @@ export function decideNonCombatAction(
           const prev = previewEventOutcomeHpAndStats(
             state.character,
             choice.outcome,
-            catalogs.modifiers
+            catalogs.modifiers ?? {}
           );
           if (prev.hp <= 0) return { choice, score: -9999 };
           let score = 0;
@@ -564,13 +585,21 @@ export function decideNonCombatAction(
           score += (choice.outcome.goldDelta ?? 0) * 0.5;
           if (choice.outcome.addRelic) score += 26;
           if (choice.outcome.addCardId) score += 12;
+          if (choice.outcome.statModifiers) {
+            score += (choice.outcome.statModifiers.strength ?? 0) * 16;
+            score += (choice.outcome.statModifiers.agility ?? 0) * 14;
+            score += (choice.outcome.statModifiers.intellect ?? 0) * 10;
+            score += (choice.outcome.statModifiers.constitution ?? 0) * 6;
+          }
           if (choice.outcome.applyModifierId) score += 24;
           if (choice.outcome.triggerCombatEnemyIds?.length) score += profile === 'agressivo' ? 6 : -8;
           return { choice, score };
         })
         .sort((a, b) => b.score - a.score);
       const chosen = scored[0].choice;
-      const starterDiscard = state.character.deck.findIndex((c) => c.id.startsWith('starter_'));
+      const starterDiscard = state.character.deck.findIndex((c) =>
+        c.cardId.startsWith('starter_')
+      );
       const discardIdx =
         chosen.requiresDeckCard || chosen.outcome.removeCard
           ? starterDiscard >= 0
@@ -582,6 +611,9 @@ export function decideNonCombatAction(
           type: 'CHOOSE_EVENT_OPTION',
           choiceId: chosen.id,
           discardDeckIndex: discardIdx,
+          ...(discardIdx !== undefined
+            ? { discardCardUid: state.character.deck[discardIdx]?.uid }
+            : {}),
         },
         nextRng: rng,
       };

@@ -87,6 +87,7 @@ describe('GAME_CATALOGS integrity', () => {
       expect(reachesBoss).toBe(true);
       expect(maxPathBattles).toBeGreaterThanOrEqual(5);
       expect(myth.hexes.find((h) => h.hexNumber === 9)?.type).toBe('PREPARATION');
+      expect(myth.hexes.filter((h) => h.type === 'PREPARATION')).toHaveLength(1);
       expect(myth.hexes.find((h) => h.hexNumber === 10)?.type).toBe('BOSS');
       const eventNodes = myth.hexes.filter((h) => h.type === 'EVENT');
       expect(eventNodes.length).toBeLessThanOrEqual(1);

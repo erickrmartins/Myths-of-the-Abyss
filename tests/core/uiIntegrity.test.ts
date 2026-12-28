@@ -142,7 +142,7 @@ describe('UI z-index layering invariants (#64)', () => {
   it('displays explicit 5-battle escort warning and highlights active unlocked route edges in MapScreen (#7)', () => {
     const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
     expect(mapSrc).toContain('boss-escort-warning');
-    expect(mapSrc).toContain('&lt; 5 batalhas');
+    expect(mapSrc).toContain('{minBattlesRequired} batalhas');
     expect(mapSrc).toContain('isActiveRoute');
   });
 
@@ -482,5 +482,41 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(startSrc).toContain('rollOpeningEchoChoices');
     expect(startSrc).not.toContain('data/openingEchoes');
     expect(startSrc).not.toContain('OPENING_ECHOES');
+  });
+
+  it('decouples src/ui/screens from direct src/data imports and reads challengePacts via catalogs (#116)', () => {
+    const screensDir = path.join(ROOT, 'src/ui/screens');
+    const files = fs.readdirSync(screensDir).filter((f) => /\.(ts|tsx)$/.test(f));
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(screensDir, file), 'utf8');
+      expect(content).not.toMatch(/from\s+['"]\.\.\/\.\.\/data/);
+    }
+    expect(readSrc('src/ui/screens/StartScreen.tsx')).toContain('catalogs.challengePacts');
+    expect(readSrc('src/ui/screens/EndRunScreen.tsx')).toContain('catalogs.challengePacts');
+  });
+
+  it('delegates map node preview calculations and Preparation heal ratio cleanly to core SSOT (#118)', () => {
+    const nodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
+    expect(nodeSrc).toContain('previewMapNodeEncounter');
+    expect(nodeSrc).not.toContain('PACT_HASTE');
+
+    const prepSrc = readSrc('src/ui/screens/PreparationScreen.tsx');
+    expect(prepSrc).toContain('PREPARATION_HEAL_RATIO');
+    expect(prepSrc).not.toContain('mas o vazio nada devolveu');
+  });
+
+  it('exposes Códice Abissal 3-tab modal with intent reveal gating and forbidden-term compliance (#109)', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('Códice Abissal');
+    expect(startSrc).toContain('CodexModal');
+
+    const codexSrc = readSrc('src/ui/components/CodexModal.tsx');
+    expect(codexSrc).toContain('Códice Abissal');
+    expect(codexSrc).toContain('Bestiário Vivo');
+    expect(codexSrc).toContain('Arquivo da Sombra');
+    expect(codexSrc).toContain('Crônica de Jornadas');
+    expect(codexSrc).toContain('Derrote 1× esta criatura para revelar seu ciclo de intenções.');
+    expect(codexSrc).toContain('Defesa:');
+    expect(codexSrc).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado)\b/);
   });
 });

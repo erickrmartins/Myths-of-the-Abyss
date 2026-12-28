@@ -121,7 +121,7 @@ export function EventScreen() {
                   const projected = previewEventOutcomeHpAndStats(
                     state.character,
                     choice.outcome,
-                    catalogs.modifiers
+                    catalogs.modifiers ?? {}
                   );
                   const isLethal = state.character.hp > 0 && projected.hp <= 0;
 
@@ -235,13 +235,15 @@ export function EventScreen() {
           <RibbonTitle title="Escolha 1 Carta para Remover" />
           <DeckCardGrid
             cards={state.character.deck}
+            cardsCatalog={catalogs.cards}
             stats={state.character.stats}
             keyPrefix="ev"
-            onSelect={(idx) => {
+            onSelect={(uid, idx) => {
               playUiSfx('CARD_PURGE');
               dispatch({
                 type: 'CHOOSE_EVENT_OPTION',
                 choiceId: removingChoiceId,
+                discardCardUid: uid,
                 discardDeckIndex: idx,
               });
               setRemovingChoiceId(null);

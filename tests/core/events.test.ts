@@ -4,8 +4,12 @@ import {
   resolveEventChoice,
 } from '../../src/core/events/eventEngine';
 import { createRng } from '../../src/core/rng/seededRng';
-import type { CharacterState, EventChoice } from '../../src/core/types';
+import type { CharacterState, DeckCardInstance, EventChoice } from '../../src/core/types';
 import { CARDS, EVENTS, GAME_CATALOGS, MYTHS } from '../../src/data';
+
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `ev-${idx + 1}-${c.id}`, cardId: c.id }));
+}
 
 function makeChar(overrides?: Partial<CharacterState>): CharacterState {
   return {
@@ -14,7 +18,7 @@ function makeChar(overrides?: Partial<CharacterState>): CharacterState {
     maxHp: 20,
     gold: 25,
     stats: { strength: 2, agility: 2, intellect: 2, constitution: 2 },
-    deck: [CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion],
+    deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_potion),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -70,7 +74,7 @@ describe('eventEngine', () => {
     ).toBeNull();
 
     // #53: Minimum 1 card floor prevents removing the sole remaining card
-    const oneCardChar = makeChar({ deck: [CARDS.starter_strike] });
+    const oneCardChar = makeChar({ deck: toDeck(CARDS.starter_strike) });
     expect(
       resolveEventChoice(
         oneCardChar,
@@ -97,11 +101,11 @@ describe('eventEngine', () => {
       createRng(5)
     )!;
     expect(r1.character.deck.length).toBe(4);
-    expect(r1.character.deck[3].id).toBe('daedalus_thread_pull');
+    expect(r1.character.deck[3].cardId).toBe('daedalus_thread_pull');
     expect(r1.character.gold).toBe(20);
     expect(r1.goldEarnedDelta).toBe(10);
 
-    // 2. applyModifierId with +1 CON (+10 maxHp, +10 hp)
+    // 2. Direct statModifiers with +1 CON (+10 maxHp, +10 hp) after MODIFIERS consolidation (#116)
     const endureCoil = EVENTS.event_jormungandr.choices[1];
     const r2 = resolveEventChoice(
       makeChar({ hp: 12, maxHp: 20 }),
@@ -112,10 +116,27 @@ describe('eventEngine', () => {
       GAME_CATALOGS,
       createRng(6)
     )!;
-    expect(r2.addedModifierId).toBe('mod_jormungandr_pact');
+    expect(r2.addedModifierId).toBeUndefined();
     expect(r2.character.stats.constitution).toBe(3);
     expect(r2.character.maxHp).toBe(30);
     expect(r2.character.hp).toBe(22);
+
+    // 2b. Legacy applyModifierId still supported via explicit lookup table
+    const legacyPreview = previewEventOutcomeHpAndStats(
+      makeChar({ hp: 12, maxHp: 20 }),
+      { id: 'out_legacy', description: 'Legacy', applyModifierId: 'mod_legacy' },
+      {
+        mod_legacy: {
+          id: 'mod_legacy',
+          name: 'Legacy',
+          description: 'Legacy CON',
+          statModifiers: { constitution: 1 },
+        },
+      }
+    );
+    expect(legacyPreview.addedModifierId).toBe('mod_legacy');
+    expect(legacyPreview.maxHp).toBe(30);
+    expect(legacyPreview.hp).toBe(22);
 
     // 3. Remove card
     const purify = EVENTS.event_circe_moly.choices[2];
@@ -128,7 +149,7 @@ describe('eventEngine', () => {
       GAME_CATALOGS,
       createRng(7)
     )!;
-    expect(r3.character.deck.map((c) => c.id)).toEqual(['starter_strike', 'starter_potion']);
+    expect(r3.character.deck.map((c) => c.cardId)).toEqual(['starter_strike', 'starter_potion']);
   });
 
   it('handles addRelic + negative maxHpDelta clamping, lethal hpDelta, and pending combat triggers', () => {

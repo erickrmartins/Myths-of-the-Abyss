@@ -296,7 +296,11 @@ export function runYamataHeadDropExperiment(
         [baseYamata],
         createRng(seed),
         catalogs.relicEffects,
-        { isBossCombat: true, isEliteCombat: false }
+        {
+          isBossCombat: true,
+          isEliteCombat: false,
+          hookCatalogs: { cards: catalogs.cards },
+        }
       );
       let dRng = createRng((seed * 7919 + 17) >>> 0);
       while (ctx.combat.outcome === 'ONGOING' && ctx.combat.turn <= MAX_COMBAT_TURNS) {
@@ -403,6 +407,7 @@ export function runIssue71StatusSensitivity(
       let ctx = initCombat(char, [enemy], createRng(seed), catalogs.relicEffects, {
         isBossCombat: enemy.category === 'BOSS',
         isEliteCombat: enemy.category === 'ELITE',
+        hookCatalogs: { cards: catalogs.cards },
       });
       let dRng = createRng((seed * 7919 + 17) >>> 0);
       let prevTurn = ctx.combat.turn;

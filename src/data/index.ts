@@ -2,7 +2,7 @@ import type { GameCatalogs } from '../core/types';
 import { CARDS } from './cards';
 import { DIVINE_ELEMENTS } from './divineElements';
 import { ENEMIES } from './enemies';
-import { EVENTS, MODIFIERS } from './events';
+import { CHALLENGE_PACTS, EVENTS } from './events';
 import { MYTHS } from './myths';
 import { OPENING_ECHOES } from './openingEchoes';
 import { RACES } from './races';
@@ -29,6 +29,6 @@ export const GAME_CATALOGS: GameCatalogs = {
   relicEffects: RELIC_EFFECTS,
   relicVisuals: RELIC_VISUALS,
   events: EVENTS,
-  modifiers: MODIFIERS,
+  challengePacts: CHALLENGE_PACTS,
   openingEchoes: OPENING_ECHOES,
 };

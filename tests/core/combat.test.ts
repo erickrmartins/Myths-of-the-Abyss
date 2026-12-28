@@ -14,13 +14,17 @@ import {
 } from '../../src/core/combat/resolveCardValue';
 import { createEmptyStatuses } from '../../src/core/combat/statusEffects';
 import { createRng } from '../../src/core/rng/seededRng';
-import type { CharacterState, EnemyDefinition } from '../../src/core/types';
+import type { CharacterState, DeckCardInstance, EnemyDefinition } from '../../src/core/types';
 import {
   CARDS,
   ENEMIES,
   RELIC_EFFECTS,
   RELIC_VISUALS,
 } from '../../src/data';
+
+function toDeck(...cards: { id: string }[]): DeckCardInstance[] {
+  return cards.map((c, idx) => ({ uid: `cb-${idx + 1}-${c.id}`, cardId: c.id }));
+}
 
 function makeChar(overrides?: Partial<CharacterState>): CharacterState {
   return {
@@ -29,13 +33,13 @@ function makeChar(overrides?: Partial<CharacterState>): CharacterState {
     maxHp: 20,
     gold: 0,
     stats: { strength: 2, agility: 2, intellect: 2, constitution: 2 },
-    deck: [
+    deck: toDeck(
       CARDS.starter_strike,
       CARDS.starter_strike,
       CARDS.starter_defend,
       CARDS.starter_potion,
-      CARDS.starter_arcane_bolt,
-    ],
+      CARDS.starter_arcane_bolt
+    ),
     divineElementIds: [],
     relics: [],
     mutationIds: [],
@@ -91,7 +95,7 @@ describe('combatEngine & card scaling', () => {
       [fastEnemy],
       createRng(10),
       RELIC_EFFECTS,
-      { isBossCombat: false, isEliteCombat: false }
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: { cards: CARDS } }
     );
 
     expect(ctx.combat.activeTurnOrder).toBe('ENEMY_FIRST');
@@ -117,6 +121,7 @@ describe('combatEngine & card scaling', () => {
     let ctx = initCombat(playerFirst, [slowEnemy], createRng(1), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctx.combat.energy).toBe(4);
     expect(ctx.combat.maxEnergy).toBe(4);
@@ -129,6 +134,7 @@ describe('combatEngine & card scaling', () => {
     const ambushCtx = initCombat(playerFirst, [fastEnemy], createRng(2), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ambushCtx.combat.activeTurnOrder).toBe('ENEMY_FIRST');
     expect(ambushCtx.combat.energy).toBe(4);
@@ -150,15 +156,15 @@ describe('combatEngine & card scaling', () => {
     const char = makeChar({
       hp: 8,
       maxHp: 20, // <= 50% triggers LOW_HP_ENERGY
-      deck: [
+      deck: toDeck(
         CARDS.starter_potion,
         CARDS.starter_defend,
         CARDS.starter_strike,
         CARDS.starter_strike,
         CARDS.starter_defend,
         CARDS.starter_strike,
-        CARDS.starter_defend,
-      ],
+        CARDS.starter_defend
+      ),
       relics: [
         makeRelic('relic_effect_start_draw'), // +2 cards -> 7 card opening hand
         makeRelic('relic_effect_skill_block'), // +2 Block per skill
@@ -175,6 +181,7 @@ describe('combatEngine & card scaling', () => {
     let ctx = initCombat(char, [tinyEnemy, survivorEnemy], createRng(11), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     expect(ctx.combat.hand.length).toBe(7);
@@ -206,19 +213,20 @@ describe('combatEngine & card scaling', () => {
 
   it('treats POISON as permanent per-turn HP loss and BURN as one-time expiring HP loss', () => {
     const player = makeChar({
-      deck: [
+      deck: toDeck(
         CARDS.daedalus_serpent_bite, // 3+Agi dmg + 2 Poison
         CARDS.daedalus_oil_flask, // 5+1.5*Int Burn AoE
         CARDS.starter_defend,
         CARDS.starter_defend,
-        CARDS.starter_defend,
-      ],
+        CARDS.starter_defend
+      ),
     });
     const enemy = makeDummy({ maxHp: 40, agility: 1, intents: [{ type: 'DEFEND', value: 5 }] });
 
     let ctx = initCombat(player, [enemy], createRng(7), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     const serpent = ctx.combat.hand.find((c) => c.definition.id === 'daedalus_serpent_bite')!;
@@ -245,13 +253,14 @@ describe('combatEngine & card scaling', () => {
   });
 
   it('caps hand size at 10 cards sending overflow draws to discardPile and resets block each turn', () => {
-    const bigDeck = Array.from({ length: 14 }, () => CARDS.starter_defend);
+    const bigDeck = toDeck(...Array.from({ length: 14 }, () => CARDS.starter_defend));
     const char = makeChar({ deck: bigDeck });
     const enemy = makeDummy({ agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
 
     let ctx = initCombat(char, [enemy], createRng(15), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctx.combat.hand.length).toBe(5);
 
@@ -272,19 +281,20 @@ describe('combatEngine & card scaling', () => {
   it('activates POWER cards once without discarding or exhausting them and verifies Fafnir attacks by Turn 2 (#63)', () => {
     const player = makeChar({
       stats: { strength: 2, agility: 3, intellect: 2, constitution: 2 },
-      deck: [
+      deck: toDeck(
         CARDS.volsung_dragon_blood, // type: POWER (draw 2 + 2 STR)
         CARDS.starter_strike,
         CARDS.starter_strike,
         CARDS.starter_defend,
         CARDS.starter_strike,
         CARDS.starter_defend,
-        CARDS.starter_strike,
-      ],
+        CARDS.starter_strike
+      ),
     });
     let ctx = initCombat(player, [ENEMIES.fafnir], createRng(33), RELIC_EFFECTS, {
       isBossCombat: true,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     const powerCard = ctx.combat.hand.find((c) => c.definition.id === 'volsung_dragon_blood')!;
@@ -329,6 +339,7 @@ describe('combatEngine & card scaling', () => {
     let ctxA = initCombat(slowPlayer, [fastHeavy], createRng(1), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxA.combat.activeTurnOrder).toBe('ENEMY_FIRST');
     ctxA = {
@@ -355,12 +366,13 @@ describe('combatEngine & card scaling', () => {
       hp: 20,
       maxHp: 20,
       stats: { strength: 3, agility: 1, intellect: 1, constitution: 2 },
-      deck: [CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike],
+      deck: toDeck(CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike, CARDS.starter_strike),
     });
 
     let ctxB = initCombat(charB, [fastWeak, slowBrute], createRng(2), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxB.character.hp).toBe(20); // Turn-0 ambush (2 dmg) absorbed by Con(2) reflex guard
     expect(ctxB.combat.ambushActedEnemyIds).toEqual([ctxB.combat.enemies[0].instanceId]);
@@ -398,6 +410,7 @@ describe('combatEngine & card scaling', () => {
     const ctx1 = initCombat(bladePlayer, [fragileFast, tankSlow], createRng(10), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctx1.combat.outcome).toBe('ONGOING');
     expect(ctx1.combat.activeTurnOrder).toBe('PLAYER_FIRST');
@@ -408,19 +421,20 @@ describe('combatEngine & card scaling', () => {
 
   it('prevents playCard from redrawing itself on empty drawPile (#51)', () => {
     const player = makeChar({
-      deck: [
+      deck: toDeck(
         CARDS.daedalus_thread_pull,
         CARDS.starter_strike,
         CARDS.starter_strike,
         CARDS.starter_defend,
         CARDS.starter_defend,
-        CARDS.starter_potion,
-      ],
+        CARDS.starter_potion
+      ),
     });
     const enemy = makeDummy({ agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
     let ctx = initCombat(player, [enemy], createRng(51), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
 
     const threadCard =
@@ -468,6 +482,7 @@ describe('combatEngine & card scaling', () => {
     const ctxHit = initCombat(char1, [striker], createRng(6), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxHit.character.hp).toBe(14); // 8 - 2 reflex = 6 HP lost
     expect(ctxHit.combat.playerBlock).toBe(0);
@@ -475,6 +490,7 @@ describe('combatEngine & card scaling', () => {
     const ctxNoHit = initCombat(char1, [passive], createRng(7), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxNoHit.combat.playerBlock).toBe(0); // Unconsumed reflex does not leak into Turn 1
 
@@ -498,6 +514,7 @@ describe('combatEngine & card scaling', () => {
     const ctxPelePassive = initCombat(peleChar, [passive], createRng(8), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxPelePassive.combat.playerBlock).toBe(10); // Clamped to Pele Petrificada value (10 after #61)
   });
@@ -513,6 +530,7 @@ describe('combatEngine & card scaling', () => {
     let ctx = initCombat(player, [enemy], createRng(15), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     ctx = {
       ...ctx,
@@ -554,6 +572,7 @@ describe('combatEngine & card scaling', () => {
     let ctx = initCombat(player, [attacker1, attacker2], createRng(14), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
 
@@ -586,6 +605,7 @@ describe('combatEngine & card scaling', () => {
     let ctxBurn = initCombat(char1, [burner], createRng(5), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxBurn.combat.activeTurnOrder).toBe('ENEMY_FIRST');
     expect(ctxBurn.character.hp).toBe(20);
@@ -613,6 +633,7 @@ describe('combatEngine & card scaling', () => {
     let ctxMulti = initCombat(charMulti, [multiStatusFoe], createRng(9), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     expect(ctxMulti.character.hp).toBe(20);
     expect(ctxMulti.combat.playerStatuses.POISON).toBe(2);
@@ -770,6 +791,7 @@ describe('combatEngine & card scaling', () => {
     let ctx = initCombat(smallChar, [poisoner], createRng(71), RELIC_EFFECTS, {
       isBossCombat: false,
       isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
     });
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
     expect(ctx.combat.playerStatuses.POISON).toBe(3); // 3 <= cap(3)

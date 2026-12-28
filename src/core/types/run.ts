@@ -11,6 +11,7 @@ import type {
 import type { MapNode, MythDefinition } from './map';
 import type {
   DivineElementDefinition,
+  PassiveHookDescriptor,
   RelicEffectDefinition,
   RelicVisualTemplate,
 } from './relics';
@@ -31,7 +32,21 @@ export type RunPhase =
   | 'VICTORY'
   | 'DEFEAT';
 
-export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
+export type ChallengePactId = string;
+
+export interface ChallengePactDefinition {
+  id: ChallengePactId;
+  name: string;
+  description: string;
+  bossMaxHpMultiplier?: number;
+  bossStrengthBonus?: number;
+  enemyAgilityBonus?: number;
+  shopPriceMultiplier?: number;
+  preparationHealRatio?: number;
+  eliteStartBlock?: number;
+  minBattlesForPureBoss?: number;
+  combatHooks?: PassiveHookDescriptor[];
+}
 
 export interface RunDefeatContext {
   mythId?: string;
@@ -83,6 +98,7 @@ export interface RunState {
   eventState: EventState | null;
   divineChoices: DivineElementDefinition[];
   modifierIds: string[];
+  nextCardUid?: number;
   challengePactIds?: ChallengePactId[];
   runSummary: RunSummary | null;
 }
@@ -110,7 +126,8 @@ export interface GameCatalogs {
   relicEffects: Record<string, RelicEffectDefinition>;
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
-  modifiers: Record<string, ModifierDefinition>;
+  challengePacts?: Record<ChallengePactId, ChallengePactDefinition>;
+  modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
 
@@ -134,13 +151,22 @@ export type RunAction =
   | { type: 'FINISH_REWARD' }
   | { type: 'BUY_SHOP_CARD'; offerId: string }
   | { type: 'BUY_SHOP_RELIC'; offerId: string }
-  | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
+  | { type: 'REMOVE_SHOP_CARD'; deckIndex?: number; cardUid?: string }
   | { type: 'REROLL_SHOP' }
   | { type: 'LEAVE_SHOP' }
   | { type: 'CHOOSE_PREPARATION_HEAL' }
-  | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }
+  | {
+      type: 'CHOOSE_PREPARATION_GACHA';
+      discardDeckIndex?: number;
+      discardCardUid?: string;
+    }
   | { type: 'DISMISS_PREPARATION_FEEDBACK' }
-  | { type: 'CHOOSE_EVENT_OPTION'; choiceId: string; discardDeckIndex?: number }
+  | {
+      type: 'CHOOSE_EVENT_OPTION';
+      choiceId: string;
+      discardDeckIndex?: number;
+      discardCardUid?: string;
+    }
   | { type: 'ACKNOWLEDGE_EVENT_OUTCOME' }
   | { type: 'CHOOSE_DIVINE_ELEMENT'; elementId: string }
   | { type: 'EXIT_END_RUN' };

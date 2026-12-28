@@ -1,11 +1,179 @@
-import type { CharacterState, MapNode, MythDefinition, NodeType } from '../types';
+import { determineTurnOrder } from '../combat/combatEngine';
+import type {
+  ChallengePactId,
+  CharacterState,
+  CombatEnemyState,
+  EnemyDefinition,
+  GameCatalogs,
+  MapNode,
+  MythDefinition,
+  NodeType,
+  RunState,
+  TurnOrder,
+} from '../types';
 import { type RngState, nextInt, pickOne, shuffle } from '../rng/seededRng';
 
 const LANES = [0, 1, 2] as const;
+export const MIN_BATTLES_FOR_PURE_BOSS = 5;
+
+export interface MapNodeEncounterPreview {
+  enemies: Array<{
+    definition: EnemyDefinition;
+    effectiveAgility: number;
+  }>;
+  playerAgility: number;
+  maxEnemyAgility: number;
+  turnOrder: TurnOrder;
+  enemyActsFirst: boolean;
+  hasBossEscort: boolean;
+  bossEscortIds: string[];
+  minBattlesForPureBoss: number;
+}
+
+export function resolveMinBattlesForPureBoss(
+  challengePactIds?: readonly ChallengePactId[],
+  catalogs?: GameCatalogs
+): number {
+  let required = MIN_BATTLES_FOR_PURE_BOSS;
+  const pactsCatalog = catalogs?.challengePacts;
+  if (!pactsCatalog || !challengePactIds) {
+    return required;
+  }
+  for (const pactId of challengePactIds) {
+    const pact = Object.prototype.hasOwnProperty.call(pactsCatalog, pactId)
+      ? pactsCatalog[pactId]
+      : undefined;
+    if (pact?.minBattlesForPureBoss !== undefined) {
+      required = Math.max(required, pact.minBattlesForPureBoss);
+    }
+  }
+  return required;
+}
+
+export function resolveEnemyAgilityBonus(
+  challengePactIds?: readonly ChallengePactId[],
+  catalogs?: GameCatalogs
+): number {
+  if (!challengePactIds || challengePactIds.length === 0) {
+    return 0;
+  }
+  const pactsCatalog = catalogs?.challengePacts;
+  const uniquePacts = new Set(challengePactIds);
+  if (!pactsCatalog) {
+    return uniquePacts.has('PACT_HASTE') ? 1 : 0;
+  }
+  let bonus = 0;
+  for (const pactId of uniquePacts) {
+    const pact = Object.prototype.hasOwnProperty.call(pactsCatalog, pactId)
+      ? pactsCatalog[pactId]
+      : undefined;
+    if (pact?.enemyAgilityBonus) {
+      bonus += pact.enemyAgilityBonus;
+    }
+  }
+  return bonus;
+}
+
+/**
+ * Resolves Boss escort enemy IDs (1 Elite + 1 Basic) whenever battles cleared in current Myth
+ * are strictly below the required minimum (#45, #118, #121). Shared SSOT between combat start & map preview.
+ */
+export function resolveBossEscortEnemyIds(
+  myth: MythDefinition | undefined,
+  battlesInCurrentMyth: number,
+  challengePactIds?: readonly ChallengePactId[],
+  catalogs?: GameCatalogs
+): string[] {
+  if (!myth) {
+    return [];
+  }
+  const minBattles = resolveMinBattlesForPureBoss(challengePactIds, catalogs);
+  if (battlesInCurrentMyth >= minBattles) {
+    return [];
+  }
+  const eliteId = myth.eliteEnemyIds[0];
+  const basicId = myth.basicEnemyIds[0];
+  return [eliteId, basicId].filter((id): id is string => Boolean(id));
+}
+
+/**
+ * Computes pure SSOT preview data (effective enemies, Boss escort, adjusted agility, TurnOrder)
+ * consumed by MapNodeView without duplicating combat formulas in React (#118).
+ */
+export function previewMapNodeEncounter(
+  node: MapNode,
+  state: Pick<RunState, 'character' | 'battlesInCurrentMyth' | 'challengePactIds'>,
+  catalogs: GameCatalogs
+): MapNodeEncounterPreview {
+  const myth = catalogs.myths[node.mythId];
+  const agilityBonus = resolveEnemyAgilityBonus(state.challengePactIds, catalogs);
+  const minBattlesForPureBoss = resolveMinBattlesForPureBoss(
+    state.challengePactIds,
+    catalogs
+  );
+  const isBoss = node.type === 'BOSS';
+  const baseEnemyIds =
+    node.enemyIds && node.enemyIds.length > 0
+      ? node.enemyIds
+      : isBoss && myth
+      ? [myth.bossEnemyId]
+      : [];
+  const bossEscortIds = isBoss
+    ? resolveBossEscortEnemyIds(
+        myth,
+        state.battlesInCurrentMyth,
+        state.challengePactIds,
+        catalogs
+      )
+    : [];
+  const previewIds =
+    bossEscortIds.length > 0 ? [...baseEnemyIds, ...bossEscortIds] : baseEnemyIds;
+
+  const enemies = previewIds
+    .map((id) => catalogs.enemies[id])
+    .filter((def): def is EnemyDefinition => Boolean(def))
+    .map((definition) => ({
+      definition,
+      effectiveAgility: definition.agility + agilityBonus,
+    }));
+
+  const playerAgility = state.character.stats.agility;
+  const maxEnemyAgility = enemies.reduce(
+    (max, item) => Math.max(max, item.effectiveAgility),
+    0
+  );
+  const mockCombatEnemies: CombatEnemyState[] = enemies.map((item, idx) => ({
+    instanceId: `preview-${idx}-${item.definition.id}`,
+    definitionId: item.definition.id,
+    name: item.definition.name,
+    category: item.definition.category,
+    hp: item.definition.maxHp,
+    maxHp: item.definition.maxHp,
+    agility: item.effectiveAgility,
+    block: 0,
+    spritePath: item.definition.spritePath,
+    statuses: { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 },
+    intents: item.definition.intents,
+    currentIntentIndex: 0,
+  }));
+  const turnOrder = determineTurnOrder(playerAgility, mockCombatEnemies);
+
+  return {
+    enemies,
+    playerAgility,
+    maxEnemyAgility,
+    turnOrder,
+    enemyActsFirst: enemies.length > 0 && turnOrder === 'ENEMY_FIRST',
+    hasBossEscort: bossEscortIds.length > 0,
+    bossEscortIds,
+    minBattlesForPureBoss,
+  };
+}
 
 function buildProceduralMythMapNodes(
   myth: MythDefinition,
-  rng: RngState
+  rng: RngState,
+  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>
 ): { nodes: MapNode[]; nextRng: RngState } {
   const edges = new Map<number, Map<number, Set<number>>>();
   const activeNodes = new Set<string>();
@@ -218,6 +386,33 @@ function buildProceduralMythMapNodes(
         combatPick = picked.item;
       }
 
+      let rolledEliteEnemyIds: string[] | undefined;
+      if (type === 'ELITE') {
+        if (myth.eliteEnemyIds.length > 0) {
+          const pickedElite = pickOne(myth.eliteEnemyIds, currentRng);
+          currentRng = pickedElite.nextRng;
+          rolledEliteEnemyIds = [pickedElite.item];
+        } else if (eliteTemplate?.enemyIds) {
+          rolledEliteEnemyIds = [...eliteTemplate.enemyIds];
+        }
+      }
+
+      let rolledEventId: string | undefined;
+      if (type === 'EVENT') {
+        if (myth.eventIds.length > 0) {
+          const pickedEvent = pickOne(myth.eventIds, currentRng);
+          currentRng = pickedEvent.nextRng;
+          rolledEventId = pickedEvent.item;
+        } else {
+          rolledEventId = eventTemplate?.eventId;
+        }
+      }
+
+      const rolledEventDef =
+        rolledEventId && catalogs?.events
+          ? catalogs.events[rolledEventId]
+          : undefined;
+
       nodes.push({
         id,
         mythId: myth.id,
@@ -228,10 +423,14 @@ function buildProceduralMythMapNodes(
           type === 'COMBAT'
             ? combatPick?.label ?? 'Combate'
             : type === 'ELITE'
-            ? eliteTemplate?.label ?? 'Guardião Elite'
+            ? catalogs?.enemies && rolledEliteEnemyIds?.[0]
+              ? catalogs.enemies[rolledEliteEnemyIds[0]]?.name ??
+                eliteTemplate?.label ??
+                'Guardião Elite'
+              : eliteTemplate?.label ?? 'Guardião Elite'
             : type === 'SHOP'
             ? 'Mercador'
-            : eventTemplate?.label ?? 'Encontro Misterioso',
+            : rolledEventDef?.title ?? eventTemplate?.label ?? 'Encontro Misterioso',
         completed: false,
         unlocked: f === 1,
         nextNodeIds,
@@ -241,11 +440,9 @@ function buildProceduralMythMapNodes(
               ? [...combatPick.enemyIds]
               : undefined
             : type === 'ELITE'
-            ? eliteTemplate?.enemyIds
-              ? [...eliteTemplate.enemyIds]
-              : undefined
+            ? rolledEliteEnemyIds
             : undefined,
-        eventId: type === 'EVENT' ? eventTemplate?.eventId : undefined,
+        eventId: rolledEventId,
         narrativeText:
           type === 'COMBAT'
             ? (f === 1 ? entryTemplate?.narrativeText : undefined) ?? combatPick?.narrativeText
@@ -253,7 +450,7 @@ function buildProceduralMythMapNodes(
             ? eliteTemplate?.narrativeText
             : type === 'SHOP'
             ? shopTemplate?.narrativeText
-            : eventTemplate?.narrativeText,
+            : eventTemplate?.narrativeText ?? rolledEventDef?.narrative,
       });
     }
   }
@@ -290,18 +487,23 @@ function buildProceduralMythMapNodes(
 
 export function buildMythMapWithRng(
   myth: MythDefinition,
-  rng: RngState
+  rng: RngState,
+  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>
 ): { nodes: MapNode[]; nextRng: RngState } {
-  return buildProceduralMythMapNodes(myth, rng);
+  return buildProceduralMythMapNodes(myth, rng, catalogs);
 }
 
 /**
  * Instantiates a 10-hex map sequence for a myth.
  * Uses procedural StS-style generation when `rng` is provided, or falls back to `myth.hexes`.
  */
-export function buildMythMapNodes(myth: MythDefinition, rng?: RngState): MapNode[] {
+export function buildMythMapNodes(
+  myth: MythDefinition,
+  rng?: RngState,
+  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>
+): MapNode[] {
   if (rng) {
-    return buildProceduralMythMapNodes(myth, rng).nodes;
+    return buildProceduralMythMapNodes(myth, rng, catalogs).nodes;
   }
   const orderedHexes = [...myth.hexes].sort((a, b) => a.hexNumber - b.hexNumber);
 

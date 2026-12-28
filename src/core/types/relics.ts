@@ -14,6 +14,7 @@ export interface DivineElementDefinition {
   layerOrder: 'BACK' | 'FRONT';
   itemSpriteLayerPath: string;
   iconPath: string;
+  passiveHooks?: PassiveHookDescriptor[];
 }
 
 export type RelicAffinityTag = 'FIRE' | 'POISON' | 'DEFENSE' | 'OFFENSE' | 'UTILITY';
@@ -29,17 +30,36 @@ export interface RelicVisualTemplate {
 
 export type RelicHookType = 'COMBAT_HOOK' | 'MAP_BYPASS';
 
-export type RelicTrigger =
+/**
+ * Unified synchronous combat hook triggers shared across Relics, Divine Passives,
+ * Active Powers, Boss Traits, Challenge Pacts, Abyssal Mutations, and Shop Offerings.
+ */
+export type CombatHookTrigger =
   | 'ON_COMBAT_START'
   | 'ON_TURN_START'
-  | 'ON_TURN_END'
+  | 'ON_ENEMY_TURN_START'
   | 'ON_ATTACK_PLAYED'
   | 'ON_SKILL_PLAYED'
+  | 'ON_STATUS_APPLIED'
   | 'ON_DAMAGE_TAKEN'
+  | 'ON_BLOCK_BROKEN'
   | 'ON_ENEMY_KILLED'
-  | 'ON_HEAL';
+  | 'ON_HEAL'
+  | 'ON_TURN_END'
+  | 'ON_COMBAT_END';
 
-export type RelicEffectKind =
+export type RelicTrigger = CombatHookTrigger;
+
+export type PassiveHookSource =
+  | 'CHALLENGE_PACTS'
+  | 'BOSS_TRAITS'
+  | 'MUTATIONS'
+  | 'DIVINE_PASSIVES'
+  | 'RELICS'
+  | 'ACTIVE_POWERS'
+  | 'PREPARED_OFFERING';
+
+export type PassiveHookEffectKind =
   | 'GAIN_BLOCK'
   | 'HEAL'
   | 'GAIN_ENERGY'
@@ -50,7 +70,34 @@ export type RelicEffectKind =
   | 'APPLY_ALL_ENEMIES_STATUS'
   | 'RETALIATE_STATUS'
   | 'DAMAGE_ALL_ENEMIES'
-  | 'BYPASS_MAP';
+  | 'BYPASS_MAP'
+  | 'ADD_MAX_ENERGY_THIS_COMBAT'
+  | 'DAMAGE_SELF'
+  | 'ENEMY_GAIN_BLOCK'
+  | 'ENEMY_APPLY_SELF_STATUS'
+  | 'APPLY_PLAYER_STATUS'
+  | 'ADD_TEMP_CARD_TO_DRAW'
+  | 'ENEMY_GOLD_SHIELD';
+
+export type RelicEffectKind = PassiveHookEffectKind;
+
+export interface PassiveHookDescriptor {
+  id: string;
+  name: string;
+  trigger: CombatHookTrigger;
+  effectKind: PassiveHookEffectKind;
+  value?: number;
+  statusId?: StatusId;
+  secondaryStatusId?: StatusId;
+  secondaryValue?: number;
+  cardId?: string;
+  oncePerTurn?: boolean;
+  turnParity?: 'ODD' | 'EVEN';
+  requiresMinBlock?: number;
+  requiresZeroPlayerDirectDamage?: boolean;
+  hpThresholdStepRatio?: number;
+  maxTriggersPerCombat?: number;
+}
 
 export interface RelicEffectDefinition {
   id: string;

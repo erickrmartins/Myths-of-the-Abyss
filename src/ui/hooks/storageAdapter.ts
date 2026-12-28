@@ -1,4 +1,5 @@
 import {
+  type CodexDiscoveryPatch,
   createEmptyRunHistory,
   HISTORY_SCHEMA_VERSION,
   isChallengePactId,
@@ -7,6 +8,7 @@ import {
   isStringArray,
   isSupportedSchemaVersion,
   MAX_RECENT_RUNS,
+  mergeCodexDiscovery,
   migrateRunHistory,
   migrateSavedRun,
   type RunHistoryEntry,
@@ -34,7 +36,9 @@ export const HISTORY_STORAGE_KEY = 'shadow_myths_history_v1';
 export {
   createEmptyRunHistory,
   HISTORY_SCHEMA_VERSION,
+  mergeCodexDiscovery,
   SAVE_SCHEMA_VERSION,
+  type CodexDiscoveryPatch,
   type RunHistoryEntry,
   type RunHistoryState,
 };
@@ -73,6 +77,18 @@ function isValidCardDef(card: unknown): boolean {
     isFiniteNumber(card.cost, 0) &&
     typeof card.type === 'string' &&
     Array.isArray(card.effects)
+  );
+}
+
+function isValidDeckCardInstance(card: unknown): boolean {
+  return (
+    isPlainRecord(card) &&
+    typeof card.uid === 'string' &&
+    card.uid.length > 0 &&
+    typeof card.cardId === 'string' &&
+    card.cardId.length > 0 &&
+    Object.prototype.hasOwnProperty.call(GAME_CATALOGS.cards, card.cardId) &&
+    (card.upgraded === undefined || typeof card.upgraded === 'boolean')
   );
 }
 
@@ -126,7 +142,9 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
   if (
     raw.challengePactIds !== undefined &&
     (!Array.isArray(raw.challengePactIds) ||
-      !raw.challengePactIds.every(isChallengePactId))
+      !raw.challengePactIds.every((id) =>
+        isChallengePactId(id, GAME_CATALOGS.challengePacts)
+      ))
   ) {
     return false;
   }
@@ -163,7 +181,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     !char.relics.every(isValidRelic) ||
     !Array.isArray(char.deck) ||
     char.deck.length === 0 ||
-    !char.deck.every(isValidCardDef)
+    !char.deck.every(isValidDeckCardInstance)
   ) {
     return false;
   }
@@ -376,6 +394,7 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
   };
 
   const nextHistory: RunHistoryState = {
+    ...current,
     victories: current.victories + (summary.victory ? 1 : 0),
     defeats: current.defeats + (summary.victory ? 0 : 1),
     clearedMythIds: Array.from(clearedSet),
@@ -396,4 +415,30 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
   }
 
   return nextHistory;
+}
+
+/**
+ * Incrementally records newly discovered Bestiary creatures, Cards, Relics, and Divine Blessings
+ * directly into HISTORY_STORAGE_KEY without bloating saved RunState snapshots (#109).
+ */
+export function recordCodexDiscovery(
+  patch: CodexDiscoveryPatch
+): RunHistoryState {
+  const current = loadRunHistory();
+  const next = mergeCodexDiscovery(current, patch);
+  if (next === current) {
+    return current;
+  }
+  try {
+    safeSetStorageItem(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify({
+        ...next,
+        schemaVersion: HISTORY_SCHEMA_VERSION,
+      })
+    );
+  } catch {
+    // Ignore serialization errors cleanly
+  }
+  return next;
 }

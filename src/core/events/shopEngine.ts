@@ -1,3 +1,4 @@
+import { addCardToDeck, removeCardFromDeck } from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import { nextInt, shuffle } from '../rng/seededRng';
 import type {
@@ -157,18 +158,20 @@ export function rerollShopCards(
 export function buyShopCard(
   character: CharacterState,
   shopState: ShopState,
-  offerId: string
-): { character: CharacterState; shopState: ShopState } | null {
+  offerId: string,
+  nextCardUid?: number
+): { character: CharacterState; shopState: ShopState; nextCardUid: number } | null {
   const offer = shopState.cardOffers.find((o) => o.offerId === offerId);
   if (!offer || offer.sold || character.gold < offer.price) {
     return null;
   }
 
+  const added = addCardToDeck(character.deck, offer.card.id, nextCardUid);
   return {
     character: {
       ...character,
       gold: character.gold - offer.price,
-      deck: [...character.deck, offer.card],
+      deck: added.deck,
     },
     shopState: {
       ...shopState,
@@ -176,6 +179,7 @@ export function buyShopCard(
         o.offerId === offerId ? { ...o, sold: true } : o
       ),
     },
+    nextCardUid: added.nextCardUid,
   };
 }
 
@@ -225,15 +229,15 @@ export function buyShopRelic(
 export function removeShopCard(
   character: CharacterState,
   shopState: ShopState,
-  deckIndex: number
+  deckTarget: number | { uid?: string; deckIndex?: number }
 ): { character: CharacterState; shopState: ShopState } | null {
-  if (
-    shopState.cardRemoved ||
-    character.gold < shopState.cardRemovalPrice ||
-    character.deck.length <= 1 ||
-    deckIndex < 0 ||
-    deckIndex >= character.deck.length
-  ) {
+  if (shopState.cardRemoved || character.gold < shopState.cardRemovalPrice) {
+    return null;
+  }
+  const targetObj =
+    typeof deckTarget === 'number' ? { deckIndex: deckTarget } : deckTarget;
+  const removedRes = removeCardFromDeck(character.deck, targetObj);
+  if (!removedRes) {
     return null;
   }
 
@@ -241,7 +245,7 @@ export function removeShopCard(
     character: {
       ...character,
       gold: character.gold - shopState.cardRemovalPrice,
-      deck: character.deck.filter((_, idx) => idx !== deckIndex),
+      deck: removedRes.deck,
     },
     shopState: {
       ...shopState,

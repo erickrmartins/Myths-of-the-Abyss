@@ -1,10 +1,10 @@
+import { resolveMinBattlesForPureBoss } from '../../core/map/mapEngine';
 import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
 import type { RunDefeatContext } from '../../core/types';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { AncestralKeyIcon } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
-import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
 
 const BOSS_DEFEAT_ECHOES: Record<string, string> = {
@@ -123,7 +123,7 @@ export function EndRunScreen() {
               [
                 'Pactos Ativos',
                 summary.challengePactIds
-                  .map((id) => CHALLENGE_PACTS[id]?.name ?? id)
+                  .map((id) => catalogs.challengePacts?.[id]?.name ?? id)
                   .join(', '),
               ] as [string, string],
             ]
@@ -140,6 +140,10 @@ export function EndRunScreen() {
     enemyName: defeatEnemy?.name,
     eventTitle: isEventDefeat ? eventTitle : undefined,
   };
+  const minBattlesRequired = resolveMinBattlesForPureBoss(
+    state.challengePactIds,
+    catalogs
+  );
   const defeatEcho = !isVictory ? resolveDefeatEcho(effectiveDefeatContext) : null;
 
   return (
@@ -166,8 +170,8 @@ export function EndRunScreen() {
         {isVictory
           ? `Você superou os três mitos e venceu ${bossDef?.name ?? 'o Chefe Final'}. Crônica: ${runHistory.victories} vitória(s) • ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} mitos vencidos.`
           : `Sua jornada terminou em ${currentMyth?.name ?? 'um mito antigo'}${currentNode ? ` (${currentNode.hexNumber}. ${currentNode.label})` : ''}${defeatCausePhrase}. ${
-              currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < 5
-                ? 'Dica: chegar ao Chefe com menos de 5 batalhas invoca 1 Elite e 1 Básico como guardas.'
+              currentNode?.type === 'BOSS' && state.battlesInCurrentMyth < minBattlesRequired
+                ? `Dica: chegar ao Chefe com menos de ${minBattlesRequired} batalhas invoca 1 Elite e 1 Básico como guardas.`
                 : 'Dica: observe a Agilidade dos inimigos para evitar emboscadas e fortaleça sua Defesa.'
             }`}
       </p>

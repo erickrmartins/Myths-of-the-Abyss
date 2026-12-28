@@ -1,19 +1,46 @@
 import type { RngState } from '../rng/seededRng';
 import type {
+  CardDefinition,
+  ChallengePactDefinition,
   CharacterState,
+  CombatCardInstance,
   CombatEnemyState,
+  CombatHookTrigger,
   CombatState,
+  DivineElementDefinition,
+  EnemyDefinition,
+  PassiveHookDescriptor,
+  PassiveHookSource,
   RelicEffectDefinition,
   RelicTrigger,
 } from '../types';
 import { drawCards } from './deckDraw';
-import { applyStatus } from './statusEffects';
+import { applyPlayerStatusWithCaps, applyStatus } from './statusEffects';
+
+export interface HookCatalogs {
+  relicEffects: Record<string, RelicEffectDefinition>;
+  divineElements?: Record<string, DivineElementDefinition>;
+  enemies?: Record<string, EnemyDefinition>;
+  challengePacts?: Record<string, ChallengePactDefinition>;
+  cards?: Record<string, CardDefinition>;
+  mutations?: Record<
+    string,
+    { id: string; name: string; combatHooks?: PassiveHookDescriptor[] }
+  >;
+  preparedOfferings?: Record<
+    string,
+    { id: string; name: string; combatHooks?: PassiveHookDescriptor[] }
+  >;
+}
 
 export interface HookContext {
   character: CharacterState;
   combat: CombatState;
   relicEffects: Record<string, RelicEffectDefinition>;
   rng?: RngState;
+  catalogs?: Omit<HookCatalogs, 'relicEffects'>;
+  hookDepth?: number;
+  directPlayerDamageThisTurn?: number;
 }
 
 export interface HookResult {
@@ -22,6 +49,18 @@ export interface HookResult {
   rng?: RngState;
   killsTriggered: number;
 }
+
+const HOOK_SOURCE_ORDER: readonly PassiveHookSource[] = [
+  'CHALLENGE_PACTS',
+  'BOSS_TRAITS',
+  'MUTATIONS',
+  'DIVINE_PASSIVES',
+  'RELICS',
+  'ACTIVE_POWERS',
+  'PREPARED_OFFERING',
+];
+
+const MAX_HOOK_REENTRY_DEPTH = 2;
 
 /**
  * Shared enemy damage helper honoring enemy Block and reporting kill transition.
@@ -47,191 +86,518 @@ export function applyDamageToEnemyWithBlock(
   };
 }
 
+interface ResolvedHookEntry {
+  source: PassiveHookSource;
+  descriptor: PassiveHookDescriptor;
+}
+
+function collectSourceDescriptors(
+  source: PassiveHookSource,
+  trigger: CombatHookTrigger,
+  ctx: HookContext
+): ResolvedHookEntry[] {
+  const entries: ResolvedHookEntry[] = [];
+  const pushIfMatch = (descriptor: PassiveHookDescriptor) => {
+    if (descriptor.trigger === trigger) {
+      entries.push({ source, descriptor });
+    }
+  };
+
+  switch (source) {
+    case 'CHALLENGE_PACTS': {
+      const pactsMap = ctx.catalogs?.challengePacts;
+      if (!pactsMap) break;
+      for (const pactId of ctx.combat.activeChallengePactIds ?? []) {
+        const pact = Object.prototype.hasOwnProperty.call(pactsMap, pactId)
+          ? pactsMap[pactId]
+          : undefined;
+        for (const hook of pact?.combatHooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+    case 'BOSS_TRAITS': {
+      const enemiesMap = ctx.catalogs?.enemies;
+      if (!enemiesMap) break;
+      for (const enemy of ctx.combat.enemies) {
+        if (enemy.hp <= 0) continue;
+        const enemyDef = Object.prototype.hasOwnProperty.call(
+          enemiesMap,
+          enemy.definitionId
+        )
+          ? enemiesMap[enemy.definitionId]
+          : undefined;
+        for (const hook of enemyDef?.bossHooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+    case 'MUTATIONS': {
+      const mutationsMap = ctx.catalogs?.mutations;
+      if (!mutationsMap) break;
+      for (const mutationId of ctx.character.mutationIds ?? []) {
+        const mut = Object.prototype.hasOwnProperty.call(mutationsMap, mutationId)
+          ? mutationsMap[mutationId]
+          : undefined;
+        for (const hook of mut?.combatHooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+    case 'DIVINE_PASSIVES': {
+      const divineMap = ctx.catalogs?.divineElements;
+      if (!divineMap) break;
+      for (const elementId of ctx.character.divineElementIds ?? []) {
+        const divine = Object.prototype.hasOwnProperty.call(divineMap, elementId)
+          ? divineMap[elementId]
+          : undefined;
+        for (const hook of divine?.passiveHooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+    case 'RELICS': {
+      for (const relic of ctx.character.relics) {
+        if (relic.hookType !== 'COMBAT_HOOK') {
+          continue;
+        }
+        const effectDef = Object.prototype.hasOwnProperty.call(
+          ctx.relicEffects,
+          relic.effectId
+        )
+          ? ctx.relicEffects[relic.effectId]
+          : undefined;
+        if (!effectDef || effectDef.trigger !== trigger) {
+          continue;
+        }
+        entries.push({
+          source,
+          descriptor: {
+            id: relic.id,
+            name: relic.name,
+            trigger,
+            effectKind: effectDef.effectKind,
+            value: effectDef.value,
+            statusId: effectDef.statusId,
+            secondaryStatusId: effectDef.secondaryStatusId,
+            secondaryValue: effectDef.secondaryValue,
+          },
+        });
+      }
+      break;
+    }
+    case 'ACTIVE_POWERS': {
+      const cardsMap = ctx.catalogs?.cards;
+      for (const activePower of ctx.combat.activePowers ?? []) {
+        const hooks =
+          activePower.definition.powerHooks ??
+          (cardsMap && Object.prototype.hasOwnProperty.call(cardsMap, activePower.definition.id)
+            ? cardsMap[activePower.definition.id]?.powerHooks
+            : undefined);
+        for (const hook of hooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+    case 'PREPARED_OFFERING': {
+      const offeringsMap = ctx.catalogs?.preparedOfferings;
+      if (!offeringsMap) break;
+      for (const offering of Object.values(offeringsMap)) {
+        for (const hook of offering.combatHooks ?? []) {
+          pushIfMatch(hook);
+        }
+      }
+      break;
+    }
+  }
+
+  return entries;
+}
+
+function shouldExecuteDescriptor(
+  source: PassiveHookSource,
+  desc: PassiveHookDescriptor,
+  trigger: CombatHookTrigger,
+  combat: CombatState,
+  firedKeysSet: Set<string>,
+  directPlayerDamageThisTurn?: number
+): string | null {
+  if (desc.turnParity === 'ODD' && combat.turn % 2 !== 1) {
+    return null;
+  }
+  if (desc.turnParity === 'EVEN' && combat.turn % 2 !== 0) {
+    return null;
+  }
+  if (
+    desc.requiresMinBlock !== undefined &&
+    combat.playerBlock < desc.requiresMinBlock
+  ) {
+    return null;
+  }
+  if (desc.requiresZeroPlayerDirectDamage && (directPlayerDamageThisTurn ?? 0) > 0) {
+    return null;
+  }
+  const key = `${source}:${desc.id}:${trigger}`;
+  if (desc.oncePerTurn && firedKeysSet.has(key)) {
+    return null;
+  }
+  return key;
+}
+
 /**
- * Runs all active passive COMBAT_HOOK relics matching the given trigger.
- * Keeps combat engine modular so relics never require hardcoded conditional branches.
+ * Unified declarative combat passive dispatcher enforcing deterministic precedence:
+ * CHALLENGE_PACTS -> BOSS_TRAITS -> MUTATIONS -> DIVINE_PASSIVES -> RELICS -> ACTIVE_POWERS -> PREPARED_OFFERING.
  */
-export function applyRelicHooks(
-  trigger: RelicTrigger,
+export function dispatchCombatHooks(
+  trigger: CombatHookTrigger,
   ctx: HookContext
 ): HookResult {
+  const depth = ctx.hookDepth ?? 0;
+  if (depth >= MAX_HOOK_REENTRY_DEPTH) {
+    return {
+      character: ctx.character,
+      combat: ctx.combat,
+      rng: ctx.rng,
+      killsTriggered: 0,
+    };
+  }
+
   let character = ctx.character;
   let combat = ctx.combat;
   let nextRng = ctx.rng;
   let killsTriggered = 0;
 
-  for (const relic of character.relics) {
-    if (relic.hookType !== 'COMBAT_HOOK') {
-      continue;
-    }
-    const effectDef = ctx.relicEffects[relic.effectId];
-    if (!effectDef || effectDef.trigger !== trigger) {
-      continue;
-    }
+  const firedList = [...(combat.firedHookKeysThisTurn ?? [])];
+  const firedSet = new Set(firedList);
+  let firedMutated = false;
 
-    const amount = effectDef.value ?? 0;
+  for (const source of HOOK_SOURCE_ORDER) {
+    const entries = collectSourceDescriptors(source, trigger, {
+      ...ctx,
+      character,
+      combat,
+      rng: nextRng,
+    });
 
-    switch (effectDef.effectKind) {
-      case 'GAIN_BLOCK': {
-        combat = {
-          ...combat,
-          playerBlock: combat.playerBlock + amount,
-          log: [...combat.log, `${relic.name}: +${amount} de Defesa.`],
-        };
-        break;
+    for (const { descriptor: desc } of entries) {
+      const fireKey = shouldExecuteDescriptor(
+        source,
+        desc,
+        trigger,
+        combat,
+        firedSet,
+        ctx.directPlayerDamageThisTurn
+      );
+      if (fireKey === null) {
+        continue;
       }
-      case 'HEAL': {
-        const nextHp = Math.min(character.maxHp, character.hp + amount);
-        const healed = nextHp - character.hp;
-        character = { ...character, hp: nextHp };
-        combat = {
-          ...combat,
-          log: [
-            ...combat.log,
-            `${relic.name}: recuperou ${healed} de HP.`,
-          ],
-        };
-        break;
+
+      if (desc.oncePerTurn) {
+        firedSet.add(fireKey);
+        firedList.push(fireKey);
+        firedMutated = true;
       }
-      case 'GAIN_ENERGY': {
-        const bumpMax = trigger === 'ON_COMBAT_START';
-        combat = {
-          ...combat,
-          energy: combat.energy + amount,
-          maxEnergy: bumpMax ? combat.maxEnergy + amount : combat.maxEnergy,
-          log: [...combat.log, `${relic.name}: +${amount} de Energia.`],
-        };
-        break;
-      }
-      case 'LOW_HP_ENERGY': {
-        const threshold = Math.ceil(character.maxHp * 0.5);
-        if (character.hp <= threshold) {
+
+      const amount = desc.value ?? 0;
+
+      switch (desc.effectKind) {
+        case 'GAIN_BLOCK': {
+          combat = {
+            ...combat,
+            playerBlock: combat.playerBlock + amount,
+            log: [...combat.log, `${desc.name}: +${amount} de Defesa.`],
+          };
+          break;
+        }
+        case 'HEAL': {
+          const nextHp = Math.min(character.maxHp, character.hp + amount);
+          const healed = nextHp - character.hp;
+          character = { ...character, hp: nextHp };
+          combat = {
+            ...combat,
+            log: [...combat.log, `${desc.name}: recuperou ${healed} de HP.`],
+          };
+          break;
+        }
+        case 'GAIN_ENERGY': {
+          const bumpMax = trigger === 'ON_COMBAT_START';
           combat = {
             ...combat,
             energy: combat.energy + amount,
-            log: [
-              ...combat.log,
-              `${relic.name}: HP <= 50% concedeu +${amount} de Energia.`,
-            ],
+            maxEnergy: bumpMax ? combat.maxEnergy + amount : combat.maxEnergy,
+            log: [...combat.log, `${desc.name}: +${amount} de Energia.`],
           };
+          break;
         }
-        break;
-      }
-      case 'DRAW_CARDS': {
-        if (nextRng && amount > 0) {
-          const drawn = drawCards(combat, amount, nextRng);
-          combat = {
-            ...drawn.combat,
-            log: [...drawn.combat.log, `${relic.name}: comprou +${amount} cartas.`],
-          };
-          nextRng = drawn.rng;
-        }
-        break;
-      }
-      case 'RETAIN_BLOCK': {
-        if (combat.playerBlock > 0 && amount > 0) {
-          const retained = Math.min(combat.playerBlock, amount);
+        case 'ADD_MAX_ENERGY_THIS_COMBAT': {
+          const baseCeiling = combat.baseMaxEnergy ?? combat.maxEnergy;
+          const nextBase = Math.max(0, baseCeiling + amount);
           combat = {
             ...combat,
-            retainedBlock: Math.max(combat.retainedBlock ?? 0, retained),
+            baseMaxEnergy: nextBase,
+            maxEnergy: Math.max(0, combat.maxEnergy + amount),
+            energy: Math.max(0, combat.energy + amount),
             log: [
               ...combat.log,
-              `${relic.name}: conservou ${retained} de Defesa para o próximo turno.`,
+              `${desc.name}: +${amount} de Energia máxima neste combate.`,
             ],
           };
+          break;
         }
-        break;
-      }
-      case 'APPLY_SELF_STATUS': {
-        if (effectDef.statusId) {
-          combat = {
-            ...combat,
-            playerStatuses: applyStatus(
-              combat.playerStatuses,
-              effectDef.statusId,
-              amount
-            ),
-            log: [
-              ...combat.log,
-              `${relic.name}: +${amount} ${effectDef.statusId}.`,
-            ],
-          };
+        case 'LOW_HP_ENERGY': {
+          const threshold = Math.ceil(character.maxHp * 0.5);
+          if (character.hp <= threshold) {
+            combat = {
+              ...combat,
+              energy: combat.energy + amount,
+              log: [
+                ...combat.log,
+                `${desc.name}: HP <= 50% concedeu +${amount} de Energia.`,
+              ],
+            };
+          }
+          break;
         }
-        break;
-      }
-      case 'APPLY_ALL_ENEMIES_STATUS': {
-        if (effectDef.statusId) {
-          const statusId = effectDef.statusId;
-          const updatedEnemies = combat.enemies.map((enemy) =>
-            enemy.hp > 0
-              ? { ...enemy, statuses: applyStatus(enemy.statuses, statusId, amount) }
-              : enemy
-          );
+        case 'DRAW_CARDS': {
+          if (nextRng && amount > 0) {
+            const drawn = drawCards(combat, amount, nextRng);
+            combat = {
+              ...drawn.combat,
+              log: [...drawn.combat.log, `${desc.name}: comprou +${amount} cartas.`],
+            };
+            nextRng = drawn.rng;
+          }
+          break;
+        }
+        case 'RETAIN_BLOCK': {
+          if (combat.playerBlock > 0 && amount > 0) {
+            const retained = Math.min(combat.playerBlock, amount);
+            combat = {
+              ...combat,
+              retainedBlock: Math.max(combat.retainedBlock ?? 0, retained),
+              log: [
+                ...combat.log,
+                `${desc.name}: conservou ${retained} de Defesa para o próximo turno.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'APPLY_SELF_STATUS': {
+          if (desc.statusId) {
+            combat = {
+              ...combat,
+              playerStatuses: applyStatus(
+                combat.playerStatuses,
+                desc.statusId,
+                amount
+              ),
+              log: [...combat.log, `${desc.name}: +${amount} ${desc.statusId}.`],
+            };
+          }
+          break;
+        }
+        case 'APPLY_PLAYER_STATUS': {
+          if (desc.statusId && amount > 0) {
+            combat = {
+              ...combat,
+              playerStatuses: applyPlayerStatusWithCaps(
+                combat.playerStatuses,
+                desc.statusId,
+                amount,
+                character.maxHp
+              ),
+              log: [
+                ...combat.log,
+                `${desc.name}: aplicou ${amount} ${desc.statusId} em A Sombra.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'APPLY_ALL_ENEMIES_STATUS': {
+          if (desc.statusId) {
+            const statusId = desc.statusId;
+            const updatedEnemies = combat.enemies.map((enemy) =>
+              enemy.hp > 0
+                ? { ...enemy, statuses: applyStatus(enemy.statuses, statusId, amount) }
+                : enemy
+            );
+            combat = {
+              ...combat,
+              enemies: updatedEnemies,
+              log: [
+                ...combat.log,
+                `${desc.name}: aplicou ${amount} ${statusId} nos inimigos.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'RETALIATE_STATUS': {
+          const primary = desc.statusId;
+          const secondary = desc.secondaryStatusId;
+          const secVal = desc.secondaryValue ?? 0;
+          const updatedEnemies = combat.enemies.map((enemy) => {
+            if (enemy.hp <= 0) {
+              return enemy;
+            }
+            let nextStatuses = enemy.statuses;
+            if (primary && amount > 0) {
+              nextStatuses = applyStatus(nextStatuses, primary, amount);
+            }
+            if (secondary && secVal > 0) {
+              nextStatuses = applyStatus(nextStatuses, secondary, secVal);
+            }
+            return { ...enemy, statuses: nextStatuses };
+          });
           combat = {
             ...combat,
             enemies: updatedEnemies,
             log: [
               ...combat.log,
-              `${relic.name}: aplicou ${amount} ${statusId} nos inimigos.`,
+              `${desc.name}: retaliou aplicando ${amount} ${primary ?? ''}${
+                secondary ? ` e ${secVal} ${secondary}` : ''
+              }.`,
             ],
           };
+          break;
         }
-        break;
+        case 'DAMAGE_ALL_ENEMIES': {
+          let localKills = 0;
+          const updatedEnemies = combat.enemies.map((enemy) => {
+            const res = applyDamageToEnemyWithBlock(enemy, amount);
+            if (res.killed) {
+              localKills += 1;
+            }
+            return res.enemy;
+          });
+          killsTriggered += localKills;
+          combat = {
+            ...combat,
+            enemies: updatedEnemies,
+            log: [
+              ...combat.log,
+              `${desc.name}: causou ${amount} de dano aos inimigos.`,
+            ],
+          };
+          break;
+        }
+        case 'DAMAGE_SELF': {
+          if (amount > 0) {
+            const nextHp = Math.max(0, character.hp - amount);
+            const lost = character.hp - nextHp;
+            character = { ...character, hp: nextHp };
+            combat = {
+              ...combat,
+              log: [...combat.log, `${desc.name}: causou ${lost} de dano à Sombra.`],
+            };
+          }
+          break;
+        }
+        case 'ENEMY_GAIN_BLOCK': {
+          if (amount > 0) {
+            const updatedEnemies = combat.enemies.map((enemy) =>
+              enemy.hp > 0 ? { ...enemy, block: enemy.block + amount } : enemy
+            );
+            combat = {
+              ...combat,
+              enemies: updatedEnemies,
+              log: [...combat.log, `${desc.name}: inimigos ganharam ${amount} de Defesa.`],
+            };
+          }
+          break;
+        }
+        case 'ENEMY_GOLD_SHIELD': {
+          const shieldAmount = Math.max(0, character.gold);
+          if (shieldAmount > 0) {
+            const updatedEnemies = combat.enemies.map((enemy) =>
+              enemy.hp > 0 && enemy.category === 'BOSS'
+                ? { ...enemy, block: enemy.block + shieldAmount }
+                : enemy
+            );
+            combat = {
+              ...combat,
+              enemies: updatedEnemies,
+              log: [
+                ...combat.log,
+                `${desc.name}: escudou com ${shieldAmount} de Defesa igual ao Ouro da Sombra.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'ENEMY_APPLY_SELF_STATUS': {
+          if (desc.statusId && amount > 0) {
+            const statusId = desc.statusId;
+            const updatedEnemies = combat.enemies.map((enemy) =>
+              enemy.hp > 0
+                ? { ...enemy, statuses: applyStatus(enemy.statuses, statusId, amount) }
+                : enemy
+            );
+            combat = {
+              ...combat,
+              enemies: updatedEnemies,
+              log: [...combat.log, `${desc.name}: +${amount} ${statusId} no inimigo.`],
+            };
+          }
+          break;
+        }
+        case 'ADD_TEMP_CARD_TO_DRAW': {
+          const cardsMap = ctx.catalogs?.cards;
+          const cardDef =
+            desc.cardId &&
+            cardsMap &&
+            Object.prototype.hasOwnProperty.call(cardsMap, desc.cardId)
+              ? cardsMap[desc.cardId]
+              : undefined;
+          if (cardDef && amount > 0) {
+            const added: CombatCardInstance[] = Array.from(
+              { length: amount },
+              (_, idx) => ({
+                instanceId: `hook-temp-${combat.turn}-${desc.id}-${combat.drawPile.length + idx}-${cardDef.id}`,
+                definition: cardDef,
+              })
+            );
+            combat = {
+              ...combat,
+              drawPile: [...combat.drawPile, ...added],
+              log: [
+                ...combat.log,
+                `${desc.name}: inseriu ${amount}× ${cardDef.name} no baralho de compras.`,
+              ],
+            };
+          }
+          break;
+        }
+        case 'BYPASS_MAP':
+        default:
+          break;
       }
-      case 'RETALIATE_STATUS': {
-        const primary = effectDef.statusId;
-        const secondary = effectDef.secondaryStatusId;
-        const secVal = effectDef.secondaryValue ?? 0;
-        const updatedEnemies = combat.enemies.map((enemy) => {
-          if (enemy.hp <= 0) {
-            return enemy;
-          }
-          let nextStatuses = enemy.statuses;
-          if (primary && amount > 0) {
-            nextStatuses = applyStatus(nextStatuses, primary, amount);
-          }
-          if (secondary && secVal > 0) {
-            nextStatuses = applyStatus(nextStatuses, secondary, secVal);
-          }
-          return { ...enemy, statuses: nextStatuses };
-        });
-        combat = {
-          ...combat,
-          enemies: updatedEnemies,
-          log: [
-            ...combat.log,
-            `${relic.name}: retaliou aplicando ${amount} ${primary ?? ''}${
-              secondary ? ` e ${secVal} ${secondary}` : ''
-            }.`,
-          ],
-        };
-        break;
-      }
-      case 'DAMAGE_ALL_ENEMIES': {
-        let localKills = 0;
-        const updatedEnemies = combat.enemies.map((enemy) => {
-          const res = applyDamageToEnemyWithBlock(enemy, amount);
-          if (res.killed) {
-            localKills += 1;
-          }
-          return res.enemy;
-        });
-        killsTriggered += localKills;
-        combat = {
-          ...combat,
-          enemies: updatedEnemies,
-          log: [
-            ...combat.log,
-            `${relic.name}: causou ${amount} de dano aos inimigos.`,
-          ],
-        };
-        break;
-      }
-      case 'BYPASS_MAP':
-      default:
-        break;
     }
   }
 
+  if (firedMutated) {
+    combat = {
+      ...combat,
+      firedHookKeysThisTurn: firedList,
+    };
+  }
+
   return { character, combat, rng: nextRng, killsTriggered };
+}
+
+/**
+ * Backward-compatible wrapper preserving relic hook signature across existing callers and tests.
+ */
+export function applyRelicHooks(
+  trigger: RelicTrigger,
+  ctx: HookContext
+): HookResult {
+  return dispatchCombatHooks(trigger, ctx);
 }

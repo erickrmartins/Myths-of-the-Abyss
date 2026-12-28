@@ -1,3 +1,5 @@
+import { resolveDeckCard } from '../../core/deck/deckService';
+import type { CardDefinition } from '../../core/types';
 import { useGame } from '../context/GameContext';
 import { CardView } from './CardView';
 import { CornerBannerBtn } from './DiegeticUi';
@@ -20,16 +22,24 @@ export function DeckModal() {
 
   let title = `Baralho da Sombra (${state.character.deck.length})`;
   let subtitle = 'Todas as cartas permanentes da jornada.';
-  let cardsToShow = state.character.deck;
+  let cardsToShow: Array<{ key: string; card: CardDefinition }> = state.character.deck
+    .map((entry) => {
+      const def = resolveDeckCard(entry, catalogs.cards);
+      return def ? { key: entry.uid, card: def } : null;
+    })
+    .filter((item): item is { key: string; card: CardDefinition } => Boolean(item));
 
   if (activeOverlay === 'DRAW' && state.activeCombat) {
     cardsToShow = [...state.activeCombat.drawPile]
-      .map((c) => c.definition)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.definition.name.localeCompare(b.definition.name))
+      .map((c) => ({ key: c.instanceId, card: c.definition }));
     title = `Pilha de Compra (${cardsToShow.length})`;
     subtitle = 'Cartas restantes neste ciclo (ordem ocultada).';
   } else if (activeOverlay === 'DISCARD' && state.activeCombat) {
-    cardsToShow = state.activeCombat.discardPile.map((c) => c.definition);
+    cardsToShow = state.activeCombat.discardPile.map((c) => ({
+      key: c.instanceId,
+      card: c.definition,
+    }));
     title = `Pilha de Descarte (${cardsToShow.length})`;
     subtitle = 'Cartas já jogadas ou descartadas neste ciclo.';
   }
@@ -120,9 +130,9 @@ export function DeckModal() {
               justifyContent: 'center',
             }}
           >
-            {cardsToShow.map((card, idx) => (
+            {cardsToShow.map(({ key, card }) => (
               <CardView
-                key={`${card.id}-${idx}`}
+                key={key}
                 card={card}
                 stats={state.character.stats}
                 statuses={state.activeCombat?.playerStatuses}

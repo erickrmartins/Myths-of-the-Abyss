@@ -1,5 +1,5 @@
-import type { CardDefinition, StatusId } from './cards';
-import type { RelicInstance } from './relics';
+import type { CardDefinition, DeckCardInstance, StatusId } from './cards';
+import type { PassiveHookDescriptor, RelicInstance } from './relics';
 import type { Stats } from './stats';
 
 /**
@@ -11,7 +11,7 @@ export interface CharacterState {
   maxHp: number;
   gold: number;
   stats: Stats;
-  deck: CardDefinition[];
+  deck: DeckCardInstance[];
   divineElementIds: string[];
   relics: RelicInstance[];
   mutationIds: string[];
@@ -40,10 +40,13 @@ export interface EnemyDefinition {
   spritePath: string;
   loreText: string;
   intents: EnemyIntent[];
+  bossHooks?: PassiveHookDescriptor[];
 }
 
 export interface CombatCardInstance {
   instanceId: string;
+  deckCardUid?: string;
+  upgraded?: boolean;
   definition: CardDefinition;
 }
 
@@ -78,6 +81,7 @@ export interface CombatState {
   activeTurnOrder: TurnOrder;
   energy: number;
   maxEnergy: number;
+  baseMaxEnergy?: number;
   playerBlock: number;
   retainedBlock?: number;
   playerStatuses: Record<StatusId, number>;
@@ -86,6 +90,8 @@ export interface CombatState {
   discardPile: CombatCardInstance[];
   exhaustPile: CombatCardInstance[];
   activePowers?: CombatCardInstance[];
+  firedHookKeysThisTurn?: string[];
+  activeChallengePactIds?: string[];
   enemies: CombatEnemyState[];
   isBossCombat: boolean;
   isEliteCombat: boolean;

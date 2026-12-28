@@ -1,3 +1,8 @@
+import {
+  findDeckCardTarget,
+  resolveDeckCard,
+  transmuteCardInDeck,
+} from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
 import type {
@@ -33,46 +38,61 @@ export function applyPreparationHeal(character: CharacterState): {
  */
 export function applyPreparationGacha(
   character: CharacterState,
-  discardDeckIndex: number,
+  discardTarget: number | { uid?: string; deckIndex?: number },
   myth: MythDefinition,
   catalogs: GameCatalogs,
-  rng: RngState
+  rng: RngState,
+  nextCardUid?: number
 ): {
   character: CharacterState;
   feedback: GachaFeedback;
   nextRng: RngState;
+  nextCardUid: number;
 } | null {
-  if (
-    character.deck.length <= 1 ||
-    discardDeckIndex < 0 ||
-    discardDeckIndex >= character.deck.length
-  ) {
+  const targetObj =
+    typeof discardTarget === 'number'
+      ? { deckIndex: discardTarget }
+      : discardTarget;
+  const discardIdx = findDeckCardTarget(character.deck, targetObj);
+  if (character.deck.length <= 1 || discardIdx === -1) {
     return null;
   }
 
-  const discardedCard = character.deck[discardDeckIndex];
-  const remainingDeck = character.deck.filter((_, idx) => idx !== discardDeckIndex);
+  const discardedEntry = character.deck[discardIdx];
+  const discardedDef = resolveDeckCard(discardedEntry, catalogs.cards);
+  const discardedId = discardedDef?.id ?? discardedEntry.cardId;
+  const discardedName = discardedDef?.name ?? discardedEntry.cardId;
 
   const mythCards: CardDefinition[] = myth.cardPoolIds
     .map((id) => catalogs.cards[id])
     .filter((card): card is CardDefinition => Boolean(card));
 
   const basePool = mythCards.length > 0 ? mythCards : Object.values(catalogs.cards);
-  const distinctPool = basePool.filter((card) => card.id !== discardedCard.id);
+  const distinctPool = basePool.filter((card) => card.id !== discardedId);
   const pool = distinctPool.length > 0 ? distinctPool : basePool;
 
   const cardPick = pickOne(pool, rng);
+  const transmuted = transmuteCardInDeck(
+    character.deck,
+    { uid: discardedEntry.uid, deckIndex: discardIdx },
+    cardPick.item.id,
+    nextCardUid
+  );
+  if (!transmuted) {
+    return null;
+  }
 
   return {
     character: {
       ...character,
-      deck: [...remainingDeck, cardPick.item],
+      deck: transmuted.deck,
     },
     feedback: {
       resolved: true,
       wonCard: cardPick.item,
-      discardedCardName: discardedCard.name,
+      discardedCardName: discardedName,
     },
     nextRng: cardPick.nextRng,
+    nextCardUid: transmuted.nextCardUid,
   };
 }
