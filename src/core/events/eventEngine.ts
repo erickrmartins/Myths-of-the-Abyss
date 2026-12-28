@@ -46,7 +46,7 @@ export interface EventStatAndHpPreview {
 export function previewEventOutcomeHpAndStats(
   character: Pick<CharacterState, 'hp' | 'maxHp' | 'stats'>,
   outcome: EventChoiceOutcome,
-  modifiers: Record<string, ModifierDefinition>
+  modifiers: Record<string, ModifierDefinition> = {}
 ): EventStatAndHpPreview {
   let stats = character.stats;
   let maxHp = character.maxHp;
@@ -152,7 +152,7 @@ export function resolveEventChoice(
   const preview = previewEventOutcomeHpAndStats(
     nextChar,
     outcome,
-    catalogs.modifiers
+    catalogs.modifiers ?? {}
   );
   addedModifierId = preview.addedModifierId;
   nextChar = {

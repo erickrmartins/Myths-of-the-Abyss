@@ -101,7 +101,7 @@ describe('eventEngine', () => {
     expect(r1.character.gold).toBe(20);
     expect(r1.goldEarnedDelta).toBe(10);
 
-    // 2. applyModifierId with +1 CON (+10 maxHp, +10 hp)
+    // 2. Direct statModifiers with +1 CON (+10 maxHp, +10 hp) after MODIFIERS consolidation (#116)
     const endureCoil = EVENTS.event_jormungandr.choices[1];
     const r2 = resolveEventChoice(
       makeChar({ hp: 12, maxHp: 20 }),
@@ -112,10 +112,27 @@ describe('eventEngine', () => {
       GAME_CATALOGS,
       createRng(6)
     )!;
-    expect(r2.addedModifierId).toBe('mod_jormungandr_pact');
+    expect(r2.addedModifierId).toBeUndefined();
     expect(r2.character.stats.constitution).toBe(3);
     expect(r2.character.maxHp).toBe(30);
     expect(r2.character.hp).toBe(22);
+
+    // 2b. Legacy applyModifierId still supported via explicit lookup table
+    const legacyPreview = previewEventOutcomeHpAndStats(
+      makeChar({ hp: 12, maxHp: 20 }),
+      { id: 'out_legacy', description: 'Legacy', applyModifierId: 'mod_legacy' },
+      {
+        mod_legacy: {
+          id: 'mod_legacy',
+          name: 'Legacy',
+          description: 'Legacy CON',
+          statModifiers: { constitution: 1 },
+        },
+      }
+    );
+    expect(legacyPreview.addedModifierId).toBe('mod_legacy');
+    expect(legacyPreview.maxHp).toBe(30);
+    expect(legacyPreview.hp).toBe(22);
 
     // 3. Remove card
     const purify = EVENTS.event_circe_moly.choices[2];

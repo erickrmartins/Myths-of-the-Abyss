@@ -1,4 +1,5 @@
 import { endPlayerTurn, initCombat, playCard } from '../combat/combatEngine';
+import type { HookCatalogs } from '../combat/hooks';
 import { completeMapNode } from '../map/mapEngine';
 import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
@@ -56,6 +57,17 @@ function resolveEnemiesForNode(
   return { enemyDefs: [picked.item], nextRng: picked.nextRng };
 }
 
+function toHookCatalogs(
+  catalogs: GameCatalogs
+): Omit<HookCatalogs, 'relicEffects'> {
+  return {
+    divineElements: catalogs.divineElements,
+    enemies: catalogs.enemies,
+    challengePacts: catalogs.challengePacts,
+    cards: catalogs.cards,
+  };
+}
+
 export function startCombatForEnemyIds(
   state: RunState,
   enemyIds: readonly string[],
@@ -76,6 +88,7 @@ export function startCombatForEnemyIds(
       isBossCombat,
       isEliteCombat,
       challengePactIds: state.challengePactIds,
+      hookCatalogs: toHookCatalogs(catalogs),
     }
   );
 
@@ -280,7 +293,8 @@ export function handleCombatAction(
         },
         action.cardInstanceId,
         action.targetEnemyInstanceId,
-        catalogs.relicEffects
+        catalogs.relicEffects,
+        toHookCatalogs(catalogs)
       );
       return handleCombatOutcome(
         state,
@@ -307,7 +321,8 @@ export function handleCombatAction(
           combat: state.activeCombat,
           rng: state.rng,
         },
-        catalogs.relicEffects
+        catalogs.relicEffects,
+        toHookCatalogs(catalogs)
       );
       return handleCombatOutcome(
         state,

@@ -126,7 +126,12 @@ export function runReducer(
       const validPacts: ChallengePactId[] = Array.from(
         new Set(
           (action.challengePactIds ?? []).filter(
-            (id): id is ChallengePactId => id === 'PACT_ESCORT' || id === 'PACT_HASTE'
+            (id): id is ChallengePactId =>
+              typeof id === 'string' &&
+              Boolean(
+                catalogs.challengePacts &&
+                  Object.prototype.hasOwnProperty.call(catalogs.challengePacts, id)
+              )
           )
         )
       );

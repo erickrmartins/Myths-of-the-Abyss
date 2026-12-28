@@ -51,9 +51,17 @@ export function simulateSingleCombat(params: {
   const combatRng = createRng(seed);
   let decisionRng = createRng((seed * 7919 + 17) >>> 0);
 
+  const hookCatalogs = {
+    divineElements: catalogs.divineElements,
+    enemies: catalogs.enemies,
+    challengePacts: catalogs.challengePacts,
+    cards: catalogs.cards,
+  };
+
   let ctx = initCombat(character, enemies, combatRng, catalogs.relicEffects, {
     isBossCombat,
     isEliteCombat,
+    hookCatalogs,
   });
 
   const ambushHpLost = ctx.combat.openingAmbush?.totalHpLost ?? 0;
@@ -75,16 +83,17 @@ export function simulateSingleCombat(params: {
         ctx,
         decision.action.cardInstanceId,
         decision.action.targetEnemyInstanceId,
-        catalogs.relicEffects
+        catalogs.relicEffects,
+        hookCatalogs
       );
       if (ctx !== prevCtx) {
         cardsPlayed += 1;
       } else {
         // Safety break if a chosen card could not be played
-        ctx = endPlayerTurn(ctx, catalogs.relicEffects);
+        ctx = endPlayerTurn(ctx, catalogs.relicEffects, hookCatalogs);
       }
     } else {
-      ctx = endPlayerTurn(ctx, catalogs.relicEffects);
+      ctx = endPlayerTurn(ctx, catalogs.relicEffects, hookCatalogs);
     }
   }
 

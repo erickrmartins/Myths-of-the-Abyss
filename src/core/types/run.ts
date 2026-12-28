@@ -11,6 +11,7 @@ import type {
 import type { MapNode, MythDefinition } from './map';
 import type {
   DivineElementDefinition,
+  PassiveHookDescriptor,
   RelicEffectDefinition,
   RelicVisualTemplate,
 } from './relics';
@@ -31,7 +32,21 @@ export type RunPhase =
   | 'VICTORY'
   | 'DEFEAT';
 
-export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
+export type ChallengePactId = string;
+
+export interface ChallengePactDefinition {
+  id: ChallengePactId;
+  name: string;
+  description: string;
+  bossMaxHpMultiplier?: number;
+  bossStrengthBonus?: number;
+  enemyAgilityBonus?: number;
+  shopPriceMultiplier?: number;
+  preparationHealRatio?: number;
+  eliteStartBlock?: number;
+  minBattlesForPureBoss?: number;
+  combatHooks?: PassiveHookDescriptor[];
+}
 
 export interface RunDefeatContext {
   mythId?: string;
@@ -110,7 +125,8 @@ export interface GameCatalogs {
   relicEffects: Record<string, RelicEffectDefinition>;
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
-  modifiers: Record<string, ModifierDefinition>;
+  challengePacts?: Record<ChallengePactId, ChallengePactDefinition>;
+  modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
 

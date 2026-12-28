@@ -555,7 +555,7 @@ export function decideNonCombatAction(
           const prev = previewEventOutcomeHpAndStats(
             state.character,
             choice.outcome,
-            catalogs.modifiers
+            catalogs.modifiers ?? {}
           );
           if (prev.hp <= 0) return { choice, score: -9999 };
           let score = 0;
@@ -564,6 +564,12 @@ export function decideNonCombatAction(
           score += (choice.outcome.goldDelta ?? 0) * 0.5;
           if (choice.outcome.addRelic) score += 26;
           if (choice.outcome.addCardId) score += 12;
+          if (choice.outcome.statModifiers) {
+            score += (choice.outcome.statModifiers.strength ?? 0) * 16;
+            score += (choice.outcome.statModifiers.agility ?? 0) * 14;
+            score += (choice.outcome.statModifiers.intellect ?? 0) * 10;
+            score += (choice.outcome.statModifiers.constitution ?? 0) * 6;
+          }
           if (choice.outcome.applyModifierId) score += 24;
           if (choice.outcome.triggerCombatEnemyIds?.length) score += profile === 'agressivo' ? 6 : -8;
           return { choice, score };

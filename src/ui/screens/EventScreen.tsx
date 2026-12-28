@@ -121,7 +121,7 @@ export function EventScreen() {
                   const projected = previewEventOutcomeHpAndStats(
                     state.character,
                     choice.outcome,
-                    catalogs.modifiers
+                    catalogs.modifiers ?? {}
                   );
                   const isLethal = state.character.hp > 0 && projected.hp <= 0;
 

@@ -1,3 +1,4 @@
+import type { PassiveHookDescriptor } from './relics';
 import type { StatKey } from './stats';
 
 /**
@@ -37,4 +38,5 @@ export interface CardDefinition {
   price?: number;
   exhaust?: boolean;
   effects: CardEffect[];
+  powerHooks?: PassiveHookDescriptor[];
 }

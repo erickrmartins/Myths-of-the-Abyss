@@ -483,4 +483,15 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(startSrc).not.toContain('data/openingEchoes');
     expect(startSrc).not.toContain('OPENING_ECHOES');
   });
+
+  it('decouples src/ui/screens from direct src/data imports and reads challengePacts via catalogs (#116)', () => {
+    const screensDir = path.join(ROOT, 'src/ui/screens');
+    const files = fs.readdirSync(screensDir).filter((f) => /\.(ts|tsx)$/.test(f));
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(screensDir, file), 'utf8');
+      expect(content).not.toMatch(/from\s+['"]\.\.\/\.\.\/data/);
+    }
+    expect(readSrc('src/ui/screens/StartScreen.tsx')).toContain('catalogs.challengePacts');
+    expect(readSrc('src/ui/screens/EndRunScreen.tsx')).toContain('catalogs.challengePacts');
+  });
 });

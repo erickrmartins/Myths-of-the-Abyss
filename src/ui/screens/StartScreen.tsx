@@ -5,7 +5,6 @@ import type {
   OpeningEchoDefinition,
   RunPhase,
 } from '../../core/types';
-import { CHALLENGE_PACTS } from '../../data';
 import { playUiSfx } from '../audio/soundEngine';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
@@ -557,7 +556,7 @@ export function StartScreen() {
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {Object.values(CHALLENGE_PACTS).map((pact) => {
+                {Object.values(catalogs.challengePacts ?? {}).map((pact) => {
                   const unlocked = runHistory.victories > 0;
                   const active = unlocked && selectedPacts.includes(pact.id);
                   return (

@@ -702,5 +702,16 @@ describe('storageAdapter persistence (#3)', () => {
         divineChoices: [{ id: 'd1', mythId: 'myth_daedalus', deityName: 'Zeus', elementName: 'Raio' }],
       })
     ).toBe(false);
+
+    // Legacy v1 saves carrying deprecated modifierIds strings remain valid and loadable (#116)
+    const legacyWithModifiers = {
+      ...baseState,
+      modifierIds: ['mod_thread_focus', 'mod_jormungandr_pact'],
+    };
+    const migratedModRun = migrateSavedRun(legacyWithModifiers, GAME_CATALOGS) as
+      | { modifierIds: string[] }
+      | null;
+    expect(migratedModRun).not.toBeNull();
+    expect(migratedModRun!.modifierIds).toEqual(['mod_thread_focus', 'mod_jormungandr_pact']);
   });
 });

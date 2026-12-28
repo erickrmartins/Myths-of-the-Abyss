@@ -1,5 +1,9 @@
 import type { RelicInstance } from '../types/relics';
-import type { ChallengePactId, GameCatalogs } from '../types/run';
+import type {
+  ChallengePactDefinition,
+  ChallengePactId,
+  GameCatalogs,
+} from '../types/run';
 
 /**
  * Schema version constants for client-side persistence payloads (#115).
@@ -94,9 +98,19 @@ export function isStringArray(value: unknown): value is string[] {
 
 /**
  * Pure type guard for supported challenge pact identifiers.
+ * Accepts any cataloged pact key when challengePacts is supplied, or well-formed PACT_* tokens cleanly.
  */
-export function isChallengePactId(value: unknown): value is ChallengePactId {
-  return value === 'PACT_ESCORT' || value === 'PACT_HASTE';
+export function isChallengePactId(
+  value: unknown,
+  challengePacts?: Record<string, ChallengePactDefinition>
+): value is ChallengePactId {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  if (challengePacts) {
+    return Object.prototype.hasOwnProperty.call(challengePacts, value);
+  }
+  return value === 'PACT_ESCORT' || value === 'PACT_HASTE' || /^PACT_[A-Z0-9_]+$/.test(value);
 }
 
 /**
@@ -401,7 +415,13 @@ export function migrateSavedRun(
     : rest.divineChoices ?? [];
 
   const challengePactIds = Array.isArray(rest.challengePactIds)
-    ? Array.from(new Set(rest.challengePactIds.filter(isChallengePactId)))
+    ? Array.from(
+        new Set(
+          rest.challengePactIds.filter((id) =>
+            isChallengePactId(id, catalogs.challengePacts)
+          )
+        )
+      )
     : rest.challengePactIds ?? [];
 
   return {
@@ -465,7 +485,7 @@ function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
       (id): id is string => typeof id === 'string'
     ),
     challengePactIds: Array.from(
-      new Set((rawEntry.challengePactIds ?? []).filter(isChallengePactId))
+      new Set((rawEntry.challengePactIds ?? []).filter((id) => isChallengePactId(id)))
     ),
     mythsCleared: Math.floor(rawEntry.mythsCleared),
     battlesWon: Math.floor(rawEntry.battlesWon),

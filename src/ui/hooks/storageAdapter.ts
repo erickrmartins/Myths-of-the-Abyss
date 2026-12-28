@@ -126,7 +126,9 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
   if (
     raw.challengePactIds !== undefined &&
     (!Array.isArray(raw.challengePactIds) ||
-      !raw.challengePactIds.every(isChallengePactId))
+      !raw.challengePactIds.every((id) =>
+        isChallengePactId(id, GAME_CATALOGS.challengePacts)
+      ))
   ) {
     return false;
   }

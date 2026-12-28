@@ -4,7 +4,6 @@ import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { AncestralKeyIcon } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
-import { CHALLENGE_PACTS } from '../../data';
 import { useGame } from '../context/GameContext';
 
 const BOSS_DEFEAT_ECHOES: Record<string, string> = {
@@ -123,7 +122,7 @@ export function EndRunScreen() {
               [
                 'Pactos Ativos',
                 summary.challengePactIds
-                  .map((id) => CHALLENGE_PACTS[id]?.name ?? id)
+                  .map((id) => catalogs.challengePacts?.[id]?.name ?? id)
                   .join(', '),
               ] as [string, string],
             ]
