@@ -27,15 +27,15 @@ flowchart TD
 ### A. Efeitos Componíveis e Cálculo Único
 Cartas declaram `CardEffect[]`. Tanto o combate quanto a pré-visualização em `CardView` usam as funções puras `resolveCardBaseValue(effect, stats)` e `resolveCardAttackDamage(effect, stats, playerStatuses)` em `src/core/combat/resolveCardValue.ts` (arredondamento `Math.ceil`), garantindo que o número exibido na mão seja idêntico ao aplicado no turno.
 
-### B. Sistema de Modificadores por Event Hooks
-**Relíquias obtidas de Elites** (e futuras mutações) utilizam ouvintes de eventos síncronos (*Event Hooks*) sem acoplar regras específicas por ID dentro do loop principal:
-- `onRunStart` / `onNodeEnter` / `canBypassMapConnection` (ex.: Relíquia de atalho até 3 vezes)
-- `onCombatStart` / `onCombatEnd`
-- `onTurnStart` / `onTurnEnd`
-- `onCardPlayed` / `onBeforeDamageDealt` / `onDamageTaken`
+### B. Sistema Unificado de Modificadores por Event Hooks (`dispatchCombatHooks`)
+**Pactos, Traits de Chefe, Mutações Abissais, Passivas Divinas, Relíquias, Poderes Contínuos e Oferendas** executam via pipeline síncrono determinístico em `src/core/combat/hooks.ts` (`CHALLENGE_PACTS -> BOSS_TRAITS -> MUTATIONS -> DIVINE_PASSIVES -> RELICS -> ACTIVE_POWERS -> PREPARED_OFFERING`):
+- `ON_COMBAT_START` / `ON_COMBAT_END`
+- `ON_TURN_START` / `ON_ENEMY_TURN_START` / `ON_TURN_END`
+- `ON_ATTACK_PLAYED` / `ON_BOSS_ATTACKED` / `ON_SKILL_PLAYED` / `ON_STATUS_APPLIED`
+- `ON_DAMAGE_TAKEN` / `ON_BLOCK_BROKEN` / `ON_ENEMY_KILLED` / `ON_HEAL`
 
 ### C. RNG Determinístico (Seeded RNG)
-Toda aleatoriedade (sorteio dos 3 mitos, ordem de compra, drops de combate, Gacha 90%/10%, sorteio de habilidades únicas de Relíquias e Loja) utiliza um gerador pseudoaleatório puro baseado em `(seed, rngState)`, sem chamadas a `Math.random()`.
+Toda aleatoriedade (sorteio dos 3 mitos, geração ramificada de mapas, ordem de compra, drops de combate, Altar 100%, sorteio de Relíquias/Oferendas e Eventos) utiliza exclusivamente `src/core/rng/seededRng.ts`, sem chamadas a `Math.random()`.
 
 ## 5. Regras e Restrições
 - **Dependência Unidirecional:** `ui/` importa `core/` e `data/`. `core/` nunca importa `React`, `DOM` ou `window.localStorage`.
@@ -47,5 +47,4 @@ Toda aleatoriedade (sorteio dos 3 mitos, ordem de compra, drops de combate, Gach
 - Testes unitários no `core/`: [Estratégia de Testes](testing-strategy.md).
 
 ## 7. Estado Atual e Pontos em Aberto
-- **Estado de Implementação:** **Implementado (`v0.1`).** As 3 camadas (`src/core/`, `src/data/`, `src/ui/`), `resolveCardValue.ts`, `applyRelicHooks`, `drawCards` em `combatEngine.ts`, RNG determinístico (`seededRng.ts`) e motor de áudio (`soundEngine.ts`) estão ativos nesta branch.
-- **Refinamento Futuro:** Evoluir modularização de `runReducer.ts` em sub-redutores e regras avançadas de precedência entre Relíquias.
+- **Estado de Implementação:** **Implementado (`v0.1`).** As 3 camadas (`src/core/`, `src/data/`, `src/ui/`), sub-redutores modulares (`runReducer.ts`, `runCombatHandlers.ts`, `runNonCombatHandlers.ts`, `runRewardsAndSummary.ts`), `dispatchCombatHooks`, `simulador/`, RNG determinístico (`seededRng.ts`) e motor de áudio (`soundEngine.ts`) estão ativos.

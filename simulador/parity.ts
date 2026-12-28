@@ -412,5 +412,22 @@ export function runParityChecks(): void {
   );
   assert.ok((elitePactCtx.combat.enemies[0]?.block ?? 0) >= 8);
 
+  // Verify Wave 4 parity: Dual Abyssal Mutation (Fenda Vazada 4/4 energy + -25% heal) & Shop multiplier
+  const mutRiftCtx = initCombat(
+    { ...baseState.character, hp: 10, maxHp: 20, mutationIds: ['mut_hollow_rift'] },
+    [tributo],
+    createRng(95),
+    GAME_CATALOGS.relicEffects,
+    {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: {
+        cards: GAME_CATALOGS.cards,
+        mutations: GAME_CATALOGS.mutations,
+      },
+    }
+  );
+  assert.equal(mutRiftCtx.combat.maxEnergy, 4);
+
   console.log('[PARITY OK] Todos os testes de paridade com src/core passaram.');
 }

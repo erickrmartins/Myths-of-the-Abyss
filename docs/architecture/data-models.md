@@ -490,20 +490,27 @@ export interface RunState {
   eventState: EventState | null;
   divineChoices: DivineElementDefinition[];
   modifierIds: string[];
+  nextCardUid?: number;
+  preparedOfferingId?: string;
   challengePactIds?: ChallengePactId[];
+  allowMutationEvents?: boolean;
   runSummary: RunSummary | null;
 }
 
 export interface GameCatalogs {
   races: Record<string, RaceDefinition>;
   cards: Record<string, CardDefinition>;
+  tempCards?: Record<string, CardDefinition>;
   enemies: Record<string, EnemyDefinition>;
   myths: Record<string, MythDefinition>;
   divineElements: Record<string, DivineElementDefinition>;
   relicEffects: Record<string, RelicEffectDefinition>;
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
-  modifiers: Record<string, ModifierDefinition>;
+  challengePacts?: Record<ChallengePactId, ChallengePactDefinition>;
+  preparedOfferings?: Record<string, PreparedOfferingDefinition>;
+  mutations?: Record<string, AbyssalMutationDefinition>;
+  modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
 
@@ -515,10 +522,13 @@ export type RunAction =
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
       openingEchoId?: string;
       challengePactIds?: ChallengePactId[];
+      mutationIds?: string[];
+      enableMutationEvents?: boolean;
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
+  | { type: 'USE_ANCESTRAL_KEY'; mode: 'SEAL' | 'RIFT' }
   | { type: 'END_PLAYER_TURN'; expectedTurn?: number }
   | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
   | { type: 'CLAIM_REWARD_GOLD' }
@@ -527,13 +537,16 @@ export type RunAction =
   | { type: 'FINISH_REWARD' }
   | { type: 'BUY_SHOP_CARD'; offerId: string }
   | { type: 'BUY_SHOP_RELIC'; offerId: string }
-  | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
+  | { type: 'BUY_SHOP_OFFERING'; offerId: string }
+  | { type: 'REMOVE_SHOP_CARD'; deckIndex?: number; cardUid?: string }
+  | { type: 'UPGRADE_SHOP_CARD'; deckIndex?: number; cardUid?: string }
   | { type: 'REROLL_SHOP' }
   | { type: 'LEAVE_SHOP' }
   | { type: 'CHOOSE_PREPARATION_HEAL' }
-  | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }
+  | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex?: number; discardCardUid?: string }
+  | { type: 'CHOOSE_PREPARATION_UPGRADE'; deckIndex?: number; cardUid?: string }
   | { type: 'DISMISS_PREPARATION_FEEDBACK' }
-  | { type: 'CHOOSE_EVENT_OPTION'; choiceId: string; discardDeckIndex?: number }
+  | { type: 'CHOOSE_EVENT_OPTION'; choiceId: string; discardDeckIndex?: number; discardCardUid?: string }
   | { type: 'ACKNOWLEDGE_EVENT_OUTCOME' }
   | { type: 'CHOOSE_DIVINE_ELEMENT'; elementId: string }
   | { type: 'EXIT_END_RUN' };

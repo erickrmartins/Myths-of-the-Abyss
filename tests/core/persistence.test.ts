@@ -811,4 +811,64 @@ describe('storageAdapter persistence (#3)', () => {
     expect(migrated).not.toBeNull();
     expect(migrated!.character.keyCharges).toBe(1);
   });
+
+  it('tracks hasClearedMythWithMutation & Option B filtering across chronicle and save round-trips (#113)', () => {
+    installMemoryStorageMock();
+
+    // START_RUN filters out Option A EVENT-only mutations and enforces max 2 Option B mutations
+    const run = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      {
+        type: 'START_RUN',
+        raceId: 'shadow',
+        seed: 77,
+        mutationIds: ['mut_ash_essence', 'mut_glass_stigma', 'mut_hollow_rift', 'mut_key_weight'],
+        enableMutationEvents: true,
+      },
+      GAME_CATALOGS
+    );
+    expect(run.character.mutationIds).toEqual(['mut_ash_essence', 'mut_hollow_rift']);
+    expect(run.allowMutationEvents).toBe(true);
+    expect(isValidSavedRun(run)).toBe(true);
+
+    // Defeating 0 myths carrying a mutation does NOT unlock Option A
+    const historyZero = recordCompletedRun({
+      seed: 10,
+      mythsCleared: 0,
+      totalMyths: 3,
+      finalHp: 0,
+      maxHp: 20,
+      goldEarned: 15,
+      battlesWon: 2,
+      eliteWins: 0,
+      bossWins: 0,
+      divineElementsChosen: [],
+      deckSize: 8,
+      victory: false,
+      clearedMythIds: [],
+      mutationIds: ['mut_ash_essence'],
+    });
+    expect(historyZero.hasClearedMythWithMutation).toBe(false);
+
+    // Clearing >=1 Myth carrying a Mutation permanently persists hasClearedMythWithMutation
+    const historyUnlocked = recordCompletedRun({
+      seed: 11,
+      mythsCleared: 1,
+      totalMyths: 3,
+      finalHp: 0,
+      maxHp: 20,
+      goldEarned: 45,
+      battlesWon: 6,
+      eliteWins: 1,
+      bossWins: 1,
+      divineElementsChosen: ['deity_hephaestus'],
+      deckSize: 11,
+      victory: false,
+      clearedMythIds: ['myth_daedalus'],
+      mutationIds: ['mut_ash_essence'],
+    });
+    expect(historyUnlocked.hasClearedMythWithMutation).toBe(true);
+    expect(historyUnlocked.recentRuns[0].mutationIds).toEqual(['mut_ash_essence']);
+    expect(loadRunHistory().hasClearedMythWithMutation).toBe(true);
+  });
 });

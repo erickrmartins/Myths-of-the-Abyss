@@ -115,6 +115,7 @@ export function buildRunSummary(state: RunState, victory: boolean): RunSummary {
     mythOrder: [...state.mythOrder],
     clearedMythIds,
     challengePactIds: state.challengePactIds ? [...state.challengePactIds] : [],
+    mutationIds: [...state.character.mutationIds],
     defeatContext,
   };
 }

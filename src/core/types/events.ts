@@ -90,6 +90,7 @@ export interface EventChoiceOutcome {
   addRelic?: boolean;
   triggerCombatEnemyIds?: string[];
   applyModifierId?: string;
+  addMutationId?: string;
 }
 
 export interface EventCondition {
@@ -97,6 +98,7 @@ export interface EventCondition {
   minDivineElements?: number;
   requiresCardId?: string;
   requiresKeyCharge?: boolean;
+  maxMutations?: number;
   label?: string;
 }
 
@@ -116,6 +118,7 @@ export interface EventDefinition {
   title: string;
   narrative: string;
   artworkPath?: string;
+  isMutationEvent?: boolean;
   choices: EventChoice[];
 }
 

@@ -34,7 +34,7 @@ Criaturas e construtos corroídos emergindo da névoa fria do labirinto, todos e
 - **O Minotauro — Astérion (*The Minotaur*)**
   - *Origem:* Filho de Pasífae e do Touro de Creta, confinado no centro do Labirinto.
   - *Visual:* Silhueta monumental e opressiva (`80–85%` em `512 × 512`) quase toda em breu/carvão, dorso arqueado, chifres pálidos lascados (`#898F92`), correntes partidas pendendo dos pulsos e único ponto ocular ardente em `#A34942` segurando *labrys* pesado.
-  - *Identidade de Combate:* Alterna golpes físicos pesados (`9`, `11`) e ganho combinado de **Força + Defesa** (`+3 Força`, `+6 Def`).
+  - *Identidade de Combate:* `56 HP`, alterna golpes físicos pesados (`6`, `8`) e ganho de **Força + Defesa** (`+1 Força`, `+4 Def`), com trait **Fúria do Labirinto** (`+3 Força` a cada `25%` de HP perdido em `75% / 50% / 25%`). Escolta com `< 5` batalhas: `1` Elite + `1` Básico.
 
 ---
 
@@ -62,7 +62,7 @@ Silhuetas marítimas sinistras e nevoentas inspiradas na *Odisseia* de Homero.
 - **Cila do Estreito (*Scylla*)**
   - *Origem:* Monstro marinho de seis cabeças no penhasco em frente a Caríbdis.
   - *Visual:* Entidade colosal em silhueta pura (`512 × 512`) com seis pescoços serpentinos sinuosos recortando a névoa branca-acinzentada atrás e olhos hostis em `#A34942` / espinhas tênues em `#769194`.
-  - *Identidade de Combate:* Rajadas de **múltiplos acertos** (`5×3`), **Veneno** (`3`), investida pesada (`17`) e **Fraqueza** (`1`).
+  - *Identidade de Combate:* `144 HP`, rajadas de **múltiplos acertos** (`4×3`), **Veneno** (`2`), investida (`13`) e **Fraqueza** (`1`), com trait **Escamas do Estreito** (`+5 Defesa` permanente a cada round e `+5` extra se não sofrer dano direto).
 
 ---
 
@@ -91,7 +91,7 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 - **Loki, o Timoneiro de Naglfar (`loki`):**
   - *Origem:* Escapa da punição subterrânea e conduz *Naglfar* e Helheim até Vígríðr.
   - *Visual:* Silhueta alta, esguia e perturbadora com chifres/diadema estilizado, mantos esfarrapados dissolvidos na névoa e adagas gêmeas com corte `#7A5366` / `#A34942`.
-  - *Identidade de Combate:* Alterna **Veneno** (`8`), golpes duplos (`12×2`), **Força + Defesa** (`+10` / `+16 Def`), **Fraqueza** (`1`), **Queimadura** (`9`) e golpe final (`25`), testando os **2 Elementos Divinos acumulados e as Relíquias sorteadas do pool global (`18` efeitos) via Elites, Lojas e Eventos**.
+  - *Identidade de Combate:* `370 HP`, alterna **Veneno** (`7`), golpes duplos (`11×2`), **Força + Defesa** (`+7` / `+14 Def`), **Fraqueza** (`1`), **Queimadura** (`7`) e golpe final (`22`), com trait **Miragem de Naglfar** (insere `2` cartas `Ilusão` temporárias por turno na pilha de compras), testando os **2 Elementos Divinos acumulados e as Relíquias sorteadas do pool global (`18` efeitos)**.
 
 ---
 
@@ -100,18 +100,18 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 ### Mito Menor Alternativo: *Susanoo e Yamata no Orochi* (`myth_orochi`)
 - **Básicos:** *Serpente de Orochi* (`17 HP`, `AGI 1` · `4 / Veneno 2`), *Oni da Névoa* (`25 HP`, `AGI 1` · `7 / +7 Def`), *Kappa do Rio Hi* (`21 HP`, `AGI 1` · `4 / Fraq. 1 / 6`), *Tengu Corvo* (`17 HP`, `AGI 2` · `3 / 3×2 / +1 Força`).
 - **Elite:** *Cabeça Desgarrada de Orochi* (`39 HP`, `AGI 2` · `5 / Queim. 2 / +2 Força, +6 Def`).
-- **Chefe:** **Yamata no Orochi** (`66 HP`, `AGI 1` · `4×2 / Veneno 2 / 11`).
+- **Chefe:** **Yamata no Orochi** (`66 HP`, `AGI 1` · `3×2 / Veneno 2 / 10` · Trait **Escamas Peçonhentas**: sempre que atacada, retorna `+1 Veneno` para A Sombra).
   - *Decisão de Design (`#101` Opção A):* **Yamata no Orochi permanece como entidade única multi-hit** (sem degradação mecânica de cabeças por perda de HP), pois simulações demonstraram que enfraquecer o chefe ao perder cabeças torna o confronto excessivamente permissivo no Ato 1.
 
 ### Mito Épico Alternativo: *Sigurd e o Dragão Fafnir* (`myth_volsung`)
 - **Básicos:** *Úlfhéðinn* (`48 HP`, `AGI 3`), *Loba de Siggeir* (`42 HP`, `AGI 3`), *Anão de Andvari* (`52 HP`, `AGI 2`), *Serpente de Gnitaheiðr* (`42 HP`, `AGI 2`).
 - **Elite:** *Regin, o Ferreiro Traidor* (`144 HP`, `AGI 3`).
-- **Chefe:** **Fafnir** (`190 HP`, `AGI 3` · `+4 Força, +14 Def / 16 / Veneno 3 / 18`).
+- **Chefe:** **Fafnir** (`152 HP`, `AGI 3` · `+4 Força / 13 / Veneno 2 / 15` · Trait **Couraça da Avareza**: Turno 1 ergue Escudo igual ao Ouro da Sombra mantido até quebrar; nunca possui intent de Defesa).
 
 ### Mito Apocalíptico Alternativo: *Tifonomaquia — A Ira de Tífon* (`myth_typhon`)
 - **Básicos:** *Cria de Equidna* (`102 HP`, `AGI 4`), *Hidra Menor* (`112 HP`, `AGI 3`), *Cão de Ortro* (`98 HP`, `AGI 4`), *Harpia da Tempestade* (`96 HP`, `AGI 4`).
 - **Elite:** *Equidna, Mãe dos Monstros* (`270 HP`, `AGI 4`).
-- **Chefe:** **Tífon** (`450 HP`, `AGI 4` · `Queim. 11 / 9×3 / +11 Força, +18 Def / Veneno 8 / 28`).
+- **Chefe:** **Tífon** (`390 HP`, `AGI 4` · `Queim. 8 / 8×3 / +9 Força, +16 Def / Veneno 6 / 24` · Trait **Tempestade do Etna**: turnos ímpares aplicam Fraqueza `1`, turnos pares aplicam Queimadura `3`).
 
 ## 5. Relacionamento com Outros Sistemas
 - Mitos e ordem dos 10 hexágonos: [Sistema de Mitos](myths-system.md).
@@ -119,9 +119,9 @@ Formas apocalípticas em cinza, carvão e neve escura segundo a *Völuspá* e o 
 - Regras de turno e valores exatos de status: [Sistema de Combate](combat-system.md).
 
 ## 6. Referência Numérica Implementada (`src/data/enemies.ts` — 36 Inimigos)
-- **Mito I — *Labirinto de Dédalo* (`myth_daedalus`):** Básicos `16–25 HP` (`AGI 1–2`); Elite *Protótipo de Talos* `38 HP` (`AGI 2`); Chefe *Minotauro* `65 HP` (`AGI 1`).
-- **Mito II — *A Odisseia de Odisseu* (`myth_odyssey`):** Básicos `40–56 HP` (`AGI 2–4`); Elite *Polifemo* `144 HP` (`AGI 2`); Chefe *Cila* `208 HP` (`AGI 3`).
-- **Mito III — *Ragnarök* (`myth_ragnarok`):** Básicos `96–112 HP` (`AGI 3–4`); Elite *Fenrir* `264 HP` (`AGI 4`); Chefe *Loki* `418 HP` (`AGI 4`).
+- **Mito I — *Labirinto de Dédalo* (`myth_daedalus`):** Básicos `16–25 HP` (`AGI 1–2`); Elite *Protótipo de Talos* `38 HP` (`AGI 2`); Chefe *Minotauro* `56 HP` (`AGI 1`).
+- **Mito II — *A Odisseia de Odisseu* (`myth_odyssey`):** Básicos `40–56 HP` (`AGI 2–4`); Elite *Polifemo* `144 HP` (`AGI 2`); Chefe *Cila* `144 HP` (`AGI 3`).
+- **Mito III — *Ragnarök* (`myth_ragnarok`):** Básicos `96–112 HP` (`AGI 3–4`); Elite *Fenrir* `264 HP` (`AGI 4`); Chefe *Loki* `370 HP` (`AGI 4`).
 - **Mito IV — *Susanoo e Orochi* (`myth_orochi`):** Básicos `17–25 HP` (`AGI 1–2`); Elite *Cabeça Desgarrada* `39 HP` (`AGI 2`); Chefe *Yamata no Orochi* `66 HP` (`AGI 1`).
-- **Mito V — *Sigurd e Fafnir* (`myth_volsung`):** Básicos `42–52 HP` (`AGI 2–3`); Elite *Regin* `144 HP` (`AGI 3`); Chefe *Fafnir* `190 HP` (`AGI 3`).
-- **Mito VI — *Tifonomaquia* (`myth_typhon`):** Básicos `96–112 HP` (`AGI 3–4`); Elite *Equidna* `270 HP` (`AGI 4`); Chefe *Tífon* `450 HP` (`AGI 4`).
+- **Mito V — *Sigurd e Fafnir* (`myth_volsung`):** Básicos `42–52 HP` (`AGI 2–3`); Elite *Regin* `144 HP` (`AGI 3`); Chefe *Fafnir* `152 HP` (`AGI 3`).
+- **Mito VI — *Tifonomaquia* (`myth_typhon`):** Básicos `96–112 HP` (`AGI 3–4`); Elite *Equidna* `270 HP` (`AGI 4`); Chefe *Tífon* `390 HP` (`AGI 4`).

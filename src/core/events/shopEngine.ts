@@ -27,11 +27,13 @@ export const SHOP_REROLL_PRICE = 15;
 export const SHOP_CARD_OFFER_COUNT = 4;
 
 /**
- * Resolves effective Shop price multiplier from active Challenge Pacts (#121 PACT_TAX).
+ * Resolves effective Shop price multiplier from active Challenge Pacts (#121 PACT_TAX)
+ * and Abyssal Mutations (#113 Eco da Avareza).
  */
 export function resolveShopPriceMultiplier(
   challengePactIds?: readonly ChallengePactId[],
-  catalogs?: Pick<GameCatalogs, 'challengePacts'>
+  catalogs?: Pick<GameCatalogs, 'challengePacts' | 'mutations'>,
+  mutationIds?: readonly string[]
 ): number {
   const pactCatalog = catalogs?.challengePacts;
   let multiplier = 1;
@@ -44,6 +46,17 @@ export function resolveShopPriceMultiplier(
       multiplier *= pact.shopPriceMultiplier;
     } else if (!pactCatalog && id === 'PACT_TAX') {
       multiplier *= 1.25;
+    }
+  }
+  const mutCatalog = catalogs?.mutations;
+  if (mutCatalog) {
+    for (const mutId of mutationIds ?? []) {
+      const mut = Object.prototype.hasOwnProperty.call(mutCatalog, mutId)
+        ? mutCatalog[mutId]
+        : undefined;
+      if (mut?.shopPriceMultiplier !== undefined) {
+        multiplier *= mut.shopPriceMultiplier;
+      }
     }
   }
   return multiplier;

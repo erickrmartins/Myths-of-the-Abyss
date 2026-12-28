@@ -826,4 +826,113 @@ export const EVENTS: Record<string, EventDefinition> = {
       },
     ],
   },
+
+  // ===== EVENTOS EXCLUSIVOS DE MUTAÇÃO DUAL — ATOS 2 E 3 (OPÇÃO A #113) =====
+  event_mutation_glass: {
+    id: 'event_mutation_glass',
+    mythId: 'shared_mutation',
+    isMutationEvent: true,
+    title: 'Altar da Lâmina Translúcida',
+    narrative:
+      'Estilhaços de obsidiana vítrea orbitam um pedestal vazio. Tocar o núcleo funde escamas cortantes à sua sombra — ao custo de vulnerabilidade cíclica.',
+    choices: [
+      {
+        id: 'choice_accept_glass_stigma',
+        label: 'Incorporar Mutação: Estigma de Vidro (+3 Def por Ataque / Fraqueza 1 em turnos ímpares)',
+        description:
+          '[Mutação Dual] Bônus: +3 Defesa por Ataque. Penalidade: recebe 1 Fraqueza nos turnos ímpares.',
+        requiresCondition: {
+          maxMutations: 1,
+          label: 'Limite de 2 Mutações Abissais atingido',
+        },
+        outcome: {
+          id: 'out_accept_glass_stigma',
+          description: 'O vidro líquido se fixa aos seus braços, formando um escudo a cada investida.',
+          addMutationId: 'mut_glass_stigma',
+        },
+      },
+      {
+        id: 'choice_refuse_glass_stigma',
+        label: 'Purificar os estilhaços (+8 HP)',
+        description: 'Rejeita a mutação e absorve a energia residual para restaurar 8 HP.',
+        outcome: {
+          id: 'out_refuse_glass_stigma',
+          description: 'Você estilhaça o pedestal sem alterar sua matéria sombria.',
+          hpDelta: 8,
+        },
+      },
+    ],
+  },
+
+  event_mutation_vein: {
+    id: 'event_mutation_vein',
+    mythId: 'shared_mutation',
+    isMutationEvent: true,
+    title: 'Nascente da Veia Abissal',
+    narrative:
+      'Um filete de seiva negra pulsa entre rochas rachadas, reverberando com cada feitiço ou defesa lançada ao redor.',
+    choices: [
+      {
+        id: 'choice_accept_abyssal_vein',
+        label: 'Incorporar Mutação: Veia Abissal (Habilidades causam 3 dano AoE / +1 Veneno por turno)',
+        description:
+          '[Mutação Dual] Bônus: Habilidades causam 3 dano em todos os inimigos. Penalidade: +1 Veneno ao fim de todo turno.',
+        requiresCondition: {
+          maxMutations: 1,
+          label: 'Limite de 2 Mutações Abissais atingido',
+        },
+        outcome: {
+          id: 'out_accept_abyssal_vein',
+          description: 'A seiva negra pulsa com sua magia, liberando ondas tóxicas ao redor.',
+          addMutationId: 'mut_abyssal_vein',
+        },
+      },
+      {
+        id: 'choice_refuse_abyssal_vein',
+        label: 'Drenar somente o resíduo sólido (+20 Ouro)',
+        description: 'Ignora a seiva mutagênica e recolhe fragmentos mineralizados (+20 Ouro).',
+        outcome: {
+          id: 'out_refuse_abyssal_vein',
+          description: 'Você sela a nascente e guarda os cristais intactos.',
+          goldDelta: 20,
+        },
+      },
+    ],
+  },
+
+  event_mutation_avarice: {
+    id: 'event_mutation_avarice',
+    mythId: 'shared_mutation',
+    isMutationEvent: true,
+    title: 'Câmara do Selo Dourado',
+    narrative:
+      'Um cofre abissal oferece armadura espectral imediata para quem jurar carregar o peso de sua cobiça diante de todo mercador.',
+    choices: [
+      {
+        id: 'choice_accept_avarice_echo',
+        label: 'Incorporar Mutação: Eco da Avareza (+8 Def & +1 Carta no T1 / Lojas +30%)',
+        description:
+          '[Mutação Dual] Bônus: +8 Defesa e +1 carta no Turno 1. Penalidade: preços das Lojas sobem +30%.',
+        requiresCondition: {
+          maxMutations: 1,
+          label: 'Limite de 2 Mutações Abissais atingido',
+        },
+        outcome: {
+          id: 'out_accept_avarice_echo',
+          description: 'A luz dourada recobre sua silhueta, mas exige tributo em cada balcão.',
+          addMutationId: 'mut_avarice_echo',
+        },
+      },
+      {
+        id: 'choice_refuse_avarice_echo',
+        label: 'Recolher apenas as moedas caídas (+18 Ouro)',
+        description: 'Recusa o selo permanente e leva 18 Ouro.',
+        outcome: {
+          id: 'out_refuse_avarice_echo',
+          description: 'Você deixa o selo intacto no pedestal e segue sua marcha.',
+          goldDelta: 18,
+        },
+      },
+    ],
+  },
 };

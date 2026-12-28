@@ -18,11 +18,15 @@ import type {
 } from '../types';
 import { rollUniqueRelic } from './relicPool';
 
+export const MAX_ACTIVE_MUTATIONS = 2;
+
 /**
- * Pure prerequisite check shared by eventEngine, EventScreen, and headless simulator (#111).
+ * Pure prerequisite check shared by eventEngine, EventScreen, and headless simulator (#111, #113).
  */
 export function meetsEventCondition(
-  character: Pick<CharacterState, 'stats' | 'divineElementIds' | 'deck' | 'keyCharges'>,
+  character: Pick<CharacterState, 'stats' | 'divineElementIds' | 'deck' | 'keyCharges'> & {
+    mutationIds?: readonly string[];
+  },
   condition?: EventCondition
 ): boolean {
   if (!condition) {
@@ -47,6 +51,12 @@ export function meetsEventCondition(
     return false;
   }
   if (condition.requiresKeyCharge && (character.keyCharges ?? 1) < 1) {
+    return false;
+  }
+  if (
+    condition.maxMutations !== undefined &&
+    (character.mutationIds?.length ?? 0) > condition.maxMutations
+  ) {
     return false;
   }
   return true;
@@ -211,6 +221,21 @@ export function resolveEventChoice(
     }
   }
 
+  if (outcome.addMutationId) {
+    const mutCatalog = catalogs.mutations;
+    const mutationDef =
+      mutCatalog && Object.prototype.hasOwnProperty.call(mutCatalog, outcome.addMutationId)
+        ? mutCatalog[outcome.addMutationId]
+        : undefined;
+    if (
+      !mutationDef ||
+      nextChar.mutationIds.includes(mutationDef.id) ||
+      nextChar.mutationIds.length >= MAX_ACTIVE_MUTATIONS
+    ) {
+      return null;
+    }
+  }
+
   const preview = previewEventOutcomeHpAndStats(
     nextChar,
     outcome,
@@ -233,6 +258,14 @@ export function resolveEventChoice(
   }
 
   let extraOutcome = '';
+  if (outcome.addMutationId && catalogs.mutations?.[outcome.addMutationId]) {
+    const mutationDef = catalogs.mutations[outcome.addMutationId];
+    nextChar = {
+      ...nextChar,
+      mutationIds: [...nextChar.mutationIds, mutationDef.id],
+    };
+    extraOutcome += ` Mutação Abissal incorporada: ${mutationDef.name} (${mutationDef.description})`;
+  }
   if (outcome.addRelic) {
     const rolled = rollUniqueRelic(
       myth,
@@ -245,7 +278,7 @@ export function resolveEventChoice(
       nextRng = rolled.nextRng;
       nextChar = { ...nextChar, relics: [...nextChar.relics, rolled.relic] };
       nextUsedRelics = [...nextUsedRelics, rolled.relic.effectId];
-      extraOutcome = ` Relíquia obtida: ${rolled.relic.name} (${rolled.relic.description})`;
+      extraOutcome += ` Relíquia obtida: ${rolled.relic.name} (${rolled.relic.description})`;
     }
   }
 

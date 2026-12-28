@@ -471,7 +471,8 @@ export function CombatScreen() {
   const livingEnemiesCount = combat.enemies.filter((e) => e.hp > 0).length;
   const effectivePlayerAgility = resolveCharacterCombatAgility(
     state.character,
-    catalogs.divineElements
+    catalogs.divineElements,
+    catalogs.mutations
   );
   const keyCharges = state.character.keyCharges ?? 1;
   const highestLivingAgility = combat.enemies.reduce(
@@ -491,7 +492,7 @@ export function CombatScreen() {
       : 4;
   const fitOverlap =
     handCount > 1
-      ? Math.floor((handZoneWidth - 42 - handCount * 164) / (handCount - 1))
+      ? Math.floor((handZoneWidth - 28 - handCount * 172) / (handCount - 1))
       : baseFanGap;
   const fanOverlap =
     handCount > 1 ? Math.max(-112, Math.min(baseFanGap, fitOverlap)) : baseFanGap;

@@ -26,8 +26,9 @@ Estabelecer como os sistemas críticos serão validados automaticamente para evi
 
 ## 4. Comandos de Verificação
 - `npm test` (`vitest run`) — Executa toda a suíte em Node (`vite.config.ts`).
-- `npm run typecheck` — Valida tipos estritos isolados da aplicação (`tsconfig.app.json`, sem `@types/node`) e suíte completa (`tsc --noEmit`).
+- `npm run typecheck` — Valida tipos estritos isolados da aplicação (`tsconfig.app.json`), suíte completa (`tsc --noEmit`) e simulador (`tsconfig.simulador.json`).
 - `npm run build` — Executa checagem TS app + `tsc -b` + `vite build`.
+- `node simulador/run.mjs` — Executa checagem de paridade com `src/core` (`[PARITY OK]`), `108.000+` combates e `3.000` campanhas sob metas `#94`.
 
 ## 5. Relacionamento com Outros Sistemas
 - Separação entre `core/` e `ui/`: [Arquitetura de Sistemas](system-architecture.md).

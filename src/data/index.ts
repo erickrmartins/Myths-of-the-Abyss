@@ -4,6 +4,7 @@ import { DIVINE_ELEMENTS } from './divineElements';
 import { ENEMIES } from './enemies';
 import { CHALLENGE_PACTS, EVENTS } from './events';
 import { MYTHS } from './myths';
+import { ABYSSAL_MUTATIONS } from './mutations';
 import { PREPARED_OFFERINGS } from './offerings';
 import { OPENING_ECHOES } from './openingEchoes';
 import { RACES } from './races';
@@ -16,6 +17,7 @@ export * from './relics';
 export * from './enemies';
 export * from './events';
 export * from './myths';
+export * from './mutations';
 export * from './offerings';
 export * from './openingEchoes';
 
@@ -34,5 +36,6 @@ export const GAME_CATALOGS: GameCatalogs = {
   events: EVENTS,
   challengePacts: CHALLENGE_PACTS,
   preparedOfferings: PREPARED_OFFERINGS,
+  mutations: ABYSSAL_MUTATIONS,
   openingEchoes: OPENING_ECHOES,
 };

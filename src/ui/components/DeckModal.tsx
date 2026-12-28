@@ -50,10 +50,11 @@ export function DeckModal() {
       topOffset={44}
       zIndex="var(--z-overlay-peek, 55)"
       background="rgba(10, 13, 16, 0.88)"
-      padding="22px 24px 96px"
+      padding="20px 24px 20px"
       ariaLabelledBy="pile-modal-title"
       testId="pile-modal"
-      contentStyle={{ maxWidth: 940 }}
+      contentStyle={{ maxWidth: 960 }}
+      footer={<CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />}
     >
       <div style={{ textAlign: 'center' }}>
         <h2 id="pile-modal-title" style={{ color: '#e4e7e8', fontSize: '1.35rem' }}>
@@ -97,6 +98,39 @@ export function DeckModal() {
             })}
           </div>
         )}
+
+        {activeOverlay === 'DECK' &&
+          state.character.mutationIds.length > 0 &&
+          catalogs.mutations && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              {state.character.mutationIds.map((id) => {
+                const mut = catalogs.mutations?.[id];
+                if (!mut) return null;
+                return (
+                  <div
+                    key={id}
+                    className="badge"
+                    data-testid={`deck-mutation-${id}`}
+                    style={{
+                      color: '#ebb5af',
+                      borderColor: 'rgba(184, 79, 67, 0.5)',
+                      background: 'rgba(34, 14, 14, 0.88)',
+                      display: 'inline-flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 2,
+                      padding: '5px 10px',
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.78rem' }}>◈ {mut.name}</strong>
+                    <span style={{ fontSize: '0.7rem', color: '#cfd4d6', fontWeight: 500 }}>
+                      {mut.bonusSummary} · {mut.penaltySummary}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
         {activeOverlay === 'DECK' && state.character.relics.length > 0 && (
           <div
@@ -145,8 +179,8 @@ export function DeckModal() {
             style={{
               width: '100%',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
-              gap: 18,
+              gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 172px))',
+              gap: 16,
               justifyContent: 'center',
             }}
           >
@@ -161,11 +195,6 @@ export function DeckModal() {
             ))}
           </div>
         )}
-
-      {/* Bottom-left Return ribbon matching Slay the Spire */}
-      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 45 }}>
-        <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
-      </div>
     </ModalDialog>
   );
 }

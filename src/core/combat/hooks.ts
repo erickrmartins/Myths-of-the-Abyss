@@ -1,5 +1,6 @@
 import { shuffle, type RngState } from '../rng/seededRng';
 import type {
+  AbyssalMutationDefinition,
   CardDefinition,
   ChallengePactDefinition,
   CharacterState,
@@ -27,10 +28,30 @@ export interface HookCatalogs {
   cards?: Record<string, CardDefinition>;
   tempCards?: Record<string, CardDefinition>;
   preparedOfferings?: Record<string, PreparedOfferingDefinition>;
-  mutations?: Record<
-    string,
-    { id: string; name: string; combatHooks?: PassiveHookDescriptor[] }
-  >;
+  mutations?: Record<string, AbyssalMutationDefinition>;
+}
+
+/**
+ * Resolves effective in-combat healing after Abyssal Mutation penalties (e.g., Fenda Vazada -25%, min 1 HP).
+ */
+export function resolveCombatHealAmount(
+  baseAmount: number,
+  character: Pick<CharacterState, 'mutationIds'>,
+  mutations?: Record<string, AbyssalMutationDefinition>
+): number {
+  if (baseAmount <= 0 || !mutations) {
+    return Math.max(0, baseAmount);
+  }
+  let mult = 1;
+  for (const id of character.mutationIds ?? []) {
+    const mut = Object.prototype.hasOwnProperty.call(mutations, id)
+      ? mutations[id]
+      : undefined;
+    if (mut?.healMultiplier !== undefined) {
+      mult *= mut.healMultiplier;
+    }
+  }
+  return mult === 1 ? baseAmount : Math.max(1, Math.floor(baseAmount * mult));
 }
 
 export interface HookContext {
@@ -281,6 +302,9 @@ function shouldExecuteDescriptor(
     return null;
   }
   const key = `${source}:${desc.id}:${trigger}`;
+  if (desc.onlyOnTurnOne && combat.turn !== 1) {
+    return null;
+  }
   if (desc.oncePerTurn && firedKeysSet.has(key)) {
     return null;
   }
@@ -356,7 +380,12 @@ export function dispatchCombatHooks(
           break;
         }
         case 'HEAL': {
-          const nextHp = Math.min(character.maxHp, character.hp + amount);
+          const adjustedHeal = resolveCombatHealAmount(
+            amount,
+            character,
+            ctx.catalogs?.mutations
+          );
+          const nextHp = Math.min(character.maxHp, character.hp + adjustedHeal);
           const healed = nextHp - character.hp;
           character = { ...character, hp: nextHp };
           combat = {

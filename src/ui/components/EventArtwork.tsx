@@ -15,6 +15,9 @@ export const EVENT_ART_ASSETS = {
   event_key_threshold: './assets/events/event_key_threshold.svg',
   event_key_archive: './assets/events/event_key_archive.svg',
   event_key_mirror: './assets/events/event_key_mirror.svg',
+  event_mutation_glass: './assets/events/event_mutation_glass.svg',
+  event_mutation_vein: './assets/events/event_mutation_vein.svg',
+  event_mutation_avarice: './assets/events/event_mutation_avarice.svg',
 } as const;
 
 interface EventArtworkProps {

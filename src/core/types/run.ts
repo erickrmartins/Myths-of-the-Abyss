@@ -35,6 +35,21 @@ export type RunPhase =
 
 export type ChallengePactId = string;
 
+export type AbyssalMutationSource = 'POST_VICTORY' | 'EVENT';
+
+export interface AbyssalMutationDefinition {
+  id: string;
+  name: string;
+  source: AbyssalMutationSource;
+  bonusSummary: string;
+  penaltySummary: string;
+  description: string;
+  combatAgilityDelta?: number;
+  healMultiplier?: number;
+  shopPriceMultiplier?: number;
+  combatHooks?: PassiveHookDescriptor[];
+}
+
 export interface ChallengePactDefinition {
   id: ChallengePactId;
   name: string;
@@ -74,6 +89,7 @@ export interface RunSummary {
   mythOrder?: string[];
   clearedMythIds?: string[];
   challengePactIds?: ChallengePactId[];
+  mutationIds?: string[];
   defeatContext?: RunDefeatContext;
 }
 
@@ -102,6 +118,7 @@ export interface RunState {
   nextCardUid?: number;
   preparedOfferingId?: string;
   challengePactIds?: ChallengePactId[];
+  allowMutationEvents?: boolean;
   runSummary: RunSummary | null;
 }
 
@@ -131,6 +148,7 @@ export interface GameCatalogs {
   events: Record<string, EventDefinition>;
   challengePacts?: Record<ChallengePactId, ChallengePactDefinition>;
   preparedOfferings?: Record<string, PreparedOfferingDefinition>;
+  mutations?: Record<string, AbyssalMutationDefinition>;
   modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
@@ -143,6 +161,8 @@ export type RunAction =
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
       openingEchoId?: string;
       challengePactIds?: ChallengePactId[];
+      mutationIds?: string[];
+      enableMutationEvents?: boolean;
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }

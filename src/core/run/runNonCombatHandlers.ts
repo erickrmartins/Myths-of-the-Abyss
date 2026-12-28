@@ -134,7 +134,11 @@ export function handleShopAction(
         state.shopState,
         catalogs,
         state.rng,
-        resolveShopPriceMultiplier(state.challengePactIds, catalogs)
+        resolveShopPriceMultiplier(
+          state.challengePactIds,
+          catalogs,
+          state.character.mutationIds
+        )
       );
       return res
         ? {
@@ -393,7 +397,9 @@ export function handleDivineChoice(
   const nextMythIndex = state.currentMythIndex + 1;
   const nextMyth = catalogs.myths[state.mythOrder[nextMythIndex]];
   const mapResult = nextMyth
-    ? buildMythMapWithRng(nextMyth, state.rng, catalogs)
+    ? buildMythMapWithRng(nextMyth, state.rng, catalogs, {
+        enableMutationEvents: Boolean(state.allowMutationEvents),
+      })
     : { nodes: [], nextRng: state.rng };
 
   return {

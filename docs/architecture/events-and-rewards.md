@@ -13,13 +13,13 @@ Definir a economia, a obtenção de cartas/ouro, o pool de habilidades de Relíq
 - **Sem XP:** Vitórias não concedem experiência nem níveis.
 - **Recompensa:** Concede **Ouro** e escolha de **1 entre 3 cartas** (com opção de pular para não inflar o baralho).
 
-### B. Elites (Hexágono 7) — **Sistema Híbrido de Relíquias (Decidido)**
+### B. Elites (Posicionamento Procedural `floor >= 4`) — **Sistema Híbrido de Relíquias (Decidido)**
 Ao derrotar um **Elite**, o jogador recebe uma **Relíquia passiva única** (além de Ouro/cartas):
 - **Separação Visual × Habilidade:**
-  - **Nome e Visual da Relíquia:** Vêm de um **pool visual temático do mito** atual (ex.: *Engrenagem de Dédalo* no Labirinto de Dédalo; *Sapatos de Loki* no Ragnarök).
-  - **Habilidade Passiva:** Vem de um **pool geral global de habilidades de Relíquias** do jogo (ex.: *"permite ignorar os caminhos traçados no mapa até 3 vezes para escolher qualquer sala do próximo andar"* — funcionando como atalho quando a ramificação completa de mapa estiver ativa).
-- **Regra de Unicidade na Partida:** O sistema **nunca sorteia nem adiciona duas relíquias com a mesma habilidade** na mesma partida (habilidades já sorteadas são removidas do pool disponível da *run*).
-- **Arquitetura:** Habilidades utilizam o sistema de *Event Hooks* ([Arquitetura de Sistemas](system-architecture.md)) ou modificadores de navegação.
+  - **Nome e Visual da Relíquia (`30` templates visuais):** Vêm de um **pool visual temático do mito** atual (ex.: *Engrenagem de Dédalo* no Labirinto de Dédalo; *Sapatos de Loki* no Ragnarök).
+  - **Habilidade Passiva (`18` efeitos únicos):** Vem de um **pool global de 18 efeitos de Relíquias** (`src/data/relics.ts`, ex.: *"permite ignorar os caminhos traçados no mapa até 3 vezes para escolher qualquer sala do próximo andar"* via `MAP_BYPASS`).
+- **Regra de Unicidade na Partida:** O sistema **nunca sorteia nem adiciona duas relíquias com a mesma habilidade** nem visual repetido na mesma partida.
+- **Arquitetura:** Habilidades utilizam o pipeline unificado de combate `dispatchCombatHooks` ([Arquitetura de Sistemas](system-architecture.md)).
 
 ### C. Chefes de Mito (Hexágono 10)
 - **Mito 1 (Menor) e Mito 2 (Épico):** Habilitam a escolha de **1 entre 4 Elementos Divinos** daquele mito (`+2/+1` atributos + item visual modular — [Progressão de Personagem](character-progression.md)).
@@ -28,28 +28,29 @@ Ao derrotar um **Elite**, o jogador recebe uma **Relíquia passiva única** (al�
 ---
 
 ## 3. Nó de Preparação (Hexágono 9 — Decidido)
-Sempre presente imediatamente antes do Chefe (9º hexágono de cada mito), oferecendo uma escolha binária mutuamente exclusiva:
-1. **Cura:** Recupera **`25%` do HP Máximo** (arredondado para mais com `Math.ceil`).
-2. **Altar de Transmutação (Sacrifício + Carta Garantida):** Só fica disponível se o jogador possuir **ao menos 2 cartas no deck** (`deck.length > 1`, preservando piso mínimo de 1 carta). Sacrifica **1 carta permanentemente da *run*** e transmuta-a em **1 carta garantida do pool do mito atual** (`PREPARATION_GACHA_NOTHING_CHANCE = 0`, preferindo carta distinta quando o pool tem 2+ opções), exibindo um **banner de feedback** com o resultado antes de retornar ao mapa.
+Sempre presente imediatamente antes do Chefe (9º hexágono de cada mito), oferecendo três ações:
+1. **Cura:** Recupera **`25%` do HP Máximo** (`Math.ceil(maxHp * ratio)`, reduzido para `15%` sob `PACT_FRUGAL_SHRINE`).
+2. **Altar de Transmutação (Sacrifício + Carta Garantida):** Disponível com ao menos **2 cartas no deck** (`deck.length > 1`). Sacrifica **1 carta** e garante **1 carta do pool do mito atual** (`PREPARATION_GACHA_NOTHING_CHANCE = 0`), exibindo feedback visual antes de seguir ao Chefe.
+3. **Temperar na Névoa (`CHOOSE_PREPARATION_UPGRADE`, `#105`):** Aprimora gratuitamente **1 carta** do baralho para sua versão `+`.
 
 ---
 
-## 4. Lojas (`SHOP` — Presente no MVP v0.1 em Todos os 3 Mitos)
-- Presentes explicitamente no 6º hexágono dos 3 mitos iniciais ([Sistema de Mitos](myths-system.md)).
-- Permitem gastar o **Ouro** acumulado (`15–35` por combate) para **comprar cartas** (`25–55` Ouro), **comprar Relíquias** (`75` Ouro, respeitando o mesmo pool global sem repetição de habilidades na *run*) ou **remover cartas do deck** (`40` Ouro).
+## 4. Lojas (`SHOP` — Presentes nos 6 Mitos, Andares `2–8`)
+- Distribuídas proceduralmente nos andares `2–8` de todos os **6 mitos jogáveis** ([Mapa e Exploração](map-and-exploration.md)).
+- Permitem **comprar cartas** (`4` ofertas), **comprar Relíquias** (`2` ofertas do pool global sem repetição), **adquirir Oferenda Preparada** (`3` definições em `PREPARED_OFFERINGS` para o próximo combate, a partir do Ato 2), **aprimorar carta** (`UPGRADE_SHOP_CARD`, `60` Ouro base a partir do Ato 2), **remover carta** (`40` Ouro base com piso mínimo de 1 carta) e **renovar ofertas de cartas** (`15` Ouro base, 1 vez por visita), escalados por `PACT_TAX` e `mut_avarice_echo`.
 
 ---
 
-## 5. Eventos Narrativos
-- Situados dentro da tradição cultural do mito atual (ex.: *O Fio de Ariadne*, *Ilha de Circe*, *Jörmungandr*), oferecendo escolhas de risco/recompensa com RNG determinístico ([Persistência](persistence.md)) e futuras portas de entrada para mutações.
+## 5. Eventos Narrativos & Mutações Abissais Duais (`#111`, `#113`, `#121`)
+- **19 Eventos (`src/data/events.ts`):** `13` eventos culturais dos 6 mitos (`>= 2` por mito), `3` eventos transversais ligados à Chave (`shared_key`, nos Atos 2–3) e `3` eventos exclusivos de **Mutação Abissal Dual** (`shared_mutation`, Opção A). Alguns eventos exigem pré-requisitos (`requiresCondition`).
+- **7 Pactos & 6 Mutações Duais:** Os `7` Pactos Pós-Vitória e as `3` Mutações Opção B (`POST_VICTORY`) liberam no Menu Inicial após a 1ª vitória; os `3` Eventos de Mutação Opção A (`EVENT`, catálogo distinto, máx. `2` Mutações ativas) só surgem nos Atos 2–3 em runs pós-vitória após concluir ao menos 1 Mito carregando uma Mutação.
 
 ---
 
 ## 6. Relacionamento com Outros Sistemas
-- Posição fixa dos encontros e Lojas nos 10 hexágonos: [Sistema de Mitos](myths-system.md) e [Mapa e Exploração](map-and-exploration.md).
+- Posição procedural dos encontros, Elites, Lojas e Eventos: [Mapa e Exploração](map-and-exploration.md) e [Sistema de Mitos](myths-system.md).
 - Efeito dos atributos sobre as cartas obtidas: [Sistema de Combate](combat-system.md).
-- Contratos de `RelicVisualTemplate`, `RelicEffectDefinition` e `ShopState`: [Modelos de Dados](data-models.md).
+- Contratos de `RelicVisualTemplate`, `RelicEffectDefinition`, `PreparedOfferingDefinition`, `AbyssalMutationDefinition` e `ShopState`: [Modelos de Dados](data-models.md).
 
-## 7. Estado Atual e Pontos em Aberto
-- **Estado de Implementação:** **Não implementado.**
-- **Pendente (Pós-v0.1):** Meta-desbloqueio pós-vitória e expansão futura do pool de 10 habilidades de Relíquias e dos 3 Eventos iniciais (2–3 escolhas por Evento).
+## 7. Estado Atual
+- **Estado de Implementação:** **Implementado e ativo (`v0.1`)** em `src/core/events/`, `src/core/run/`, `src/data/` (`18 × 30` Relíquias, `19` Eventos com SVG autoral, `3` Oferendas, `7` Pactos, `6` Mutações) e testado em `tests/core/`.

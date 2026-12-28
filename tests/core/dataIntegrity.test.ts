@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ABYSSAL_MUTATIONS,
   CARDS,
   CHALLENGE_PACTS,
   DIVINE_ELEMENTS,
@@ -326,8 +327,12 @@ describe('GAME_CATALOGS integrity', () => {
     }
     expect(ENEMIES.fafnir.intents.every((i) => i.type !== 'DEFEND' && !i.blockValue)).toBe(true);
 
-    // #111: >= 15 events in EVENTS (16), >= 2 cultural events per myth, 3 shared_key events
-    expect(Object.keys(EVENTS).length).toBe(16);
+    // #111 & #113: 16 standard/shared_key events + 3 exclusive Option A Mutation Events = 19 total events
+    const baseEvents = Object.values(EVENTS).filter((ev) => !ev.isMutationEvent);
+    const mutationEvents = Object.values(EVENTS).filter((ev) => ev.isMutationEvent);
+    expect(baseEvents).toHaveLength(16);
+    expect(mutationEvents).toHaveLength(3);
+    expect(Object.keys(EVENTS)).toHaveLength(19);
     for (const myth of Object.values(MYTHS)) {
       expect(myth.eventIds.length, `${myth.id} >= 2 events`).toBeGreaterThanOrEqual(2);
     }
@@ -340,5 +345,18 @@ describe('GAME_CATALOGS integrity', () => {
     // #121: 7 opt-in Challenge Pacts registered in GAME_CATALOGS.challengePacts
     expect(Object.keys(CHALLENGE_PACTS)).toHaveLength(7);
     expect(GAME_CATALOGS.challengePacts).toBe(CHALLENGE_PACTS);
+
+    // #113: 6 Dual Abyssal Mutations partitioned strictly into Option B (POST_VICTORY) & Option A (EVENT)
+    const mutList = Object.values(ABYSSAL_MUTATIONS);
+    expect(mutList).toHaveLength(6);
+    expect(GAME_CATALOGS.mutations).toBe(ABYSSAL_MUTATIONS);
+    const postVictoryMuts = mutList.filter((m) => m.source === 'POST_VICTORY');
+    const eventMuts = mutList.filter((m) => m.source === 'EVENT');
+    expect(postVictoryMuts).toHaveLength(3);
+    expect(eventMuts).toHaveLength(3);
+    const grantedEventMutationIds = mutationEvents.flatMap((ev) =>
+      ev.choices.map((c) => c.outcome.addMutationId).filter((id): id is string => Boolean(id))
+    );
+    expect(new Set(grantedEventMutationIds)).toEqual(new Set(eventMuts.map((m) => m.id)));
   });
 });

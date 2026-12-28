@@ -24,9 +24,9 @@ export function DeckCardGrid({
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 158px))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 172px))',
         gap: 16,
-        maxWidth: 900,
+        maxWidth: 960,
         width: '100%',
         justifyContent: 'center',
         margin: '0 auto',

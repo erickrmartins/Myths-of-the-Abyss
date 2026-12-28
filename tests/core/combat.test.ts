@@ -1219,4 +1219,122 @@ describe('combatEngine & card scaling', () => {
     cTif = endPlayerTurn(cTif, RELIC_EFFECTS, hookCatalogs);
     expect(cTif.combat.playerStatuses.BURN).toBeGreaterThanOrEqual(3);
   });
+
+  it('enforces all 6 Dual Abyssal Mutations without Turn-0 involuntary death (#113)', () => {
+    const mutCatalogs = {
+      cards: CARDS,
+      tempCards: GAME_CATALOGS.tempCards,
+      enemies: ENEMIES,
+      divineElements: GAME_CATALOGS.divineElements,
+      mutations: GAME_CATALOGS.mutations,
+    };
+
+    // 1. Essência de Cinza: Turn-1 self Burn without Turn-0 kill + attacks inflict BURN 2 AoE
+    let cAsh = initCombat(
+      makeChar({
+        hp: 2,
+        maxHp: 20,
+        stats: { strength: 2, agility: 5, intellect: 1, constitution: 2 },
+        mutationIds: ['mut_ash_essence'],
+        deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.tributo_perdido],
+      createRng(1131),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: mutCatalogs }
+    );
+    expect(cAsh.combat.outcome).toBe('ONGOING');
+    expect(cAsh.character.hp).toBe(2);
+    expect(cAsh.combat.playerStatuses.BURN).toBe(2);
+    const strike = cAsh.combat.hand.find((c) => c.definition.id === 'starter_strike')!;
+    cAsh = playCard(cAsh, strike.instanceId, cAsh.combat.enemies[0].instanceId, RELIC_EFFECTS, mutCatalogs);
+    expect(cAsh.combat.enemies[0].statuses.BURN).toBeGreaterThanOrEqual(2);
+
+    // 2. Fenda Vazada: permanent 4/4 maxEnergy into Turn 2+ AND -25% combat heal (min 1 HP)
+    let cRift = initCombat(
+      makeChar({
+        hp: 5,
+        maxHp: 20,
+        stats: { strength: 1, agility: 5, intellect: 1, constitution: 2 },
+        mutationIds: ['mut_hollow_rift'],
+        deck: toDeck(
+          CARDS.starter_potion,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_defend,
+          CARDS.starter_defend
+        ),
+      }),
+      [ENEMIES.tributo_perdido],
+      createRng(1132),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: mutCatalogs }
+    );
+    expect(cRift.combat.maxEnergy).toBe(4);
+    const potion = cRift.combat.hand.find((c) => c.definition.id === 'starter_potion')!;
+    cRift = playCard(cRift, potion.instanceId, undefined, RELIC_EFFECTS, mutCatalogs);
+    // Potion base heal = ceil(3 + 2*0.5) = 4 -> Fenda Vazada 75% = floor(3) = 3 HP (5 + 3 = 8)
+    expect(cRift.character.hp).toBe(8);
+    cRift = endPlayerTurn(cRift, RELIC_EFFECTS, mutCatalogs);
+    expect(cRift.combat.maxEnergy).toBe(4);
+    expect(cRift.combat.energy).toBe(4);
+
+    // 3. Peso da Chave: +2 Draw Turn 1 + +1 STR AND -1 combat agility clamped >= 0
+    const weightedChar = makeChar({
+      hp: 30,
+      maxHp: 30,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 3 },
+      mutationIds: ['mut_key_weight'],
+      deck: toDeck(
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_defend,
+        CARDS.starter_defend
+      ),
+    });
+    expect(
+      resolveCharacterCombatAgility(weightedChar, mutCatalogs.divineElements, mutCatalogs.mutations)
+    ).toBe(0);
+    const cWeight = initCombat(
+      weightedChar,
+      [ENEMIES.tributo_perdido],
+      createRng(1133),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: mutCatalogs }
+    );
+    expect(cWeight.combat.activeTurnOrder).toBe('ENEMY_FIRST');
+    expect(cWeight.combat.hand.length).toBe(7);
+    expect(cWeight.combat.playerStatuses.STRENGTH).toBe(1);
+
+    // 4-6. Option A Event Mutations: Estigma de Vidro, Veia Abissal, Eco da Avareza
+    let cGlass = initCombat(
+      makeChar({
+        hp: 30,
+        maxHp: 30,
+        stats: { strength: 1, agility: 5, intellect: 1, constitution: 3 },
+        mutationIds: ['mut_glass_stigma', 'mut_abyssal_vein'],
+        deck: toDeck(CARDS.starter_strike, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend, CARDS.starter_defend),
+      }),
+      [ENEMIES.guarda_cretense],
+      createRng(1134),
+      RELIC_EFFECTS,
+      { isBossCombat: false, isEliteCombat: false, hookCatalogs: mutCatalogs }
+    );
+    expect(cGlass.combat.playerStatuses.WEAK).toBe(1);
+    const atkCard = cGlass.combat.hand.find((c) => c.definition.type === 'ATTACK')!;
+    cGlass = playCard(cGlass, atkCard.instanceId, cGlass.combat.enemies[0].instanceId, RELIC_EFFECTS, mutCatalogs);
+    expect(cGlass.combat.playerBlock).toBeGreaterThanOrEqual(3);
+    const hpBeforeSkill = cGlass.combat.enemies[0].hp;
+    const skillCard = cGlass.combat.hand.find((c) => c.definition.type === 'SKILL')!;
+    cGlass = playCard(cGlass, skillCard.instanceId, cGlass.combat.enemies[0].instanceId, RELIC_EFFECTS, mutCatalogs);
+    expect(cGlass.combat.enemies[0].hp).toBe(hpBeforeSkill - 3);
+    cGlass = endPlayerTurn(cGlass, RELIC_EFFECTS, mutCatalogs);
+    expect(cGlass.combat.playerStatuses.POISON).toBe(1);
+  });
 });

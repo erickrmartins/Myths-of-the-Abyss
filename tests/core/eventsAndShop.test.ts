@@ -285,5 +285,17 @@ describe('preparation, shop & hybrid relic pools', () => {
     expect(prepUp.character.deck[1].upgraded).toBe(true);
     expect(prepUp.feedback.upgradedCard.name).toBe(`${CARDS.starter_defend.name}+`);
     expect(applyPreparationUpgrade(prepUp.character, { uid: rich.deck[1].uid }, GAME_CATALOGS)).toBeNull();
+
+    // Eco da Avareza (#113) applies +30% Shop pricing on top of base shop prices
+    const avariceShop = createShopState(
+      MYTHS.myth_odyssey,
+      { ...rich, mutationIds: ['mut_avarice_echo'] },
+      [],
+      GAME_CATALOGS,
+      createRng(45),
+      true,
+      1.3
+    ).shopState;
+    expect(avariceShop.cardOffers[0].price).toBe(Math.round(shopState.cardOffers[0].price * 1.3));
   });
 });

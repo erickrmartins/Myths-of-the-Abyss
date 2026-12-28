@@ -38,7 +38,7 @@ stateDiagram-v2
 
 ## 4. Responsabilidades e Integração React
 - **`src/core/run/runReducer.ts`:** Recebe `(state: RunState, action: RunAction, catalogs: GameCatalogs)` e retorna o próximo `RunState` válido de forma pura e imutável.
-- **`src/ui/context/GameContext.tsx`:** Empacota `useReducer` + `React Context`, sincroniza `localStorage` via `storageAdapter.ts`, registra runs concluídas na Crônica (`recordCompletedRun`) e suporta `saveAndReturnToMenu` / `resumeFromMenu` (`pausedToStart`) preservando combate ativo em memória quando pausado sem recarregar a página.
+- **`src/ui/context/GameContext.tsx`:** Empacota `useReducer` + `React Context`, sincroniza `localStorage` via `storageAdapter.ts`, registra runs concluídas e descobertas do **Códice Abissal** na Crônica (`recordCompletedRun` e `recordCodexDiscovery`, incluindo o desbloqueio `hasClearedMythWithMutation`) e suporta `saveAndReturnToMenu` / `resumeFromMenu` (`pausedToStart`).
 
 ## 5. Regras e Restrições
 - **Fluxo Unidirecional:** Componentes React nunca alteram propriedades de `RunState` ou `CombatState` diretamente.
@@ -51,4 +51,4 @@ stateDiagram-v2
 - Separação entre `core/` e `ui/`: [Arquitetura de Sistemas](system-architecture.md).
 
 ## 7. Estado Atual
-- **Estado de Implementação:** **Implementado (`v0.1`)** em `src/core/run/runReducer.ts` e `src/ui/context/GameContext.tsx`.
+- **Estado de Implementação:** **Implementado (`v0.1`)** em `src/core/run/` (`runReducer.ts`, `runCombatHandlers.ts`, `runNonCombatHandlers.ts`, `runRewardsAndSummary.ts`, `openingEchoes.ts`) e `src/ui/context/GameContext.tsx`.

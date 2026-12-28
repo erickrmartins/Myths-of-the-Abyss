@@ -128,6 +128,16 @@ export function EndRunScreen() {
               ] as [string, string],
             ]
           : []),
+        ...(summary.mutationIds && summary.mutationIds.length > 0
+          ? [
+              [
+                'Mutações Abissais',
+                summary.mutationIds
+                  .map((id) => catalogs.mutations?.[id]?.name ?? id)
+                  .join(', '),
+              ] as [string, string],
+            ]
+          : []),
       ]
     : [];
 

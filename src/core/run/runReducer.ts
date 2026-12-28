@@ -78,6 +78,7 @@ export function createInitialRunState(
     modifierIds: [],
     nextCardUid,
     challengePactIds: [],
+    allowMutationEvents: false,
     runSummary: null,
   };
 }
@@ -95,10 +96,13 @@ export function runReducer(
     case 'START_RUN': {
       const seed = action.seed ?? 1;
       const base = createInitialRunState(catalogs, action.raceId ?? 'shadow', seed);
+      const enableMutationEvents = Boolean(action.enableMutationEvents);
       const selected = selectMythOrder(catalogs, base.rng);
       const firstMyth = catalogs.myths[selected.mythOrder[0]];
       const mapResult = firstMyth
-        ? buildMythMapWithRng(firstMyth, selected.nextRng, catalogs)
+        ? buildMythMapWithRng(firstMyth, selected.nextRng, catalogs, {
+            enableMutationEvents,
+          })
         : { nodes: [], nextRng: selected.nextRng };
       const validEchoId =
         action.openingEchoId &&
@@ -144,9 +148,25 @@ export function runReducer(
         )
       );
 
+      const validMutations = Array.from(
+        new Set(
+          (action.mutationIds ?? []).filter((id) => {
+            const mut =
+              catalogs.mutations &&
+              Object.prototype.hasOwnProperty.call(catalogs.mutations, id)
+                ? catalogs.mutations[id]
+                : undefined;
+            return Boolean(mut && mut.source === 'POST_VICTORY');
+          })
+        )
+      ).slice(0, 2);
+
       return {
         ...base,
-        character: echoApplied.character,
+        character: {
+          ...echoApplied.character,
+          mutationIds: validMutations,
+        },
         usedRelicEffectIds: echoApplied.usedRelicEffectIds,
         nextCardUid: echoApplied.nextCardUid,
         rng: mapResult.nextRng,
@@ -154,6 +174,7 @@ export function runReducer(
         currentMythIndex: 0,
         currentMapNodes: mapResult.nodes,
         challengePactIds: validPacts,
+        allowMutationEvents: enableMutationEvents,
         phase: 'MAP',
       };
     }
@@ -214,7 +235,11 @@ export function runReducer(
             catalogs,
             enteredState.rng,
             state.currentMythIndex >= 1,
-            resolveShopPriceMultiplier(state.challengePactIds, catalogs)
+            resolveShopPriceMultiplier(
+              state.challengePactIds,
+              catalogs,
+              nextChar.mutationIds
+            )
           );
           return {
             ...enteredState,

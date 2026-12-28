@@ -1,5 +1,6 @@
 import { shuffle, type RngState } from '../rng/seededRng';
 import type {
+  AbyssalMutationDefinition,
   CardEffect,
   ChallengePactId,
   CharacterState,
@@ -17,6 +18,7 @@ import { resolveDeckCard } from '../deck/deckService';
 import {
   applyDamageToEnemyWithBlock,
   dispatchCombatHooks,
+  resolveCombatHealAmount,
   type HookCatalogs,
 } from './hooks';
 import {
@@ -38,25 +40,37 @@ export { drawCards, MAX_HAND_SIZE };
 
 /**
  * Computes effective player Agilidade in combat, factoring in any passive Divine Blessing bonuses
- * (e.g., Tsukuyomi Crescente Lunar #107). Shared with map preview (#118).
+ * (e.g., Tsukuyomi Crescente Lunar #107) and Abyssal Mutation penalties (#113 Peso da Chave). Shared with map preview (#118).
  */
 export function resolveCharacterCombatAgility(
-  character: Pick<CharacterState, 'stats' | 'divineElementIds'>,
-  divineElements?: Record<string, DivineElementDefinition>
+  character: Pick<CharacterState, 'stats' | 'divineElementIds'> & {
+    mutationIds?: readonly string[];
+  },
+  divineElements?: Record<string, DivineElementDefinition>,
+  mutations?: Record<string, AbyssalMutationDefinition>
 ): number {
   let agility = character.stats.agility;
-  if (!divineElements) {
-    return agility;
-  }
-  for (const elementId of character.divineElementIds ?? []) {
-    const el = Object.prototype.hasOwnProperty.call(divineElements, elementId)
-      ? divineElements[elementId]
-      : undefined;
-    if (el?.combatAgilityBonus) {
-      agility += el.combatAgilityBonus;
+  if (divineElements) {
+    for (const elementId of character.divineElementIds ?? []) {
+      const el = Object.prototype.hasOwnProperty.call(divineElements, elementId)
+        ? divineElements[elementId]
+        : undefined;
+      if (el?.combatAgilityBonus) {
+        agility += el.combatAgilityBonus;
+      }
     }
   }
-  return agility;
+  if (mutations) {
+    for (const mutId of character.mutationIds ?? []) {
+      const mut = Object.prototype.hasOwnProperty.call(mutations, mutId)
+        ? mutations[mutId]
+        : undefined;
+      if (mut?.combatAgilityDelta) {
+        agility += mut.combatAgilityDelta;
+      }
+    }
+  }
+  return Math.max(0, agility);
 }
 
 export interface CombatContext {
@@ -647,7 +661,8 @@ export function initCombat(
   const shuffled = shuffle(deckInstances, rng);
   const initialAgility = resolveCharacterCombatAgility(
     character,
-    hookCatalogs?.divineElements
+    hookCatalogs?.divineElements,
+    hookCatalogs?.mutations
   );
   const turnOrder = determineTurnOrder(initialAgility, enemies);
 
@@ -728,7 +743,8 @@ export function initCombat(
 
   const effectiveAgility = resolveCharacterCombatAgility(
     nextChar,
-    hookCatalogs?.divineElements
+    hookCatalogs?.divineElements,
+    hookCatalogs?.mutations
   );
   const effectiveTurnOrder = determineTurnOrder(
     effectiveAgility,
@@ -932,7 +948,8 @@ function applySingleCardEffect(
     }
 
     case 'HEAL': {
-      const amount = resolveCardBaseValue(effect, stats);
+      const rawAmount = resolveCardBaseValue(effect, stats);
+      const amount = resolveCombatHealAmount(rawAmount, nextChar, hookCatalogs?.mutations);
       const nextHp = Math.min(nextChar.maxHp, nextChar.hp + amount);
       const healed = nextHp - nextChar.hp;
       nextChar = { ...nextChar, hp: nextHp };
@@ -1249,7 +1266,11 @@ export function endPlayerTurn(
   const nextTurnOrder: TurnOrder = forcedFirst
     ? 'PLAYER_FIRST'
     : determineTurnOrder(
-        resolveCharacterCombatAgility(nextChar, hookCatalogs?.divineElements),
+        resolveCharacterCombatAgility(
+          nextChar,
+          hookCatalogs?.divineElements,
+          hookCatalogs?.mutations
+        ),
         nextCombat.enemies
       );
 

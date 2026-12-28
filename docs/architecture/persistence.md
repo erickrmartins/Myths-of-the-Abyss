@@ -17,8 +17,8 @@ Aplicação *single-player* no cliente utilizando exclusivamente **`localStorage
 - **Limpeza Pós-Partida (*Permadeath*):** Ao atingir `VICTORY`, `DEFEAT` ou derrota fatal no Turno 0 (`COMBAT` com `outcome === 'DEFEAT'`), `syncRunPersistence` remove imediatamente `SAVE_STORAGE_KEY`, enquanto `GameContext` registra o resumo na Crônica (`recordCompletedRun`) e mantém `EndRunScreen` em memória até `EXIT_END_RUN`.
 
 ## 4. Versionamento, Migração (`v1 -> atual`) e Validação de Schema
-- **Versões de Schema (`src/core/persistence/migrations.ts`, re-exportadas por `src/ui/hooks/storageAdapter.ts`):**
-  - `SAVE_SCHEMA_VERSION = 2` e `HISTORY_SCHEMA_VERSION = 2`.
+### Versões de Schema (`src/core/persistence/migrations.ts`, re-exportadas por `src/ui/hooks/storageAdapter.ts`)
+- `SAVE_SCHEMA_VERSION = 3` e `HISTORY_SCHEMA_VERSION = 2`.
   - Payloads legados que omitem `schemaVersion` são interpretados como `v1`, preservando compatibilidade com as chaves `shadow_myths_run_v1` e `shadow_myths_history_v1`.
   - Versões futuras (`> SAVE_SCHEMA_VERSION` ou `> HISTORY_SCHEMA_VERSION`), negativas, zero, fracionárias ou não numéricas são rejeitadas graciosamente (`null` para run salva; `createEmptyRunHistory()` para histórico).
 - **Pipeline `migrate -> validate`:**
@@ -26,7 +26,7 @@ Aplicação *single-player* no cliente utilizando exclusivamente **`localStorage
     - `migrateSavedRun` é uma função 100% pura e determinística em `src/core/persistence/migrations.ts` (sem acesso a `window`, `localStorage`, React ou `src/data/`). Ela preenche defaults seguros (`usedRelicEffectIds ?? []`, `modifierIds ?? []`, `challengePactIds ?? []`, `character.divineElementIds ?? []`, `character.relics ?? []`, `character.mutationIds ?? []`), hidrata cartas, relíquias, eventos e escolhas divinas a partir de `GameCatalogs` mantendo compatibilidade estrutural e remove `schemaVersion` antes de devolver o `RunState` de domínio.
     - `isValidSavedRun` valida compatibilidade de `schemaVersion` (aceitando `undefined` apenas para objetos em memória ou saída limpa de migração, e rejeitando versões futuras/inválidas), tipos, intervalos de HP (`1 <= hp <= maxHp`), atributos, baralho mínimo (`deck.length >= 1`), nós do mapa e subestados obrigatórios nas 6 fases persistíveis (`MAP`, `REWARD`, `SHOP`, `PREPARATION`, `EVENT`, `DIVINE_CHOICE`).
   - **Crônica Abissal (`loadRunHistory()`):** executa `JSON.parse` -> `migrateRunHistory(parsed)` dentro de `try/catch`.
-    - `migrateRunHistory` aceita `v1` (sem `schemaVersion`) e `v2`, filtra strings válidas em `clearedMythIds`/`wonMythIds`, valida e sanitiza cada item de `recentRuns[]` (`seed`, `victory`, `mythOrder`, `clearedMythIds`, `challengePactIds`, `mythsCleared`, `battlesWon`), descarta itens malformados, limita o histórico a 8 entradas e remove `schemaVersion` do `RunHistoryState` retornado.
+    - `migrateRunHistory` aceita `v1` e `v2`, preserva `hasClearedMythWithMutation` e listas do Códice Abissal (`encounteredEnemyIds`, `defeatedEnemyIds`, `seenCardIds`, `seenRelicVisualIds`, `seenDivineElementIds`), sanitiza cada item de `recentRuns[]`, limita o histórico a 8 entradas e remove `schemaVersion`.
 - **Proteção de Armazenamento:** Todo acesso a `localStorage` passa por `src/ui/hooks/safeStorage.ts` (`try/catch`), protegendo ambientes restritos (`SecurityError` em *iframe*/itch.io ou cota cheia) tanto em `storageAdapter.ts` quanto em `soundEngine.ts`.
 
 ## 5. Relacionamento com Outros Sistemas

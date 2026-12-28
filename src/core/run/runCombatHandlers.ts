@@ -76,6 +76,7 @@ function toHookCatalogs(
     cards: catalogs.cards,
     tempCards: catalogs.tempCards,
     preparedOfferings: catalogs.preparedOfferings,
+    mutations: catalogs.mutations,
   };
 }
 
