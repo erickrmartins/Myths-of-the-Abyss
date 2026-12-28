@@ -94,7 +94,7 @@ export function runReducer(
       const selected = selectMythOrder(catalogs, base.rng);
       const firstMyth = catalogs.myths[selected.mythOrder[0]];
       const mapResult = firstMyth
-        ? buildMythMapWithRng(firstMyth, selected.nextRng)
+        ? buildMythMapWithRng(firstMyth, selected.nextRng, catalogs)
         : { nodes: [], nextRng: selected.nextRng };
       const validEchoId =
         action.openingEchoId &&

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PREPARATION_HEAL_RATIO } from '../../core/events/preparationEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
@@ -25,7 +26,7 @@ export function PreparationScreen() {
     return null;
   }
 
-  const healAmount = Math.ceil(state.character.maxHp * 0.25);
+  const healAmount = Math.ceil(state.character.maxHp * PREPARATION_HEAL_RATIO);
   const deckTooSmall = state.character.deck.length <= 1;
 
   if (prep.gachaFeedback?.resolved) {
@@ -60,9 +61,7 @@ export function PreparationScreen() {
         >
           <RibbonTitle title="Resultado da Oferenda" size="md" />
           <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.96rem' }}>
-            {won
-              ? `Você ofertou "${prep.gachaFeedback.discardedCardName}" e recebeu:`
-              : `Você ofertou "${prep.gachaFeedback.discardedCardName}", mas o vazio nada devolveu.`}
+            {`Você ofertou "${prep.gachaFeedback.discardedCardName}" e recebeu:`}
           </p>
           {won && <CardView card={won} stats={state.character.stats} disabled />}
           <button

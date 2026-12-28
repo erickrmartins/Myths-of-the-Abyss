@@ -1,3 +1,4 @@
+import { previewMapNodeEncounter } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
 import { useGame } from '../context/GameContext';
 import { HUD_UI_ASSETS } from './GameIcons';
@@ -78,37 +79,25 @@ export function MapNodeView({
   const isBoss = node.type === 'BOSS';
   const size = isBoss ? 60 : 38;
 
-  const myth = catalogs.myths[node.mythId];
-  const hasteBonus = state.challengePactIds?.includes('PACT_HASTE') ? 1 : 0;
-  const baseEnemyIds =
-    node.enemyIds && node.enemyIds.length > 0
-      ? node.enemyIds
-      : isBoss && myth
-      ? [myth.bossEnemyId]
-      : [];
-  const bossEscortIds =
-    isBoss && state.battlesInCurrentMyth < 5
-      ? [myth?.eliteEnemyIds[0], myth?.basicEnemyIds[0]].filter((id): id is string => Boolean(id))
-      : [];
-  const hasBossEscort = bossEscortIds.length > 0;
-  const previewIds = hasBossEscort ? [...baseEnemyIds, ...bossEscortIds] : baseEnemyIds;
-  const previewEnemies = previewIds
-    .map((id) => catalogs.enemies[id])
-    .filter((e): e is NonNullable<typeof e> => Boolean(e));
-
-  const maxEnemyAgility = previewEnemies.reduce(
-    (max, enemy) => Math.max(max, enemy.agility + hasteBonus),
-    0
-  );
-  const playerAgility = state.character.stats.agility;
-  const enemyActsFirst = previewEnemies.length > 0 && maxEnemyAgility > playerAgility;
+  const preview = previewMapNodeEncounter(node, state, catalogs);
+  const {
+    enemies: previewEntries,
+    playerAgility,
+    maxEnemyAgility,
+    enemyActsFirst,
+    hasBossEscort,
+    minBattlesForPureBoss,
+  } = preview;
+  const previewEnemies = previewEntries.map((entry) => entry.definition);
   const showWarningTone = enemyActsFirst || hasBossEscort;
   const enemyPreviewLabel =
-    previewEnemies.length > 0
-      ? previewEnemies.map((e) => `${e.name} (AGI ${e.agility + hasteBonus})`).join(', ')
+    previewEntries.length > 0
+      ? previewEntries
+          .map((e) => `${e.definition.name} (AGI ${e.effectiveAgility})`)
+          .join(', ')
       : '';
   const escortNote = hasBossEscort
-    ? ' • Escolta ativa (< 5 batalhas: +1 Elite + 1 Básico!)'
+    ? ` • Escolta ativa (< ${minBattlesForPureBoss} batalhas: +1 Elite + 1 Básico!)`
     : '';
   const narrativeSuffix = node.narrativeText ? ` — "${node.narrativeText}"` : '';
   const tooltipText =

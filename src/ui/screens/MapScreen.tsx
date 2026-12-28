@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   canSelectMapNode,
   hasAvailableMapBypass,
+  resolveMinBattlesForPureBoss,
 } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
@@ -54,6 +55,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
   state.currentMapNodes.forEach((node) => {
     coordByNodeId.set(node.id, getNodeCoord(node));
   });
+  const minBattlesRequired = resolveMinBattlesForPureBoss(
+    state.challengePactIds,
+    catalogs
+  );
 
   return (
     <div className={styles.parchmentColumn}>
@@ -92,23 +97,26 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
               style={{
                 fontSize: '0.78rem',
                 fontWeight: 700,
-                color: state.battlesInCurrentMyth >= 5 ? 'var(--ancient-life)' : '#d4ab73',
+                color:
+                  state.battlesInCurrentMyth >= minBattlesRequired
+                    ? 'var(--ancient-life)'
+                    : '#d4ab73',
               }}
               title={
-                state.battlesInCurrentMyth < 5
-                  ? 'Chegar ao Chefe com menos de 5 batalhas invoca 1 Elite e 1 Básico como guardas!'
-                  : 'Requisito de 5 batalhas cumprido: o Chefe lutará sozinho.'
+                state.battlesInCurrentMyth < minBattlesRequired
+                  ? `Chegar ao Chefe com menos de ${minBattlesRequired} batalhas invoca 1 Elite e 1 Básico como guardas!`
+                  : `Requisito de ${minBattlesRequired} batalhas cumprido: o Chefe lutará sozinho.`
               }
               data-testid={readOnly ? undefined : 'myth-battles-counter'}
             >
-              Batalhas: {state.battlesInCurrentMyth}/5 mín.
+              Batalhas: {state.battlesInCurrentMyth}/{minBattlesRequired} mín.
             </span>
-            {state.battlesInCurrentMyth < 5 && (
+            {state.battlesInCurrentMyth < minBattlesRequired && (
               <span
                 style={{ fontSize: '0.72rem', color: '#d4ab73', opacity: 0.92 }}
                 data-testid={readOnly ? undefined : 'boss-escort-warning'}
               >
-                ⚠ &lt; 5 batalhas: o Chefe virá escoltado (1 Elite + 1 Básico)
+                ⚠ &lt; {minBattlesRequired} batalhas: o Chefe virá escoltado (1 Elite + 1 Básico)
               </span>
             )}
 

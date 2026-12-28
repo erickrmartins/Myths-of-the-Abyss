@@ -142,7 +142,7 @@ describe('UI z-index layering invariants (#64)', () => {
   it('displays explicit 5-battle escort warning and highlights active unlocked route edges in MapScreen (#7)', () => {
     const mapSrc = readSrc('src/ui/screens/MapScreen.tsx');
     expect(mapSrc).toContain('boss-escort-warning');
-    expect(mapSrc).toContain('&lt; 5 batalhas');
+    expect(mapSrc).toContain('{minBattlesRequired} batalhas');
     expect(mapSrc).toContain('isActiveRoute');
   });
 
@@ -493,5 +493,15 @@ describe('UI z-index layering invariants (#64)', () => {
     }
     expect(readSrc('src/ui/screens/StartScreen.tsx')).toContain('catalogs.challengePacts');
     expect(readSrc('src/ui/screens/EndRunScreen.tsx')).toContain('catalogs.challengePacts');
+  });
+
+  it('delegates map node preview calculations and Preparation heal ratio cleanly to core SSOT (#118)', () => {
+    const nodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
+    expect(nodeSrc).toContain('previewMapNodeEncounter');
+    expect(nodeSrc).not.toContain('PACT_HASTE');
+
+    const prepSrc = readSrc('src/ui/screens/PreparationScreen.tsx');
+    expect(prepSrc).toContain('PREPARATION_HEAL_RATIO');
+    expect(prepSrc).not.toContain('mas o vazio nada devolveu');
   });
 });

@@ -306,7 +306,7 @@ export function handleDivineChoice(
   const nextMythIndex = state.currentMythIndex + 1;
   const nextMyth = catalogs.myths[state.mythOrder[nextMythIndex]];
   const mapResult = nextMyth
-    ? buildMythMapWithRng(nextMyth, state.rng)
+    ? buildMythMapWithRng(nextMyth, state.rng, catalogs)
     : { nodes: [], nextRng: state.rng };
 
   return {

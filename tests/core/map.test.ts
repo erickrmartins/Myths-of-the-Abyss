@@ -6,6 +6,8 @@ import {
   completeMapNode,
   consumeMapBypassUse,
   hasAvailableMapBypass,
+  MIN_BATTLES_FOR_PURE_BOSS,
+  previewMapNodeEncounter,
 } from '../../src/core/map/mapEngine';
 import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
 import { createRng } from '../../src/core/rng/seededRng';
@@ -179,5 +181,46 @@ describe('mapEngine', () => {
       const prep = nodes.find((n) => n.type === 'PREPARATION')!;
       expect(Boolean(prep.narrativeText), `${myth.id} PREP narrativeText`).toBe(true);
     }
+  });
+
+  it('samples multiple myth.eventIds and myth.eliteEnemyIds without altering myth.hexes and shares SSOT previewMapNodeEncounter (#118)', () => {
+    const multiMyth = {
+      ...MYTHS.myth_daedalus,
+      eventIds: ['event_fio_ariadne', 'event_oito_barris'],
+      eliteEnemyIds: ['prototipo_talos', 'cabeca_desgarrada'],
+    };
+    const seenEventIds = new Set<string>();
+    const seenElites = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const { nodes } = buildMythMapWithRng(multiMyth, createRng(seed), GAME_CATALOGS);
+      const evtNode = nodes.find((n) => n.type === 'EVENT');
+      if (evtNode?.eventId) seenEventIds.add(evtNode.eventId);
+      for (const elite of nodes.filter((n) => n.type === 'ELITE')) {
+        if (elite.enemyIds?.[0]) seenElites.add(elite.enemyIds[0]);
+      }
+    }
+    expect(seenEventIds.size).toBe(2);
+    expect(seenElites.size).toBe(2);
+
+    // SSOT preview matches live combat agility + escort logic
+    let state = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77, challengePactIds: ['PACT_HASTE'] },
+      GAME_CATALOGS
+    );
+    const bossNode = state.currentMapNodes.find((n) => n.type === 'BOSS')!;
+    const previewEscort = previewMapNodeEncounter(
+      bossNode,
+      {
+        character: state.character,
+        battlesInCurrentMyth: MIN_BATTLES_FOR_PURE_BOSS - 1,
+        challengePactIds: state.challengePactIds,
+      },
+      GAME_CATALOGS
+    );
+    expect(previewEscort.hasBossEscort).toBe(true);
+    expect(previewEscort.enemies).toHaveLength(3);
+    expect(previewEscort.maxEnemyAgility).toBeGreaterThanOrEqual(3); // includes PACT_HASTE +1
+    expect(previewEscort.enemyActsFirst).toBe(true);
   });
 });
