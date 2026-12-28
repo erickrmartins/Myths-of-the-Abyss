@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { rollUniqueRelic } from '../../src/core/events/relicPool';
+import { rollOpeningEchoChoices } from '../../src/core/run/openingEchoes';
+import { createRng } from '../../src/core/rng/seededRng';
 import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
+import { buildRunSummary } from '../../src/core/run/runRewardsAndSummary';
 import type { RunState } from '../../src/core/types';
 import { GAME_CATALOGS } from '../../src/data';
 
@@ -644,5 +648,343 @@ describe('runReducer full lifecycle', () => {
     );
     expect(won.phase).toBe('REWARD');
     expect(won.character.hp).toBe(10); // 2 + 8 fast-win sustain clamped at maxHp
+  });
+
+  it('populates defeatContext.source (ENEMY, BOSS, EVENT) and eventId in buildRunSummary and runReducer (#114)', () => {
+    const base = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 88),
+      { type: 'START_RUN', raceId: 'shadow', seed: 88 },
+      GAME_CATALOGS
+    );
+
+    // 1) ENEMY defeat via combat
+    const hex1 = base.currentMapNodes.find((n) => n.hexNumber === 1)!;
+    let enemyState: RunState = {
+      ...base,
+      character: { ...base.character, hp: 1 },
+      currentMapNodes: base.currentMapNodes.map((n) =>
+        n.id === hex1.id ? { ...n, unlocked: true, enemyIds: ['guarda_cretense'] } : n
+      ),
+    };
+    enemyState = runReducer(enemyState, { type: 'SELECT_MAP_NODE', nodeId: hex1.id }, GAME_CATALOGS);
+    let guard = 0;
+    while (enemyState.phase === 'COMBAT' && guard < 10) {
+      guard++;
+      if (enemyState.activeCombat?.outcome === 'DEFEAT') {
+        enemyState = runReducer(enemyState, { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }, GAME_CATALOGS);
+      } else {
+        enemyState = runReducer(enemyState, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+      }
+    }
+    expect(enemyState.phase).toBe('DEFEAT');
+    expect(enemyState.runSummary?.defeatContext).toEqual({
+      mythId: enemyState.mythOrder[0],
+      enemyId: 'guarda_cretense',
+      enemyName: GAME_CATALOGS.enemies.guarda_cretense.name,
+      source: 'ENEMY',
+    });
+    expect(buildRunSummary(enemyState, false).defeatContext).toEqual(
+      enemyState.runSummary?.defeatContext
+    );
+
+    // 2) BOSS defeat via combat (direct boss node)
+    const bossNode = base.currentMapNodes.find((n) => n.type === 'BOSS')!;
+    const expectedBossId = GAME_CATALOGS.myths[base.mythOrder[0]].bossEnemyId;
+    let bossState: RunState = {
+      ...base,
+      battlesInCurrentMyth: 5,
+      character: { ...base.character, hp: 1 },
+      currentMapNodes: base.currentMapNodes.map((n) =>
+        n.id === bossNode.id ? { ...n, unlocked: true } : n
+      ),
+    };
+    bossState = runReducer(bossState, { type: 'SELECT_MAP_NODE', nodeId: bossNode.id }, GAME_CATALOGS);
+    guard = 0;
+    while (bossState.phase === 'COMBAT' && guard < 10) {
+      guard++;
+      if (bossState.activeCombat?.outcome === 'DEFEAT') {
+        bossState = runReducer(bossState, { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }, GAME_CATALOGS);
+      } else {
+        bossState = runReducer(bossState, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+      }
+    }
+    expect(bossState.phase).toBe('DEFEAT');
+    expect(bossState.runSummary?.defeatContext?.source).toBe('BOSS');
+    expect(bossState.runSummary?.defeatContext?.enemyId).toBe(expectedBossId);
+    expect(buildRunSummary(bossState, false).defeatContext).toEqual(
+      bossState.runSummary?.defeatContext
+    );
+
+    // 3) EVENT defeat via runReducer + eventId fallback via buildRunSummary
+    const ragnarok = GAME_CATALOGS.myths.myth_ragnarok;
+    const jormungandr = GAME_CATALOGS.events.event_jormungandr;
+    const eventNode = base.currentMapNodes.find((n) => n.type === 'EVENT') ?? {
+      ...hex1,
+      id: 'node-event-test',
+      type: 'EVENT' as const,
+      label: jormungandr.title,
+      eventId: jormungandr.id,
+    };
+    const lethalEventRun = runReducer(
+      {
+        ...base,
+        mythOrder: [ragnarok.id],
+        currentMythIndex: 0,
+        phase: 'EVENT',
+        currentNodeId: eventNode.id,
+        currentMapNodes: [eventNode],
+        character: { ...base.character, hp: 1 },
+        eventState: { event: jormungandr },
+      },
+      { type: 'CHOOSE_EVENT_OPTION', choiceId: jormungandr.choices[0].id },
+      GAME_CATALOGS
+    );
+    expect(lethalEventRun.phase).toBe('DEFEAT');
+    expect(lethalEventRun.runSummary?.defeatContext).toEqual({
+      mythId: ragnarok.id,
+      eventId: 'event_jormungandr',
+      eventTitle: jormungandr.title,
+      source: 'EVENT',
+    });
+
+    // Fallback when eventState is absent but currentNode is EVENT
+    const eventFallbackSummary = buildRunSummary(
+      {
+        ...lethalEventRun,
+        activeCombat: null,
+        eventState: null,
+        currentNodeId: eventNode.id,
+        currentMapNodes: [{ ...eventNode, eventId: 'event_jormungandr' }],
+      },
+      false
+    );
+    expect(eventFallbackSummary.defeatContext).toEqual({
+      mythId: ragnarok.id,
+      eventId: 'event_jormungandr',
+      eventTitle: eventNode.label,
+      source: 'EVENT',
+    });
+
+    // Fallback when activeCombat is absent on BOSS vs COMBAT node
+    const bossFallbackSummary = buildRunSummary(
+      {
+        ...base,
+        activeCombat: null,
+        eventState: null,
+        currentNodeId: bossNode.id,
+        currentMapNodes: [{ ...bossNode, enemyIds: [expectedBossId] }],
+      },
+      false
+    );
+    expect(bossFallbackSummary.defeatContext?.source).toBe('BOSS');
+    expect(bossFallbackSummary.defeatContext?.enemyId).toBe(expectedBossId);
+
+    const enemyFallbackSummary = buildRunSummary(
+      {
+        ...base,
+        activeCombat: null,
+        eventState: null,
+        currentNodeId: hex1.id,
+        currentMapNodes: [{ ...hex1, enemyIds: ['guarda_cretense'] }],
+      },
+      false
+    );
+    expect(enemyFallbackSummary.defeatContext?.source).toBe('ENEMY');
+    expect(enemyFallbackSummary.defeatContext?.enemyId).toBe('guarda_cretense');
+  });
+
+  it('draws 2 deterministic Opening Echoes per seed without altering mythOrder or map nodes (#108)', () => {
+    const drawA = rollOpeningEchoChoices(42, GAME_CATALOGS, 2);
+    const drawB = rollOpeningEchoChoices(42, GAME_CATALOGS, 2);
+    expect(drawA).toHaveLength(2);
+    expect(drawA.map((e) => e.id)).toEqual(drawB.map((e) => e.id));
+    expect(drawA[0].id).not.toBe(drawA[1].id);
+    for (const echo of drawA) {
+      expect(GAME_CATALOGS.openingEchoes?.[echo.id]).toBeDefined();
+    }
+
+    const seenPairs = new Set<string>();
+    for (let s = 1; s <= 15; s++) {
+      const choices = rollOpeningEchoChoices(s, GAME_CATALOGS);
+      expect(choices).toHaveLength(2);
+      expect(choices[0].id).not.toBe(choices[1].id);
+      seenPairs.add(choices.map((c) => c.id).join(','));
+    }
+    expect(seenPairs.size).toBeGreaterThan(1);
+
+    const baseline = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77, openingBonus: 'NONE' },
+      GAME_CATALOGS
+    );
+    const goldRun = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77, openingBonus: 'GOLD' },
+      GAME_CATALOGS
+    );
+    const agilityRun = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77, openingBonus: 'AGILITY' },
+      GAME_CATALOGS
+    );
+
+    expect(goldRun.mythOrder).toEqual(baseline.mythOrder);
+    expect(goldRun.currentMapNodes).toEqual(baseline.currentMapNodes);
+    expect(goldRun.rng).toEqual(baseline.rng);
+
+    expect(agilityRun.mythOrder).toEqual(baseline.mythOrder);
+    expect(agilityRun.currentMapNodes).toEqual(baseline.currentMapNodes);
+    expect(agilityRun.rng).toEqual(baseline.rng);
+
+    for (const echoId of Object.keys(GAME_CATALOGS.openingEchoes ?? {})) {
+      const echoRun = runReducer(
+        createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+        { type: 'START_RUN', raceId: 'shadow', seed: 77, openingEchoId: echoId },
+        GAME_CATALOGS
+      );
+      expect(echoRun.mythOrder).toEqual(baseline.mythOrder);
+      expect(echoRun.currentMapNodes).toEqual(baseline.currentMapNodes);
+      expect(echoRun.rng).toEqual(baseline.rng);
+    }
+  });
+
+  it('applies all 8 Opening Echo mutations accurately and keeps Echo relics unique (#108)', () => {
+    const startWithEcho = (echoId: string, seed = 123) =>
+      runReducer(
+        createInitialRunState(GAME_CATALOGS, 'shadow', seed),
+        { type: 'START_RUN', raceId: 'shadow', seed, openingEchoId: echoId },
+        GAME_CATALOGS
+      );
+
+    const countCard = (state: RunState, cardId: string) =>
+      state.character.deck.filter((c) => c.id === cardId).length;
+
+    const assertInvariants = (state: RunState) => {
+      expect(state.character.hp).toBeGreaterThanOrEqual(1);
+      expect(state.character.maxHp).toBeGreaterThanOrEqual(1);
+      expect(state.character.hp).toBeLessThanOrEqual(state.character.maxHp);
+      expect(state.character.gold).toBeGreaterThanOrEqual(0);
+      expect(state.character.stats.strength).toBeGreaterThanOrEqual(1);
+      expect(state.character.stats.agility).toBeGreaterThanOrEqual(1);
+      expect(state.character.stats.intellect).toBeGreaterThanOrEqual(1);
+      expect(state.character.stats.constitution).toBeGreaterThanOrEqual(1);
+      expect(state.character.deck.length).toBeGreaterThanOrEqual(1);
+    };
+
+    // 1) echo_domain_fragment: -1 starter_strike, -1 starter_defend, +1 random card from firstMyth
+    const domain = startWithEcho('echo_domain_fragment', 123);
+    const domainFirstMyth = GAME_CATALOGS.myths[domain.mythOrder[0]];
+    assertInvariants(domain);
+    expect(domain.character.deck).toHaveLength(7);
+    expect(countCard(domain, 'starter_strike')).toBe(2);
+    expect(countCard(domain, 'starter_defend')).toBe(2);
+    expect(
+      domain.character.deck.some((c) => domainFirstMyth.cardPoolIds.includes(c.id))
+    ).toBe(true);
+    expect(domain.character.hp).toBe(10);
+    expect(domain.character.maxHp).toBe(10);
+
+    // 2) echo_fractured_oath: 1 unique relic from firstMyth, -2 maxHp & -3 hp (5/8), tracks usedRelicEffectIds
+    const oath = startWithEcho('echo_fractured_oath', 123);
+    const oathRepeat = startWithEcho('echo_fractured_oath', 123);
+    const oathFirstMyth = GAME_CATALOGS.myths[oath.mythOrder[0]];
+    assertInvariants(oath);
+    expect(oath.character.hp).toBe(5);
+    expect(oath.character.maxHp).toBe(8);
+    expect(oath.character.relics).toHaveLength(1);
+    const grantedRelic = oath.character.relics[0];
+    expect(grantedRelic).toEqual(oathRepeat.character.relics[0]);
+    expect(oathFirstMyth.relicVisualIds).toContain(grantedRelic.visualId);
+    expect(oath.usedRelicEffectIds).toEqual([grantedRelic.effectId]);
+    for (let i = 0; i < 10; i++) {
+      const nextRoll = rollUniqueRelic(
+        oathFirstMyth,
+        oath.usedRelicEffectIds,
+        oath.character.relics.map((r) => r.visualId),
+        GAME_CATALOGS,
+        createRng(500 + i)
+      );
+      expect(nextRoll).not.toBeNull();
+      expect(nextRoll!.relic.effectId).not.toBe(grantedRelic.effectId);
+    }
+
+    // 3) echo_ancient_eye: -1 starter_strike (7 cards), 9/10 HP
+    const eye = startWithEcho('echo_ancient_eye', 123);
+    assertInvariants(eye);
+    expect(eye.character.deck).toHaveLength(7);
+    expect(countCard(eye, 'starter_strike')).toBe(2);
+    expect(eye.character.hp).toBe(9);
+    expect(eye.character.maxHp).toBe(10);
+
+    // 4) echo_berserk_spark: +1 Strength, +25 Gold, 8/8 HP (maxHpDelta: -2)
+    const spark = startWithEcho('echo_berserk_spark', 123);
+    assertInvariants(spark);
+    expect(spark.character.stats.strength).toBe(2);
+    expect(spark.character.gold).toBe(25);
+    expect(spark.character.hp).toBe(8);
+    expect(spark.character.maxHp).toBe(8);
+
+    // 5) echo_mist_scholar: +1 Intellect, +25 Gold, 8/10 HP
+    const mist = startWithEcho('echo_mist_scholar', 123);
+    assertInvariants(mist);
+    expect(mist.character.stats.intellect).toBe(2);
+    expect(mist.character.gold).toBe(25);
+    expect(mist.character.hp).toBe(8);
+    expect(mist.character.maxHp).toBe(10);
+
+    // 6) echo_ferryman_toll: +110 Gold, 6/10 HP (-4 HP)
+    const toll = startWithEcho('echo_ferryman_toll', 123);
+    assertInvariants(toll);
+    expect(toll.character.gold).toBe(110);
+    expect(toll.character.hp).toBe(6);
+    expect(toll.character.maxHp).toBe(10);
+
+    // 7) echo_vital_anchor: +4 maxHp, +4 hp (14/14 HP), +1 starter_strike (9 cards)
+    const anchor = startWithEcho('echo_vital_anchor', 123);
+    assertInvariants(anchor);
+    expect(anchor.character.maxHp).toBe(14);
+    expect(anchor.character.hp).toBe(14);
+    expect(anchor.character.deck).toHaveLength(9);
+    expect(countCard(anchor, 'starter_strike')).toBe(4);
+
+    // 8) echo_whispering_blade: +1 random card from firstMyth (9 cards), +30 Gold, 8/10 HP
+    const blade = startWithEcho('echo_whispering_blade', 123);
+    const bladeFirstMyth = GAME_CATALOGS.myths[blade.mythOrder[0]];
+    assertInvariants(blade);
+    expect(blade.character.deck).toHaveLength(9);
+    expect(
+      blade.character.deck.some((c) => bladeFirstMyth.cardPoolIds.includes(c.id))
+    ).toBe(true);
+    expect(blade.character.gold).toBe(30);
+    expect(blade.character.hp).toBe(8);
+    expect(blade.character.maxHp).toBe(10);
+
+    // Unknown openingEchoId or prototype keys fall back cleanly without mutating character
+    for (const invalidId of ['echo_does_not_exist', 'toString', 'constructor']) {
+      const fallbackEcho = startWithEcho(invalidId, 123);
+      expect(fallbackEcho.character.hp).toBe(10);
+      expect(fallbackEcho.character.maxHp).toBe(10);
+      expect(fallbackEcho.character.gold).toBe(0);
+      expect(fallbackEcho.character.deck).toHaveLength(8);
+    }
+
+    // Echo maxHpDelta (-2 and +4) stays preserved across Myth -> Divine Choice transitions (#52 + #108)
+    const afterSparkMyth1 = runReducer(
+      { ...spark, phase: 'DIVINE_CHOICE', divineChoices: [GAME_CATALOGS.divineElements.deity_hephaestus] },
+      { type: 'CHOOSE_DIVINE_ELEMENT', elementId: 'deity_hephaestus' },
+      GAME_CATALOGS
+    );
+    expect(afterSparkMyth1.character.stats.constitution).toBe(2);
+    expect(afterSparkMyth1.character.maxHp).toBe(18);
+    expect(afterSparkMyth1.character.hp).toBe(18);
+
+    const afterAnchorMyth1 = runReducer(
+      { ...anchor, phase: 'DIVINE_CHOICE', divineChoices: [GAME_CATALOGS.divineElements.deity_hephaestus] },
+      { type: 'CHOOSE_DIVINE_ELEMENT', elementId: 'deity_hephaestus' },
+      GAME_CATALOGS
+    );
+    expect(afterAnchorMyth1.character.stats.constitution).toBe(2);
+    expect(afterAnchorMyth1.character.maxHp).toBe(24);
+    expect(afterAnchorMyth1.character.hp).toBe(24);
   });
 });

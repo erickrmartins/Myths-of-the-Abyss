@@ -15,13 +15,13 @@ jogo/
 ├── public/
 │   └── assets/
 │       ├── audio/             # 18 arquivos .mp3 (7 trilhas BGM de menu/mitos/chefes + 8 SFX + 3 sons de seleção de mito)
-│       ├── backdrops/         # Cenários dos mitos
+│       ├── backdrops/         # 6 cenários dos mitos jogáveis (JPG/PNG monocromáticos)
 │       ├── characters/        # shadow.png (sprite estático de A Sombra)
 │       ├── enemies/           # Sprites PNG estáticos dos 36 inimigos, elites e chefes
 │       ├── events/            # Artes dos eventos narrativos
 │       ├── items/             # 16 camadas SVG modulares dos Elementos Divinos sobre A Sombra
 │       ├── relics/            # Ícones SVG das relíquias
-│       └── ui/                # Arte de tela inicial (title_screen.jpg), prólogo (history-1.jpg) e HUD monocromática
+│       └── ui/                # Arte de tela inicial (title_screen.jpg), prólogo (history-1.jpg) e HUD monocromática (limbo/: map_parchment.png, shop_rug.png, glyph_*.png)
 ├── src/
 │   ├── core/                  # Motor puro de regras (zero dependência de React/DOM/localStorage)
 │   │   ├── types/             # Contratos TypeScript (cards, combat, events, map, relics, run, stats)

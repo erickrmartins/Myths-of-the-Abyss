@@ -48,10 +48,10 @@ export function GlobalModals() {
         topOffset={44}
         zIndex="var(--z-overlay-peek, 55)"
         background="rgba(10, 13, 16, 0.84)"
-        padding="16px 16px 84px"
+        padding="2.5vh 2.5vw 76px"
         ariaLabel="Mapa da Jornada"
         testId="map-peek-modal"
-        contentStyle={{ margin: 'auto 0', alignItems: 'center' }}
+        contentStyle={{ width: '100%', height: '100%', maxWidth: 1440, margin: 'auto 0', alignItems: 'center', justifyContent: 'center' }}
       >
         <MapParchmentContent readOnly />
         <div style={{ position: 'fixed', bottom: 20, left: 0, zIndex: 45 }}>

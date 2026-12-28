@@ -14,7 +14,7 @@ import type {
   RelicEffectDefinition,
   RelicVisualTemplate,
 } from './relics';
-import type { ModifierDefinition, RaceDefinition } from './stats';
+import type { ModifierDefinition, RaceDefinition, Stats } from './stats';
 
 /**
  * Top-level Run state machine, catalogs bundle, and discriminated RunActions.
@@ -37,7 +37,9 @@ export interface RunDefeatContext {
   mythId?: string;
   enemyId?: string;
   enemyName?: string;
+  eventId?: string;
   eventTitle?: string;
+  source?: 'BOSS' | 'ENEMY' | 'EVENT';
 }
 
 export interface RunSummary {
@@ -85,6 +87,20 @@ export interface RunState {
   runSummary: RunSummary | null;
 }
 
+export interface OpeningEchoDefinition {
+  id: string;
+  name: string;
+  description: string;
+  goldDelta?: number;
+  hpDelta?: number;
+  maxHpDelta?: number;
+  statModifiers?: Partial<Stats>;
+  removeCardIds?: string[];
+  addCardIds?: string[];
+  addRandomMythPoolCards?: number;
+  grantRandomRelic?: boolean;
+}
+
 export interface GameCatalogs {
   races: Record<string, RaceDefinition>;
   cards: Record<string, CardDefinition>;
@@ -95,6 +111,7 @@ export interface GameCatalogs {
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
   modifiers: Record<string, ModifierDefinition>;
+  openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
 
 export type RunAction =
@@ -103,6 +120,7 @@ export type RunAction =
       raceId?: string;
       seed?: number;
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
+      openingEchoId?: string;
       challengePactIds?: ChallengePactId[];
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }

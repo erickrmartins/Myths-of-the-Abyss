@@ -52,7 +52,7 @@ export function MapTypeGlyph({
         flexShrink: 0,
         pointerEvents: 'none',
         filter:
-          'brightness(1.42) contrast(1.08) drop-shadow(0 0 5px rgba(207, 212, 214, 0.25)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9))',
+          'contrast(1.06) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.88))',
       }}
     />
   );
@@ -76,7 +76,7 @@ export function MapNodeView({
   const clickable = !readOnly && (isAvailableNormal || isAvailableBypass);
 
   const isBoss = node.type === 'BOSS';
-  const size = isBoss ? 54 : 36;
+  const size = isBoss ? 60 : 38;
 
   const myth = catalogs.myths[node.mythId];
   const hasteBonus = state.challengePactIds?.includes('PACT_HASTE') ? 1 : 0;
@@ -144,7 +144,7 @@ export function MapNodeView({
         border: 'none',
         boxShadow: 'none',
         opacity: node.bypassed ? 0.32 : clickable ? 1 : node.completed ? 0.94 : 0.82,
-        transform: isAvailableNormal ? 'scale(1.16)' : undefined,
+        transform: isAvailableNormal ? 'scale(1.07)' : undefined,
         filter: isAvailableBypass
           ? 'drop-shadow(0 0 8px rgba(120, 154, 155, 0.95))'
           : isAvailableNormal
@@ -208,8 +208,8 @@ export function MapNodeView({
             data-testid={readOnly ? undefined : `map-node-agi-${node.id}`}
             style={{
               position: 'absolute',
-              top: -6,
-              right: -14,
+              top: -5,
+              right: -10,
               padding: '0 4px',
               borderRadius: 3,
               background: showWarningTone
@@ -218,9 +218,9 @@ export function MapNodeView({
               border: showWarningTone
                 ? '1px solid rgba(212, 171, 115, 0.65)'
                 : '1px solid rgba(154, 180, 184, 0.4)',
-              fontSize: '0.7rem',
+              fontSize: '0.66rem',
               fontWeight: 700,
-              lineHeight: 1.3,
+              lineHeight: 1.25,
               color: showWarningTone ? '#d4ab73' : '#9ab4b8',
               whiteSpace: 'nowrap',
               pointerEvents: 'none',
@@ -238,16 +238,20 @@ export function MapNodeView({
 
       <span
         style={{
-          marginTop: 1,
-          padding: '0 5px',
+          marginTop: 2,
+          padding: '1px 3px',
+          maxWidth: isBoss ? 124 : 78,
+          overflow: 'hidden',
           borderRadius: 3,
-          background: 'rgba(8, 10, 12, 0.86)',
+          background: 'rgba(8, 10, 12, 0.88)',
           border: '1px solid rgba(207, 212, 214, 0.16)',
-          fontSize: isBoss ? '0.78rem' : '0.74rem',
+          fontSize: isBoss ? '0.72rem' : '0.66rem',
           fontWeight: 700,
+          lineHeight: 1.12,
+          textAlign: 'center',
           color: '#cfd4d6',
           textShadow: '0 1px 2px rgba(0, 0, 0, 0.9)',
-          whiteSpace: 'nowrap',
+          whiteSpace: 'normal',
         }}
       >
         {node.hexNumber}. {node.label}

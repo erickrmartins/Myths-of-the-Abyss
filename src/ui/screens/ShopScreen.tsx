@@ -4,7 +4,7 @@ import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
-import { GoldIcon, HUD_UI_ASSETS } from '../components/GameIcons';
+import { GoldIcon, HUD_UI_ASSETS, RerollIcon } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 
@@ -36,7 +36,7 @@ export function ShopScreen() {
         alignItems: 'center',
         overflowY: 'auto',
         overflowX: 'hidden',
-        padding: '12px clamp(12px, 3vw, 24px) 84px',
+        padding: '8px clamp(12px, 3vw, 24px) 58px',
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.74)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -50,10 +50,10 @@ export function ShopScreen() {
           width: '100%',
           maxWidth: 1060,
           margin: 'auto 0',
-          padding: 'clamp(18px, 3vw, 30px) clamp(16px, 3.5vw, 38px) clamp(20px, 3vw, 32px)',
+          padding: 'clamp(18px, 2.4vw, 26px) clamp(24px, 4vw, 48px) clamp(20px, 2.6vw, 28px)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 18,
+          gap: 12,
           position: 'relative',
           filter: 'drop-shadow(0 24px 48px rgba(0,0,0,0.92))',
         }}
@@ -69,6 +69,7 @@ export function ShopScreen() {
             height: '100%',
             objectFit: 'fill',
             pointerEvents: 'none',
+            filter: 'brightness(0.68) contrast(1.08)',
             zIndex: 0,
           }}
         />
@@ -187,10 +188,10 @@ export function ShopScreen() {
                         : undefined,
                     }}
                   />
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#e9e2d2' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#e9e2d2', textShadow: '0 2px 4px #000' }}>
                     {offer.relic.name}
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', maxWidth: 190 }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', maxWidth: 190, textShadow: '0 2px 4px #000' }}>
                     {offer.relic.description}
                   </span>
                   <span
@@ -199,6 +200,7 @@ export function ShopScreen() {
                       alignItems: 'center',
                       gap: 5,
                       fontWeight: 700,
+                      textShadow: '0 2px 4px #000',
                       color: offer.sold
                         ? 'var(--muted-moss)'
                         : affordable
@@ -234,15 +236,45 @@ export function ShopScreen() {
                     dispatch({ type: 'REROLL_SHOP' });
                   }}
                   data-testid="shop-reroll-btn"
-                  title="Substitui as 4 cartas à venda por novas ofertas deste mito (1 uso por loja)."
+                  aria-label={shop.rerolled ? 'Cartas Renovadas' : 'Renovar Cartas'}
+                  title={
+                    shop.rerolled
+                      ? 'Cartas já renovadas nesta loja.'
+                      : 'Substitui as 4 cartas à venda por novas ofertas deste mito (1 uso por loja).'
+                  }
                   style={{
-                    padding: '10px 18px',
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
+                    width: 54,
+                    height: 54,
+                    padding: 0,
+                    borderRadius: '50%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: shop.rerolled
+                      ? 'rgba(10, 12, 14, 0.72)'
+                      : 'radial-gradient(circle, rgba(28, 34, 38, 0.96) 0%, rgba(10, 13, 16, 0.96) 100%)',
+                    border: shop.rerolled
+                      ? '1px solid rgba(137, 143, 146, 0.35)'
+                      : rerollAffordable
+                      ? '1px solid rgba(207, 212, 214, 0.6)'
+                      : '1px solid rgba(163, 73, 66, 0.5)',
+                    boxShadow: shop.rerolled
+                      ? 'none'
+                      : '0 6px 16px rgba(0, 0, 0, 0.85), inset 0 0 12px rgba(207, 212, 214, 0.08)',
                     color: shop.rerolled ? 'var(--muted-moss)' : '#e4e7e8',
+                    opacity: shop.rerolled ? 0.5 : 1,
                   }}
                 >
-                  {shop.rerolled ? 'Cartas Renovadas' : 'Renovar Cartas'}
+                  <RerollIcon
+                    size={26}
+                    color={
+                      shop.rerolled
+                        ? '#6c7377'
+                        : rerollAffordable
+                        ? '#e4e7e8'
+                        : '#9a7e7b'
+                    }
+                  />
                 </button>
                 <span
                   style={{
@@ -251,6 +283,7 @@ export function ShopScreen() {
                     gap: 5,
                     fontWeight: 700,
                     fontSize: '0.88rem',
+                    textShadow: '0 2px 4px #000',
                     color: shop.rerolled
                       ? 'var(--muted-moss)'
                       : rerollAffordable
@@ -285,8 +318,8 @@ export function ShopScreen() {
               data-testid="toggle-remove-card-btn"
               style={{
                 position: 'relative',
-                width: 168,
-                height: 222,
+                width: 162,
+                height: 204,
                 background: 'transparent',
                 border: 'none',
                 boxShadow: 'none',
@@ -294,7 +327,7 @@ export function ShopScreen() {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '28px 16px 30px',
+                padding: '22px 14px 24px',
                 filter: 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.8))',
               }}
             >

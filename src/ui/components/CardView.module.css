@@ -1,6 +1,6 @@
 .card {
-  width: 164px;
-  height: 226px;
+  width: 172px;
+  height: 238px;
   background: transparent;
   border: none;
   padding: 0;
@@ -133,7 +133,7 @@
 
 .name {
   font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: #e4e7e8;
   letter-spacing: 0.03em;
@@ -142,7 +142,7 @@
 }
 
 .descBody {
-  font-size: 0.74rem;
+  font-size: 0.67rem;
   color: #cfd4d6;
   line-height: 1.13;
   display: flex;
@@ -154,7 +154,7 @@
 }
 
 .footerAction {
-  font-size: 0.72rem;
+  font-size: 0.65rem;
   font-weight: 700;
   color: #9e7d4a;
   margin-top: 2px;

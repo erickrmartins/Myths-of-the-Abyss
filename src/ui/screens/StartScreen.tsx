@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ChallengePactId, RunPhase } from '../../core/types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { rollOpeningEchoChoices } from '../../core/run/openingEchoes';
+import type {
+  ChallengePactId,
+  OpeningEchoDefinition,
+  RunPhase,
+} from '../../core/types';
 import { CHALLENGE_PACTS } from '../../data';
 import { playUiSfx } from '../audio/soundEngine';
 import { ModalDialog } from '../components/ModalDialog';
@@ -50,11 +55,14 @@ export function StartScreen() {
     resumeFromMenu,
   } = useGame();
   const [seedInput, setSeedInput] = useState('');
+  const [fallbackSeed] = useState(() => Date.now());
   const [showSeed, setShowSeed] = useState(false);
   const [showChronicle, setShowChronicle] = useState(false);
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
+  const [selectedEchoId, setSelectedEchoId] = useState<string | undefined>(undefined);
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const [showRunSetup, setShowRunSetup] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
   const [showHistoryIntro, setShowHistoryIntro] = useState(false);
   const historyOpenedAtRef = useRef(0);
@@ -70,6 +78,30 @@ export function StartScreen() {
       ? state.currentMythIndex
       : (savedRun?.currentMythIndex ?? 0);
 
+  const trimmedSeed = seedInput.trim();
+  const parsedSeed = /^\d+$/.test(trimmedSeed)
+    ? Number.parseInt(trimmedSeed, 10)
+    : NaN;
+  const hasCustomSeed = Number.isSafeInteger(parsedSeed) && parsedSeed > 0;
+  const effectiveSeed = hasCustomSeed ? parsedSeed : fallbackSeed;
+  const echoChoices = useMemo(
+    () => rollOpeningEchoChoices(effectiveSeed, catalogs, 2),
+    [effectiveSeed, catalogs]
+  );
+  const activeEcho: OpeningEchoDefinition | undefined = selectedEchoId
+    ? echoChoices.find((echo) => echo.id === selectedEchoId)
+    : undefined;
+
+  useEffect(() => {
+    if (
+      selectedEchoId &&
+      !echoChoices.some((echo) => echo.id === selectedEchoId)
+    ) {
+      setSelectedEchoId(undefined);
+      setOpeningBonus('NONE');
+    }
+  }, [echoChoices, selectedEchoId]);
+
   useEffect(() => {
     if (!showChronicle) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -78,6 +110,24 @@ export function StartScreen() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showChronicle]);
+
+  const handleSelectOpeningBonus = (bonus: 'NONE' | 'GOLD' | 'AGILITY') => {
+    setSelectedEchoId(undefined);
+    setOpeningBonus(bonus);
+  };
+
+  const handleToggleEcho = (echoId: string) => {
+    setSelectedEchoId((curr) => (curr === echoId ? undefined : echoId));
+    setOpeningBonus('NONE');
+  };
+
+  const selectionSummary = activeEcho
+    ? `${activeEcho.name}: ${activeEcho.description}`
+    : openingBonus === 'GOLD'
+    ? '+75 Ouro: inicia a jornada com 75 de Ouro.'
+    : openingBonus === 'AGILITY'
+    ? '+1 Agilidade: inicia a jornada com +1 de Agilidade.'
+    : 'Início padrão: sem modificadores extras (escolha opcional).';
 
   const togglePact = (id: ChallengePactId) => {
     setSelectedPacts((curr) =>
@@ -93,6 +143,12 @@ export function StartScreen() {
     }
     setConfirmOverwrite(false);
     playUiSfx('CLICK');
+    setShowRunSetup(true);
+  };
+
+  const handleConfirmRunSetup = () => {
+    playUiSfx('CLICK');
+    setShowRunSetup(false);
     historyOpenedAtRef.current = Date.now();
     setShowHistoryIntro(true);
   };
@@ -104,13 +160,12 @@ export function StartScreen() {
     playUiSfx('CLICK');
     setShowHistoryIntro(false);
     clearRevealedMyths();
-    const parsedSeed = parseInt(seedInput, 10);
-    const seed = Number.isFinite(parsedSeed) && parsedSeed > 0 ? parsedSeed : Date.now();
     dispatch({
       type: 'START_RUN',
       raceId: 'shadow',
-      seed,
-      openingBonus,
+      seed: effectiveSeed,
+      openingBonus: activeEcho ? 'NONE' : openingBonus,
+      openingEchoId: activeEcho?.id,
       challengePactIds: runHistory.victories > 0 ? selectedPacts : [],
     });
   };
@@ -214,79 +269,6 @@ export function StartScreen() {
             </button>
           )}
 
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '4px 0 6px 6px' }}>
-            {(
-              [
-                ['NONE', 'Padrão'],
-                ['GOLD', '+75 Ouro'],
-                ['AGILITY', '+1 Agilidade'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={openingBonus === key}
-                onClick={() => setOpeningBonus(key)}
-                style={{
-                  padding: '3px 10px',
-                  fontSize: '0.76rem',
-                  borderRadius: 4,
-                  border:
-                    openingBonus === key
-                      ? '1px solid var(--accent-amber)'
-                      : '1px solid rgba(207, 212, 214, 0.28)',
-                  background:
-                    openingBonus === key
-                      ? 'rgba(158, 125, 74, 0.22)'
-                      : 'rgba(12, 15, 18, 0.72)',
-                  color: openingBonus === key ? 'var(--text-bright)' : '#9ea4a7',
-                }}
-              >
-                {openingBonus === key ? `✓ ${label}` : label}
-              </button>
-            ))}
-          </div>
-
-          {runHistory.victories > 0 && (
-            <div
-              style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '2px 0 6px 6px' }}
-              data-testid="post-victory-pacts"
-            >
-              <span style={{ fontSize: '0.72rem', color: '#9e7d4a', letterSpacing: '0.04em' }}>
-                Pactos Pós-Vitória (Desafio Opcional)
-              </span>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {Object.values(CHALLENGE_PACTS).map((pact) => {
-                  const active = selectedPacts.includes(pact.id);
-                  return (
-                    <button
-                      key={pact.id}
-                      type="button"
-                      aria-pressed={active}
-                      title={pact.description}
-                      onClick={() => togglePact(pact.id)}
-                      data-testid={`pact-toggle-${pact.id}`}
-                      style={{
-                        padding: '3px 10px',
-                        fontSize: '0.74rem',
-                        borderRadius: 4,
-                        border: active
-                          ? '1px solid #b84f43'
-                          : '1px solid rgba(207, 212, 214, 0.24)',
-                        background: active
-                          ? 'rgba(163, 73, 66, 0.25)'
-                          : 'rgba(12, 15, 18, 0.72)',
-                        color: active ? '#f0beb9' : '#9ea4a7',
-                      }}
-                    >
-                      {active ? `✓ ${pact.name}` : pact.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {confirmOverwrite ? (
             <div
               role="alertdialog"
@@ -362,7 +344,8 @@ export function StartScreen() {
             onClick={() => setShowSeed((prev) => !prev)}
             style={menuItemStyle}
           >
-            Seed Personalizada {seedInput ? `(${seedInput})` : ''}
+            Seed Personalizada{' '}
+            {hasCustomSeed ? `(${parsedSeed})` : trimmedSeed ? '(Aleatória)' : ''}
           </button>
 
           {(runHistory.victories > 0 || runHistory.defeats > 0) && (
@@ -405,6 +388,255 @@ export function StartScreen() {
           </span>
         </nav>
       </div>
+
+      {showRunSetup && (
+        <ModalDialog
+          onClose={() => {
+            playUiSfx('CLICK');
+            setShowRunSetup(false);
+          }}
+          topOffset={0}
+          zIndex="var(--z-pause-modal, 65)"
+          background="rgba(5, 6, 8, 0.88)"
+          backdropBlur={4}
+          padding="20px"
+          ariaLabelledBy="run-setup-title"
+          testId="run-setup-modal"
+          contentStyle={{ margin: 'auto 0', maxWidth: 620, alignItems: 'center' }}
+        >
+          <div
+            className="panel"
+            style={{
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+              padding: '22px 24px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div>
+                <h2 id="run-setup-title" style={{ margin: 0, fontSize: '1.18rem', color: '#e4e7e8' }}>
+                  Modificadores e Mutações da Jornada
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-bone)' }}>
+                  Ajuste bônus iniciais, ecos e pactos opcionais antes de entrar no Abismo.
+                </p>
+              </div>
+              <span
+                className="badge"
+                style={{ fontSize: '0.72rem', flexShrink: 0 }}
+                title="Seed atual da travessia"
+              >
+                Seed {hasCustomSeed ? parsedSeed : 'Aleatória'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d6dce0', letterSpacing: '0.04em' }}>
+                Modificador Inicial
+              </span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(
+                  [
+                    ['NONE', 'Padrão'],
+                    ['GOLD', '+75 Ouro'],
+                    ['AGILITY', '+1 Agilidade'],
+                  ] as const
+                ).map(([key, label]) => {
+                  const active = !activeEcho && openingBonus === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        playUiSfx('CLICK');
+                        handleSelectOpeningBonus(key);
+                      }}
+                      data-testid={`opening-bonus-${key}`}
+                      style={{
+                        padding: '6px 14px',
+                        fontSize: '0.8rem',
+                        borderRadius: 4,
+                        border: active
+                          ? '1px solid var(--accent-amber)'
+                          : '1px solid rgba(207, 212, 214, 0.28)',
+                        background: active
+                          ? 'rgba(158, 125, 74, 0.22)'
+                          : 'rgba(12, 15, 18, 0.78)',
+                        color: active ? 'var(--text-bright)' : '#9ea4a7',
+                      }}
+                    >
+                      {active ? `✓ ${label}` : label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {echoChoices.length > 0 && (
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                data-testid="opening-echoes-group"
+              >
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d6dce0', letterSpacing: '0.04em' }}>
+                  Ecos de Abertura (Opcional)
+                </span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {echoChoices.map((echo) => {
+                    const active = activeEcho?.id === echo.id;
+                    return (
+                      <button
+                        key={echo.id}
+                        type="button"
+                        aria-pressed={active}
+                        title={echo.description}
+                        onClick={() => {
+                          playUiSfx('CLICK');
+                          handleToggleEcho(echo.id);
+                        }}
+                        data-testid={`opening-echo-${echo.id}`}
+                        style={{
+                          padding: '6px 14px',
+                          fontSize: '0.8rem',
+                          borderRadius: 4,
+                          border: active
+                            ? '1px solid var(--accent-amber)'
+                            : '1px solid rgba(207, 212, 214, 0.24)',
+                          background: active
+                            ? 'rgba(158, 125, 74, 0.22)'
+                            : 'rgba(12, 15, 18, 0.78)',
+                          color: active ? 'var(--text-bright)' : '#9ea4a7',
+                        }}
+                      >
+                        {active ? `✓ ${echo.name}` : echo.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div
+              data-testid="opening-selection-summary"
+              style={{
+                padding: '9px 12px',
+                borderRadius: 4,
+                background: 'rgba(8, 10, 13, 0.78)',
+                border: '1px solid rgba(207, 212, 214, 0.16)',
+                fontSize: '0.8rem',
+                lineHeight: 1.4,
+                color: activeEcho || openingBonus !== 'NONE' ? '#e4e7e8' : '#a8aeb1',
+              }}
+            >
+              {selectionSummary}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                padding: '10px 12px',
+                borderRadius: 4,
+                background: 'rgba(10, 12, 15, 0.72)',
+                border: '1px solid rgba(158, 125, 74, 0.28)',
+              }}
+              data-testid="post-victory-pacts"
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#c2a069', letterSpacing: '0.04em' }}>
+                  Pactos Pós-Vitória & Mutações
+                </span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-bone)' }}>
+                  {runHistory.victories > 0
+                    ? 'Desbloqueado'
+                    : 'Requer 1 vitória'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {Object.values(CHALLENGE_PACTS).map((pact) => {
+                  const unlocked = runHistory.victories > 0;
+                  const active = unlocked && selectedPacts.includes(pact.id);
+                  return (
+                    <button
+                      key={pact.id}
+                      type="button"
+                      disabled={!unlocked}
+                      aria-pressed={active}
+                      title={
+                        unlocked
+                          ? pact.description
+                          : `${pact.description} (Desbloqueia após sua 1ª vitória)`
+                      }
+                      onClick={() => {
+                        playUiSfx('CLICK');
+                        togglePact(pact.id);
+                      }}
+                      data-testid={`pact-toggle-${pact.id}`}
+                      style={{
+                        padding: '6px 12px',
+                        fontSize: '0.78rem',
+                        borderRadius: 4,
+                        opacity: unlocked ? 1 : 0.52,
+                        border: active
+                          ? '1px solid #b84f43'
+                          : '1px solid rgba(207, 212, 214, 0.24)',
+                        background: active
+                          ? 'rgba(163, 73, 66, 0.25)'
+                          : 'rgba(12, 15, 18, 0.78)',
+                        color: active ? '#f0beb9' : '#9ea4a7',
+                      }}
+                    >
+                      {active ? `✓ ${pact.name}` : pact.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                data-testid="run-mutations-section"
+                style={{
+                  fontSize: '0.74rem',
+                  color: 'var(--text-bone)',
+                  lineHeight: 1.4,
+                  borderTop: '1px solid rgba(207, 212, 214, 0.12)',
+                  paddingTop: 6,
+                }}
+              >
+                {runHistory.victories > 0
+                  ? 'Mutações Abissais podem surgir nos eventos do mapa após superar mitos em modo Pós-Vitória.'
+                  : 'Mutações Abissais e Pactos liberam após concluir sua primeira travessia completa.'}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  playUiSfx('CLICK');
+                  setShowRunSetup(false);
+                }}
+                data-testid="cancel-run-setup-btn"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                data-autofocus
+                onClick={handleConfirmRunSetup}
+                data-testid="confirm-run-setup-btn"
+              >
+                Iniciar Travessia →
+              </button>
+            </div>
+          </div>
+        </ModalDialog>
+      )}
 
       {showHistoryIntro && (
         <ModalDialog

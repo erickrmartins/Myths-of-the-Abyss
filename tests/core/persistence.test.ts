@@ -1,13 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  migrateRunHistory,
+  migrateSavedRun,
+} from '../../src/core/persistence/migrations';
 import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
 import { GAME_CATALOGS } from '../../src/data';
 import {
   clearSavedRun,
+  createEmptyRunHistory,
+  HISTORY_SCHEMA_VERSION,
   HISTORY_STORAGE_KEY,
   isValidSavedRun,
   loadRunHistory,
   loadSavedRun,
   recordCompletedRun,
+  SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
   syncRunPersistence,
 } from '../../src/ui/hooks/storageAdapter';
@@ -271,5 +278,429 @@ describe('storageAdapter persistence (#3)', () => {
       expect(syncRunPersistence(checkpoint)).toBe(true);
       expect(loadSavedRun()?.phase).toBe(checkpoint.phase);
     }
+  });
+
+  it('migrates legacy v1 payloads (without schemaVersion) across all 6 persistable phases and hydrates catalogs (#115)', () => {
+    const { store } = installMemoryStorageMock();
+
+    expect(SAVE_SCHEMA_VERSION).toBe(2);
+    expect(HISTORY_SCHEMA_VERSION).toBe(2);
+
+    const baseState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+
+    const firstEvent = Object.values(GAME_CATALOGS.events)[0];
+    const firstDivine = Object.values(GAME_CATALOGS.divineElements)[0];
+
+    // Legacy v1 base without schemaVersion and optional collection fields added in newer versions
+    const makeLegacyV1Base = (phase: 'MAP' | 'REWARD' | 'SHOP' | 'PREPARATION' | 'EVENT' | 'DIVINE_CHOICE') => {
+      const {
+        usedRelicEffectIds: _u,
+        modifierIds: _m,
+        challengePactIds: _c,
+        divineChoices: _d,
+        ...restRun
+      } = baseState;
+      const {
+        divineElementIds: _de,
+        relics: _r,
+        mutationIds: _mu,
+        ...restChar
+      } = baseState.character;
+
+      return {
+        ...restRun,
+        phase,
+        character: {
+          ...restChar,
+          // Minimal card stub hydrated from catalogs
+          deck: [{ id: 'starter_strike' }],
+        },
+      };
+    };
+
+    const legacyMap = makeLegacyV1Base('MAP');
+    const legacyMapWithRelic = {
+      ...legacyMap,
+      character: {
+        ...legacyMap.character,
+        relics: [
+          {
+            id: 'relic-visual_thread_ariadne-relic_effect_map_bypass',
+            effectId: 'relic_effect_map_bypass',
+            name: 'Fio de Ariadne',
+          },
+        ],
+      },
+    };
+
+    const legacyReward = {
+      ...makeLegacyV1Base('REWARD'),
+      pendingReward: {
+        gold: 25,
+        cardChoices: [{ id: 'starter_defend' }],
+      },
+    };
+
+    const legacyShop = {
+      ...makeLegacyV1Base('SHOP'),
+      shopState: {
+        cardOffers: [{ offerId: 'c1', card: { id: 'starter_strike' }, price: 30, sold: false }],
+        relicOffers: [
+          {
+            offerId: 'r1',
+            relic: {
+              id: 'relic-visual_daedalus_gear-relic_effect_start_block',
+              effectId: 'relic_effect_start_block',
+              name: 'Engrenagem de Dédalo',
+            },
+            price: 75,
+            sold: false,
+          },
+        ],
+        cardRemovalPrice: 40,
+        cardRemoved: false,
+      },
+    };
+
+    const legacyPrep = {
+      ...makeLegacyV1Base('PREPARATION'),
+      preparationState: {
+        healUsed: false,
+        gachaUsed: true,
+        gachaFeedback: {
+          resolved: true,
+          discardedCardName: 'Golpe Sombrio',
+          wonCard: { id: 'starter_arcane_bolt' },
+        },
+      },
+    };
+
+    const legacyEvent = {
+      ...makeLegacyV1Base('EVENT'),
+      eventState: {
+        event: { id: firstEvent.id },
+      },
+    };
+
+    const legacyDivine = {
+      ...makeLegacyV1Base('DIVINE_CHOICE'),
+      divineChoices: [{ id: firstDivine.id }],
+    };
+
+    for (const legacyPayload of [
+      legacyMapWithRelic,
+      legacyReward,
+      legacyShop,
+      legacyPrep,
+      legacyEvent,
+      legacyDivine,
+    ]) {
+      store.set(SAVE_STORAGE_KEY, JSON.stringify(legacyPayload));
+      const loaded = loadSavedRun(GAME_CATALOGS);
+      expect(loaded).not.toBeNull();
+      expect(loaded!.phase).toBe(legacyPayload.phase);
+      expect('schemaVersion' in loaded!).toBe(false);
+      expect(loaded!.usedRelicEffectIds).toEqual([]);
+      expect(loaded!.modifierIds).toEqual([]);
+      expect(loaded!.challengePactIds).toEqual([]);
+      expect(loaded!.character.divineElementIds).toEqual([]);
+      expect(loaded!.character.mutationIds).toEqual([]);
+      expect(loaded!.character.deck[0]).toEqual(GAME_CATALOGS.cards.starter_strike);
+    }
+
+    // Verify specific catalog hydrations
+    store.set(SAVE_STORAGE_KEY, JSON.stringify(legacyMapWithRelic));
+    const loadedMap = loadSavedRun(GAME_CATALOGS)!;
+    expect(loadedMap.character.relics[0].hookType).toBe('MAP_BYPASS');
+    expect(loadedMap.character.relics[0].remainingUses).toBe(3);
+    expect(loadedMap.character.relics[0].visualId).toBe('visual_thread_ariadne');
+
+    store.set(SAVE_STORAGE_KEY, JSON.stringify(legacyEvent));
+    const loadedEvent = loadSavedRun(GAME_CATALOGS)!;
+    expect(loadedEvent.eventState?.event.title).toBe(firstEvent.title);
+    expect(loadedEvent.eventState?.event.choices.length).toBe(firstEvent.choices.length);
+
+    store.set(SAVE_STORAGE_KEY, JSON.stringify(legacyDivine));
+    const loadedDivine = loadSavedRun(GAME_CATALOGS)!;
+    expect(loadedDivine.divineChoices[0]).toEqual(firstDivine);
+
+    // Non-record input returns null in pure migrateSavedRun
+    expect(migrateSavedRun(null, GAME_CATALOGS)).toBeNull();
+    expect(migrateSavedRun(['array'], GAME_CATALOGS)).toBeNull();
+  });
+
+  it('migrates v1 RunHistoryState, sanitizes entries, discards malformed recentRuns, and strips schemaVersion (#115)', () => {
+    const { store } = installMemoryStorageMock();
+
+    const v1Entries = Array.from({ length: 10 }, (_, idx) => ({
+      seed: 200 + idx,
+      victory: idx % 2 === 0,
+      mythOrder: idx === 0 ? undefined : ['myth_daedalus', 999],
+      clearedMythIds: ['myth_daedalus', null],
+      challengePactIds: ['PACT_HASTE', 'LEGACY_INVALID_PACT'],
+      mythsCleared: idx % 2 === 0 ? 3 : 1,
+      battlesWon: 10 + idx,
+    }));
+
+    const v1HistoryPayload = {
+      victories: 5,
+      defeats: 5,
+      clearedMythIds: ['myth_daedalus', 123, 'myth_daedalus'],
+      wonMythIds: ['myth_odyssey', false],
+      recentRuns: [
+        null,
+        'invalid-string-entry',
+        { seed: 'not-a-number', victory: true, mythsCleared: 1, battlesWon: 1 },
+        { seed: 99, victory: 'yes', mythsCleared: 1, battlesWon: 1 },
+        { seed: 99, victory: true, mythsCleared: -1, battlesWon: 1 },
+        { seed: 99, victory: true, mythsCleared: 1 }, // missing battlesWon
+        ...v1Entries,
+      ],
+    };
+
+    store.set(HISTORY_STORAGE_KEY, JSON.stringify(v1HistoryPayload));
+    const migrated = loadRunHistory();
+
+    expect('schemaVersion' in migrated).toBe(false);
+    expect(migrated.victories).toBe(5);
+    expect(migrated.defeats).toBe(5);
+    expect(migrated.clearedMythIds).toEqual(['myth_daedalus']);
+    expect(migrated.wonMythIds).toEqual(['myth_odyssey']);
+    expect(migrated.recentRuns).toHaveLength(8);
+    expect(migrated.recentRuns[0]).toEqual({
+      seed: 200,
+      victory: true,
+      mythOrder: [],
+      clearedMythIds: ['myth_daedalus'],
+      challengePactIds: ['PACT_HASTE'],
+      mythsCleared: 3,
+      battlesWon: 10,
+    });
+    expect(migrated.recentRuns[1].mythOrder).toEqual(['myth_daedalus']);
+  });
+
+  it('persists explicit schemaVersion in SAVE_STORAGE_KEY and HISTORY_STORAGE_KEY with clean round-trip (#115)', () => {
+    const { store } = installMemoryStorageMock();
+
+    const mapState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 88),
+      { type: 'START_RUN', raceId: 'shadow', seed: 88, challengePactIds: ['PACT_HASTE'] },
+      GAME_CATALOGS
+    );
+
+    expect(syncRunPersistence(mapState)).toBe(true);
+    const rawSaved = JSON.parse(store.get(SAVE_STORAGE_KEY)!) as Record<string, unknown>;
+    expect(rawSaved.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+
+    const loadedRun = loadSavedRun(GAME_CATALOGS);
+    expect(loadedRun).not.toBeNull();
+    expect('schemaVersion' in loadedRun!).toBe(false);
+    expect(loadedRun).toEqual(mapState);
+
+    const recorded = recordCompletedRun({
+      seed: 88,
+      mythsCleared: 3,
+      totalMyths: 3,
+      finalHp: 20,
+      maxHp: 30,
+      goldEarned: 120,
+      battlesWon: 15,
+      eliteWins: 3,
+      bossWins: 3,
+      divineElementsChosen: ['deity_hephaestus'],
+      deckSize: 12,
+      victory: true,
+      mythOrder: ['myth_daedalus', 'myth_odyssey', 'myth_ragnarok'],
+      clearedMythIds: ['myth_daedalus', 'myth_odyssey', 'myth_ragnarok'],
+      challengePactIds: ['PACT_HASTE'],
+    });
+
+    const rawHistory = JSON.parse(store.get(HISTORY_STORAGE_KEY)!) as Record<string, unknown>;
+    expect(rawHistory.schemaVersion).toBe(HISTORY_SCHEMA_VERSION);
+
+    const loadedHistory = loadRunHistory();
+    expect('schemaVersion' in loadedHistory).toBe(false);
+    expect(loadedHistory).toEqual(recorded);
+  });
+
+  it('rejects future, negative, non-integer, or non-numeric schemaVersion and corrupt JSON gracefully (#115)', () => {
+    const { store } = installMemoryStorageMock();
+
+    const mapState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 55),
+      { type: 'START_RUN', raceId: 'shadow', seed: 55 },
+      GAME_CATALOGS
+    );
+
+    const invalidVersions: unknown[] = [999, SAVE_SCHEMA_VERSION + 1, 0, -1, 1.5, '2', null];
+    for (const badVersion of invalidVersions) {
+      const payload = { ...mapState, schemaVersion: badVersion };
+      expect(migrateSavedRun(payload, GAME_CATALOGS)).toBeNull();
+      expect(isValidSavedRun(payload)).toBe(false);
+      store.set(SAVE_STORAGE_KEY, JSON.stringify(payload));
+      expect(loadSavedRun(GAME_CATALOGS)).toBeNull();
+
+      const historyPayload = {
+        victories: 2,
+        defeats: 1,
+        clearedMythIds: ['myth_daedalus'],
+        wonMythIds: ['myth_daedalus'],
+        recentRuns: [],
+        schemaVersion: badVersion,
+      };
+      expect(migrateRunHistory(historyPayload)).toEqual(createEmptyRunHistory());
+      store.set(HISTORY_STORAGE_KEY, JSON.stringify(historyPayload));
+      expect(loadRunHistory()).toEqual(createEmptyRunHistory());
+    }
+
+    store.set(SAVE_STORAGE_KEY, '{corrupt-json');
+    expect(loadSavedRun(GAME_CATALOGS)).toBeNull();
+
+    store.set(HISTORY_STORAGE_KEY, '{corrupt-json');
+    expect(loadRunHistory()).toEqual(createEmptyRunHistory());
+  });
+
+  it('round-trips saved runs started with Opening Echoes (echo_fractured_oath and echo_berserk_spark) (#108)', () => {
+    installMemoryStorageMock();
+
+    const oathState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 314),
+      {
+        type: 'START_RUN',
+        raceId: 'shadow',
+        seed: 314,
+        openingEchoId: 'echo_fractured_oath',
+      },
+      GAME_CATALOGS
+    );
+    expect(oathState.character.hp).toBe(5);
+    expect(oathState.character.maxHp).toBe(8);
+    expect(oathState.character.relics).toHaveLength(1);
+    expect(oathState.usedRelicEffectIds).toEqual([
+      oathState.character.relics[0].effectId,
+    ]);
+
+    expect(syncRunPersistence(oathState)).toBe(true);
+    const loadedOath = loadSavedRun(GAME_CATALOGS);
+    expect(loadedOath).not.toBeNull();
+    expect(loadedOath).toEqual(oathState);
+
+    const sparkState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 315),
+      {
+        type: 'START_RUN',
+        raceId: 'shadow',
+        seed: 315,
+        openingEchoId: 'echo_berserk_spark',
+      },
+      GAME_CATALOGS
+    );
+    expect(sparkState.character.maxHp).toBe(8);
+    expect(sparkState.character.hp).toBe(8);
+    expect(sparkState.character.gold).toBe(25);
+    expect(sparkState.character.stats.strength).toBe(2);
+
+    expect(syncRunPersistence(sparkState)).toBe(true);
+    const loadedSpark = loadSavedRun(GAME_CATALOGS);
+    expect(loadedSpark).not.toBeNull();
+    expect(loadedSpark).toEqual(sparkState);
+  });
+
+  it('blocks prototype-key catalog lookups, strips dangerous JSON keys, and validates hardened substate fields (#115)', () => {
+    const { store } = installMemoryStorageMock();
+    const baseState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 88),
+      { type: 'START_RUN', raceId: 'shadow', seed: 88 },
+      GAME_CATALOGS
+    );
+
+    const protoEventRaw = JSON.stringify({
+      ...baseState,
+      phase: 'EVENT',
+      eventState: {
+        event: {
+          id: 'toString',
+          choices: [{ id: 'c1', outcome: {} }],
+        },
+      },
+    });
+    const migratedProtoEvent = migrateSavedRun(JSON.parse(protoEventRaw), GAME_CATALOGS) as Record<
+      string,
+      unknown
+    >;
+    expect(migratedProtoEvent).not.toBeNull();
+    const migratedEvtObj = migratedProtoEvent.eventState as { event: Record<string, unknown> };
+    expect(migratedEvtObj.event.title).toBeUndefined();
+    expect(isValidSavedRun(migratedProtoEvent)).toBe(false);
+
+    const protoRelicPayload = {
+      ...baseState,
+      character: {
+        ...baseState.character,
+        relics: [{ id: 'r1', effectId: 'constructor', name: 'x' }],
+      },
+    };
+    const migratedProtoRelic = migrateSavedRun(protoRelicPayload, GAME_CATALOGS);
+    expect(isValidSavedRun(migratedProtoRelic)).toBe(false);
+
+    const pollutedJson =
+      '{"__proto__":{"polluted":true},"seed":88,"phase":"MAP","rng":{"state":12},"mythOrder":["myth_daedalus"],"currentMythIndex":0,"currentMapNodes":[],"currentNodeId":null,"battlesInCurrentMyth":0,"totalBattlesWon":0,"eliteWins":0,"bossWins":0,"goldEarned":0,"usedRelicEffectIds":[],"modifierIds":[],"character":' +
+      JSON.stringify(baseState.character) +
+      '}';
+    store.set(SAVE_STORAGE_KEY, pollutedJson);
+    const loadedClean = loadSavedRun(GAME_CATALOGS) as unknown as Record<string, unknown>;
+    expect(loadedClean).not.toBeNull();
+    expect(Object.prototype.hasOwnProperty.call(loadedClean, '__proto__')).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+
+    expect(isValidSavedRun({ ...baseState, currentNodeId: 123 })).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...baseState,
+        currentMapNodes: baseState.currentMapNodes.map((node, i) =>
+          i === 0 ? { ...node, type: 'UNKNOWN_NODE' } : node
+        ),
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...baseState,
+        phase: 'REWARD',
+        pendingReward: {
+          gold: 15,
+          goldClaimed: 'false',
+          cardChoices: [GAME_CATALOGS.cards.starter_strike],
+          cardClaimed: false,
+          relicClaimed: false,
+          isElite: false,
+          isBoss: false,
+          grantsDivineChoice: false,
+        },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...baseState,
+        phase: 'SHOP',
+        shopState: {
+          cardOffers: [],
+          relicOffers: [],
+          cardRemovalPrice: 40,
+          cardRemoved: false,
+          rerollPrice: 'abc',
+        },
+      })
+    ).toBe(false);
+    expect(
+      isValidSavedRun({
+        ...baseState,
+        phase: 'DIVINE_CHOICE',
+        divineChoices: [{ id: 'd1', mythId: 'myth_daedalus', deityName: 'Zeus', elementName: 'Raio' }],
+      })
+    ).toBe(false);
   });
 });

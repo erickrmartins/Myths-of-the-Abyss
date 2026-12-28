@@ -67,7 +67,6 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
     'harpia_tempestade',
   ].map((id) => findEnemy(d.enemiesBefore, id));
   const minApocAle = Math.min(...apocBasics.map((e) => e.byProfile.aleatorio.winRate));
-  const maxApocAle = Math.max(...apocBasics.map((e) => e.byProfile.aleatorio.winRate));
   const strikeStat = cb.byProfile.defensivo.cardWinRateDelta.find((c) => c.cardId === 'starter_strike');
 
   const lines: string[] = [];

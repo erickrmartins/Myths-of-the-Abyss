@@ -43,11 +43,13 @@ export const HUD_UI_ASSETS = {
   glyphShop: './assets/ui/limbo/glyph_shop.png',
   glyphPreparation: './assets/ui/limbo/glyph_preparation.png',
   glyphBoss: './assets/ui/limbo/glyph_boss.png',
+  glyphTreasure: './assets/ui/limbo/glyph_treasure.png',
+  mapParchment: './assets/ui/limbo/map_parchment.png',
   mapCompletedRing: './assets/ui/limbo/completed_ring.png',
   prepBrazier: './assets/ui/limbo/brazier.png',
   prepMedallionRest: './assets/ui/limbo/medallion_rest.png',
   prepMedallionGacha: './assets/ui/limbo/medallion_gacha.png',
-  shopMerchantRug: './assets/ui/limbo/shop_slab.svg',
+  shopMerchantRug: './assets/ui/limbo/shop_rug.png',
   shopPurgePlacard: './assets/ui/limbo/purge_placard.png',
 } as const;
 
@@ -142,6 +144,33 @@ export function AncestralKeyIcon({ size = 24, color = '#9e7d4a' }: IconProps) {
       <path d="M11.1 12H20.5" />
       <path d="M16.5 12V15.4" />
       <path d="M19.5 12V14.4" />
+    </svg>
+  );
+}
+
+export function RerollIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        flexShrink: 0,
+        filter: 'drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85))',
+      }}
+    >
+      <path d="M20 7.5A8.5 8.5 0 0 0 5.6 6.2" />
+      <path d="M4.2 3.8V7.4H7.8" />
+      <path d="M4 16.5A8.5 8.5 0 0 0 18.4 17.8" />
+      <path d="M19.8 20.2V16.6H16.2" />
+      <path d="M12 8.8L13.1 10.9L15.2 12L13.1 13.1L12 15.2L10.9 13.1L8.8 12L10.9 10.9Z" fill={color} stroke="none" />
     </svg>
   );
 }

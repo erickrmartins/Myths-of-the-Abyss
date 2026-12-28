@@ -69,7 +69,9 @@ export function buildRunSummary(state: RunState, victory: boolean): RunSummary {
     if (!combat && (state.eventState || currentNode?.type === 'EVENT')) {
       defeatContext = {
         mythId,
+        eventId: state.eventState?.event.id ?? currentNode?.eventId,
         eventTitle: state.eventState?.event.title ?? currentNode?.label,
+        source: 'EVENT',
       };
     } else if (combat && combat.enemies.length > 0) {
       const killer =
@@ -82,11 +84,16 @@ export function buildRunSummary(state: RunState, victory: boolean): RunSummary {
         mythId,
         enemyId: killer.definitionId,
         enemyName: killer.name,
+        source:
+          combat.isBossCombat || killer.category === 'BOSS' || currentNode?.type === 'BOSS'
+            ? 'BOSS'
+            : 'ENEMY',
       };
     } else if (mythId || currentNode?.enemyIds?.[0]) {
       defeatContext = {
         mythId,
         enemyId: currentNode?.enemyIds?.[0],
+        source: combat?.isBossCombat || currentNode?.type === 'BOSS' ? 'BOSS' : 'ENEMY',
       };
     }
   }

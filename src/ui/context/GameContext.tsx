@@ -53,7 +53,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     GAME_CATALOGS,
     (cats) => createInitialRunState(cats, 'shadow', 1)
   );
-  const [savedRun, setSavedRun] = useState<RunState | null>(() => loadSavedRun());
+  const [savedRun, setSavedRun] = useState<RunState | null>(() => loadSavedRun(GAME_CATALOGS));
   const [runHistory, setRunHistory] = useState<RunHistoryState>(() => loadRunHistory());
   const [activeOverlay, setActiveOverlay] = useState<GlobalOverlay>('NONE');
   const [pausedToStart, setPausedToStart] = useState(false);
@@ -83,7 +83,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       state.phase === 'DEFEAT' ||
       (state.phase === 'COMBAT' && state.activeCombat?.outcome === 'DEFEAT')
     ) {
-      setSavedRun(loadSavedRun());
+      setSavedRun(loadSavedRun(GAME_CATALOGS));
     }
     if (
       (state.phase === 'VICTORY' || state.phase === 'DEFEAT') &&
@@ -99,7 +99,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [state]);
 
   const refreshSavedRun = () => {
-    setSavedRun(loadSavedRun());
+    setSavedRun(loadSavedRun(GAME_CATALOGS));
   };
 
   const openOverlay = (overlay: Exclude<GlobalOverlay, 'NONE'>) => {
@@ -117,7 +117,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const saveAndReturnToMenu = () => {
     setActiveOverlay('NONE');
     syncRunPersistence(state);
-    setSavedRun(loadSavedRun());
+    setSavedRun(loadSavedRun(GAME_CATALOGS));
     setPausedToStart(true);
   };
 

@@ -562,8 +562,8 @@ export function decideNonCombatAction(
           score += (prev.hp - state.character.hp) * 1.4;
           score += (prev.maxHp - state.character.maxHp) * 0.8;
           score += (choice.outcome.goldDelta ?? 0) * 0.5;
-          if (choice.outcome.grantRelic) score += 26;
-          if (choice.outcome.grantCardFromMythPool) score += 12;
+          if (choice.outcome.addRelic) score += 26;
+          if (choice.outcome.addCardId) score += 12;
           if (choice.outcome.applyModifierId) score += 24;
           if (choice.outcome.triggerCombatEnemyIds?.length) score += profile === 'agressivo' ? 6 : -8;
           return { choice, score };
