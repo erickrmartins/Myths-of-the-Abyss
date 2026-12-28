@@ -25,27 +25,30 @@ jogo/
 ├── src/
 │   ├── core/                  # Motor puro de regras (zero dependência de React/DOM/localStorage)
 │   │   ├── types/             # Contratos TypeScript (cards, combat, events, map, relics, run, stats)
-│   │   ├── combat/            # combatEngine.ts, hooks.ts, resolveCardValue.ts, statusEffects.ts
+│   │   ├── combat/            # combatEngine.ts, deckDraw.ts, hooks.ts, resolveCardValue.ts, statusEffects.ts
 │   │   ├── map/               # mapEngine.ts (gerador procedural 3 raias 10 hexes + MAP_BYPASS)
-│   │   ├── divine/            # divineEngine.ts (seleção de 1 de 4 Elementos Divinos)
+│   │   ├── divine/            # divineEngine.ts (seleção de 1 de 4 Elementos Divinos + passivas)
 │   │   ├── events/            # eventEngine.ts, preparationEngine.ts, shopEngine.ts, relicPool.ts
+│   │   ├── persistence/       # migrations.ts (migração pura SAVE_SCHEMA_VERSION = 3 / HISTORY_SCHEMA_VERSION = 2)
 │   │   ├── rng/               # seededRng.ts (Mulberry32 determinístico)
-│   │   └── run/               # runReducer.ts (máquina de estados global RunState / RunAction)
-│   ├── data/                  # Catálogos declarativos (6 mitos, cartas, inimigos, eventos, relíquias, raça, modificadores)
+│   │   └── run/               # openingEchoes.ts, runReducer.ts, runCombatHandlers.ts, runNonCombatHandlers.ts, runRewardsAndSummary.ts
+│   ├── data/                  # Catálogos declarativos (6 mitos, cartas, inimigos, eventos, mutações, oferendas, ecos, relíquias, raça, modificadores)
 │   ├── ui/                    # Camada visual em React + CSS Modules
 │   │   ├── audio/             # soundEngine.ts (BGM loop, volume, mudo em cache, MP3 + fallback Web Audio)
-│   │   ├── components/        # CardArtwork, CardView, DeckModal, DiegeticUi, EnemyStageView, EntityHealthBar, ErrorBoundary, GlobalModals, HudBar, LimboAtmosphere, MapNodeView, ModalDialog, MythRouletteOverlay, ShadowLayeredSprite...
-│   │   ├── context/           # GameContext.tsx (GameProvider, pausa para menu, histórico)
+│   │   ├── components/        # CardArtwork, CardView, CodexModal, DeckCardGrid, DeckModal, DiegeticUi, EnemyStageView, EntityHealthBar, ErrorBoundary, EventArtwork, GameIcons, GlobalModals, HudBar, LimboAtmosphere, MapNodeView, ModalDialog, MythRouletteOverlay, ShadowLayeredSprite...
+│   │   ├── context/           # GameContext.tsx (GameProvider, pausa para menu, histórico e Códice)
 │   │   ├── hooks/             # safeStorage.ts, storageAdapter.ts
 │   │   ├── screens/           # Start, Map, Combat, Reward, Shop, Preparation, DivineChoice, Event, EndRun
 │   │   └── styles/            # tokens.css e global.css
 │   ├── App.tsx                # Roteamento por RunPhase + AudioDirector
 │   └── main.tsx               # Ponto de entrada Vite
+├── simulador/                 # Simulador headless determinístico (engine, profiles, parity, experiments, generateReport, run.mjs)
 ├── tests/
 │   └── core/                  # Suíte Vitest (audio, combat, dataIntegrity, divine, events, eventsAndShop, map, persistence, relics, rng, runFlow, uiIntegrity)
 ├── index.html
 ├── package.json
 ├── tsconfig.app.json          # Checagem estrita somente de src/ sem tipos Node
+├── tsconfig.simulador.json    # Checagem de tipos do simulador Node
 ├── tsconfig.json
 └── vite.config.ts
 ```

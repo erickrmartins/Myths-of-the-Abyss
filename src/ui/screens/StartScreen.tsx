@@ -61,6 +61,7 @@ export function StartScreen() {
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
   const [selectedEchoId, setSelectedEchoId] = useState<string | undefined>(undefined);
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
+  const [selectedMutations, setSelectedMutations] = useState<string[]>([]);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [showRunSetup, setShowRunSetup] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
@@ -135,6 +136,18 @@ export function StartScreen() {
     );
   };
 
+  const toggleMutation = (id: string) => {
+    setSelectedMutations((curr) => {
+      if (curr.includes(id)) {
+        return curr.filter((x) => x !== id);
+      }
+      if (curr.length >= 2) {
+        return curr;
+      }
+      return [...curr, id];
+    });
+  };
+
   const handleStartNew = () => {
     if (canContinue && !confirmOverwrite) {
       playUiSfx('CLICK');
@@ -167,6 +180,10 @@ export function StartScreen() {
       openingBonus: activeEcho ? 'NONE' : openingBonus,
       openingEchoId: activeEcho?.id,
       challengePactIds: runHistory.victories > 0 ? selectedPacts : [],
+      mutationIds: runHistory.victories > 0 ? selectedMutations : [],
+      enableMutationEvents: Boolean(
+        runHistory.victories > 0 && runHistory.hasClearedMythWithMutation
+      ),
     });
   };
 
@@ -602,16 +619,73 @@ export function StartScreen() {
               <div
                 data-testid="run-mutations-section"
                 style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
                   fontSize: '0.74rem',
                   color: 'var(--text-bone)',
                   lineHeight: 1.4,
                   borderTop: '1px solid rgba(207, 212, 214, 0.12)',
-                  paddingTop: 6,
+                  paddingTop: 8,
                 }}
               >
-                {runHistory.victories > 0
-                  ? 'Mutações Abissais podem surgir nos eventos do mapa após superar mitos em modo Pós-Vitória.'
-                  : 'Mutações Abissais e Pactos liberam após concluir sua primeira travessia completa.'}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontWeight: 700, color: '#d09b94' }}>
+                    Mutações Abissais Duais (Pós-Vitória · máx. 2)
+                  </span>
+                  <span style={{ fontSize: '0.68rem', color: '#9ea4a7' }}>
+                    {selectedMutations.length}/2 selecionadas
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {Object.values(catalogs.mutations ?? {})
+                    .filter((mut) => mut.source === 'POST_VICTORY')
+                    .map((mut) => {
+                      const unlocked = runHistory.victories > 0;
+                      const active = unlocked && selectedMutations.includes(mut.id);
+                      const atCap = !active && selectedMutations.length >= 2;
+                      return (
+                        <button
+                          key={mut.id}
+                          type="button"
+                          disabled={!unlocked || atCap}
+                          aria-pressed={active}
+                          title={
+                            unlocked
+                              ? `${mut.description}`
+                              : `${mut.description} (Desbloqueia após sua 1ª vitória)`
+                          }
+                          onClick={() => {
+                            playUiSfx('CLICK');
+                            toggleMutation(mut.id);
+                          }}
+                          data-testid={`mutation-toggle-${mut.id}`}
+                          style={{
+                            padding: '5px 11px',
+                            fontSize: '0.75rem',
+                            borderRadius: 4,
+                            opacity: !unlocked ? 0.52 : atCap ? 0.58 : 1,
+                            border: active
+                              ? '1px solid #d46b5e'
+                              : '1px solid rgba(207, 212, 214, 0.24)',
+                            background: active
+                              ? 'rgba(130, 42, 42, 0.34)'
+                              : 'rgba(12, 15, 18, 0.78)',
+                            color: active ? '#f5cac4' : '#9ea4a7',
+                          }}
+                        >
+                          {active ? `◈ ${mut.name}` : mut.name}
+                        </button>
+                      );
+                    })}
+                </div>
+                <span>
+                  {runHistory.victories === 0
+                    ? 'Pactos e Mutações Abissais liberam após concluir sua primeira travessia completa.'
+                    : runHistory.hasClearedMythWithMutation
+                    ? '✓ Eventos Abissais de Mutação (Atos 2–3, catálogo exclusivo) liberados para esta travessia.'
+                    : 'Conclua ao menos 1 Mito carregando uma Mutação Pós-Vitória para liberar Eventos Abissais exclusivos nos Atos 2–3.'}
+                </span>
               </div>
             </div>
 

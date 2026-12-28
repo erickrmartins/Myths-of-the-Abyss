@@ -158,6 +158,12 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
   ) {
     return false;
   }
+  if (
+    raw.allowMutationEvents !== undefined &&
+    typeof raw.allowMutationEvents !== 'boolean'
+  ) {
+    return false;
+  }
   if (!Array.isArray(raw.currentMapNodes)) return false;
 
   for (const node of raw.currentMapNodes) {
@@ -418,9 +424,17 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
     mythOrder: summary.mythOrder ?? [],
     clearedMythIds: summary.clearedMythIds ?? [],
     challengePactIds: summary.challengePactIds ?? [],
+    ...(summary.mutationIds && summary.mutationIds.length > 0
+      ? { mutationIds: summary.mutationIds }
+      : {}),
     mythsCleared: summary.mythsCleared,
     battlesWon: summary.battlesWon,
   };
+
+  const clearedMythWithMutation =
+    Boolean(current.hasClearedMythWithMutation) ||
+    ((summary.clearedMythIds?.length ?? 0) > 0 &&
+      (summary.mutationIds?.length ?? 0) > 0);
 
   const nextHistory: RunHistoryState = {
     ...current,
@@ -428,6 +442,7 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
     defeats: current.defeats + (summary.victory ? 0 : 1),
     clearedMythIds: Array.from(clearedSet),
     wonMythIds: Array.from(wonSet),
+    hasClearedMythWithMutation: clearedMythWithMutation,
     recentRuns: [nextEntry, ...current.recentRuns].slice(0, MAX_RECENT_RUNS),
   };
 

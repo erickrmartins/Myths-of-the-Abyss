@@ -51,6 +51,7 @@ export interface RunHistoryEntry {
   mythOrder: string[];
   clearedMythIds: string[];
   challengePactIds: ChallengePactId[];
+  mutationIds?: string[];
   mythsCleared: number;
   battlesWon: number;
 }
@@ -60,6 +61,7 @@ export interface RunHistoryState {
   defeats: number;
   clearedMythIds: string[];
   wonMythIds: string[];
+  hasClearedMythWithMutation: boolean;
   recentRuns: RunHistoryEntry[];
   encounteredEnemyIds: string[];
   defeatedEnemyIds: string[];
@@ -74,6 +76,7 @@ export interface CodexDiscoveryPatch {
   seenCardIds?: readonly string[];
   seenRelicVisualIds?: readonly string[];
   seenDivineElementIds?: readonly string[];
+  hasClearedMythWithMutation?: boolean;
 }
 
 /**
@@ -85,6 +88,7 @@ export function createEmptyRunHistory(): RunHistoryState {
     defeats: 0,
     clearedMythIds: [],
     wonMythIds: [],
+    hasClearedMythWithMutation: false,
     recentRuns: [],
     encounteredEnemyIds: [],
     defeatedEnemyIds: [],
@@ -163,6 +167,12 @@ export function mergeCodexDiscovery(
     history.seenDivineElementIds,
     patch.seenDivineElementIds
   );
+  const nextMutationCleared =
+    Boolean(history.hasClearedMythWithMutation) ||
+    Boolean(patch.hasClearedMythWithMutation);
+  if (nextMutationCleared && !history.hasClearedMythWithMutation) {
+    changed = true;
+  }
 
   if (!changed) {
     return history;
@@ -170,6 +180,7 @@ export function mergeCodexDiscovery(
 
   return {
     ...history,
+    hasClearedMythWithMutation: nextMutationCleared,
     encounteredEnemyIds,
     defeatedEnemyIds,
     seenCardIds,
@@ -632,6 +643,7 @@ function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
     return null;
   }
 
+  const sanitizedMutations = sanitizeSafeIdList(rawEntry.mutationIds);
   return {
     seed: rawEntry.seed,
     victory: rawEntry.victory,
@@ -644,6 +656,7 @@ function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
     challengePactIds: Array.from(
       new Set((rawEntry.challengePactIds ?? []).filter((id) => isChallengePactId(id)))
     ),
+    ...(sanitizedMutations.length > 0 ? { mutationIds: sanitizedMutations } : {}),
     mythsCleared: Math.floor(rawEntry.mythsCleared),
     battlesWon: Math.floor(rawEntry.battlesWon),
   };
@@ -710,6 +723,7 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
     defeats: Math.floor(raw.defeats),
     clearedMythIds,
     wonMythIds,
+    hasClearedMythWithMutation: Boolean(raw.hasClearedMythWithMutation),
     recentRuns,
     encounteredEnemyIds: sanitizeSafeIdList(raw.encounteredEnemyIds),
     defeatedEnemyIds: sanitizeSafeIdList(raw.defeatedEnemyIds),

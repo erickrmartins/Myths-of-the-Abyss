@@ -154,6 +154,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         seenCardIds,
         seenRelicVisualIds,
         seenDivineElementIds,
+        hasClearedMythWithMutation:
+          state.bossWins > 0 && state.character.mutationIds.length > 0,
       });
       return next === prev ? prev : next;
     });

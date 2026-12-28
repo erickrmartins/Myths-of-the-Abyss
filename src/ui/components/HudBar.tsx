@@ -26,6 +26,7 @@ export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
   const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
+  const [inspectedMutationId, setInspectedMutationId] = useState<string | null>(null);
   const [showStatsGuide, setShowStatsGuide] = useState(false);
 
   useEffect(() => {
@@ -139,6 +140,46 @@ export function HudBar() {
                 </span>
               );
             })()}
+
+          {state.character.mutationIds.length > 0 && catalogs.mutations && (
+            <div
+              data-testid="hud-mutations-list"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              {state.character.mutationIds.map((mutId) => {
+                const mut = catalogs.mutations?.[mutId];
+                if (!mut) return null;
+                const open = inspectedMutationId === mut.id;
+                return (
+                  <button
+                    key={mut.id}
+                    type="button"
+                    aria-pressed={open}
+                    data-testid={`hud-mutation-${mut.id}`}
+                    title={`${mut.name} — Bônus: ${mut.bonusSummary} | Penalidade: ${mut.penaltySummary}`}
+                    onClick={() => {
+                      playUiSfx('CLICK');
+                      setInspectedMutationId((prev) => (prev === mut.id ? null : mut.id));
+                    }}
+                    onBlur={() => setInspectedMutationId(null)}
+                    style={{
+                      fontSize: '0.68rem',
+                      padding: '2px 7px',
+                      borderRadius: 4,
+                      cursor: 'pointer',
+                      color: '#ebb5af',
+                      border: open
+                        ? '1px solid #d46b5e'
+                        : '1px solid rgba(184, 79, 67, 0.52)',
+                      background: 'rgba(34, 14, 14, 0.88)',
+                    }}
+                  >
+                    ◈ {mut.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -298,6 +339,24 @@ export function HudBar() {
           <strong>Força</strong>: dano físico · <strong>Agilidade</strong>: iniciativa/ágeis ·{' '}
           <strong>Intelecto</strong>: magia/status · <strong>Constituição</strong>: HP Máx (C×10)
           /Defesa
+        </div>
+      )}
+
+      {inspectedMutationId && catalogs.mutations?.[inspectedMutationId] && (
+        <div
+          className={styles.statsGuideCard}
+          role="status"
+          data-testid="hud-mutation-popover"
+          style={{ marginTop: 4, borderColor: 'rgba(184, 79, 67, 0.55)' }}
+        >
+          <strong>{catalogs.mutations[inspectedMutationId].name}</strong>:{' '}
+          <span style={{ color: '#cfd4d6' }}>
+            Bônus — {catalogs.mutations[inspectedMutationId].bonusSummary}
+          </span>{' '}
+          ·{' '}
+          <span style={{ color: '#e0897d' }}>
+            Penalidade — {catalogs.mutations[inspectedMutationId].penaltySummary}
+          </span>
         </div>
       )}
     </div>

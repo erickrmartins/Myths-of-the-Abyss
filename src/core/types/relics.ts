@@ -105,6 +105,7 @@ export interface PassiveHookDescriptor {
   filterStatusIds?: StatusId[];
   cardId?: string;
   oncePerTurn?: boolean;
+  onlyOnTurnOne?: boolean;
   turnParity?: 'ODD' | 'EVEN';
   requiresMinBlock?: number;
   requiresPlayerFirst?: boolean;

@@ -124,7 +124,13 @@ export function EventScreen() {
                     state.character,
                     choice.requiresCondition
                   );
-                  const disabled = Boolean(missingGold || missingCard || missingCondition);
+                  const duplicateMutation = Boolean(
+                    choice.outcome.addMutationId &&
+                      state.character.mutationIds.includes(choice.outcome.addMutationId)
+                  );
+                  const disabled = Boolean(
+                    missingGold || missingCard || missingCondition || duplicateMutation
+                  );
                   const projected = previewEventOutcomeHpAndStats(
                     state.character,
                     choice.outcome,
@@ -176,13 +182,15 @@ export function EventScreen() {
                             Mínimo de 1 carta no baralho (requer ao menos 2 cartas).
                           </span>
                         )}
-                        {(missingCondition || missingGold) && (
+                        {(missingCondition || missingGold || duplicateMutation) && (
                           <span
                             data-testid={`event-condition-hint-${choice.id}`}
                             style={{ display: 'block', color: '#cf746d', marginTop: 2 }}
                           >
-                            {choice.requiresCondition?.label ??
-                              `Ouro insuficiente (requer ${choice.requiresGold} Ouro).`}
+                            {duplicateMutation
+                              ? `Mutação já incorporada (${catalogs.mutations?.[choice.outcome.addMutationId ?? '']?.name ?? choice.outcome.addMutationId}).`
+                              : choice.requiresCondition?.label ??
+                                `Ouro insuficiente (requer ${choice.requiresGold} Ouro).`}
                           </span>
                         )}
                         {isLethal && (

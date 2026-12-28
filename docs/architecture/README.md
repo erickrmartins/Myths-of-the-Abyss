@@ -38,18 +38,18 @@ Sempre que houver dúvida sobre um assunto específico, o documento abaixo tem a
 - [Estrutura de Pastas](folder-structure.md) — Árvore real de `public/assets/` (sprites PNG/SVG + `.mp3`), `src/` e `tests/core/`.
 
 ### Sistemas de Gameplay
-- [Sistemas do Jogo](game-systems.md) — Visão integrada do *core loop* completo.
+- [Sistemas do Jogo](game-systems.md) — Visão integrada do *core loop* completo (6 mitos, passivas divinas, Chave Ancestral, Pactos, Mutações e Códice).
 - [Sistema de Mitos](myths-system.md) — Mitos Menores, Épicos e Apocalípticos (6 mitos jogáveis), roleta de sorteio e 4 divindades/itens por mito.
 - [Catálogo de Mitos Candidatos](myths-catalog.md) — Pesquisa original de mitos candidatos que originou os mitos adicionais.
-- [Progressão de Personagem](character-progression.md) — Atributos (`1/1/1/1`), `HP = Constituição × 10`, Ouro `0` e **Sistema de Elementos Divinos** (sem classes).
-- [Sistema de Combate](combat-system.md) — Combate por turnos, escalonamento (`Math.ceil`), mão (`10`) e status (`Defesa`, `Veneno`, `Queimadura`, `Força`, `Fraqueza`).
-- [Bestiário](bestiary.md) — Elenco completo dos 6 mitos implementados em `src/data/enemies.ts`.
-- [Mapa e Exploração](map-and-exploration.md) — Mapas procedurais ramificados de 10 hexágonos em 3 raias e regra mínima de 5 batalhas.
-- [Eventos e Recompensas](events-and-rewards.md) — Relíquias híbridas de Elites, Preparação (Cura 25% / Altar de Transmutação garantido), Lojas (`SHOP`) e eventos.
+- [Progressão de Personagem](character-progression.md) — Atributos (`1/1/1/1`), `HP = Constituição × 10`, Ouro `0`, Ecos de Abertura, **Elementos Divinos com passivas** e **Mutações Abissais Duais**.
+- [Sistema de Combate](combat-system.md) — Combate por turnos, escalonamento (`Math.ceil`), `64` aprimoramentos `+`, `6` Poderes contínuos, Chave Ancestral (`1/1`), mão (`10`) e status (`Defesa`, `Veneno`, `Queimadura`, `Força`, `Fraqueza`).
+- [Bestiário](bestiary.md) — Elenco completo dos 6 mitos (36 adversários + traits exclusivos dos 6 Chefes) implementado em `src/data/enemies.ts`.
+- [Mapa e Exploração](map-and-exploration.md) — Mapas procedurais ramificados de 10 hexágonos em 3 raias e escolta de Chefe (`1 Elite + 1 Básico`).
+- [Eventos e Recompensas](events-and-rewards.md) — Relíquias híbridas (`18 × 30`), Preparação (Cura `25%`, Altar `100%`, Temperar `+`), Lojas (`SHOP` com Oferendas e Reroll), `19` eventos e `7` Pactos Pós-Vitória.
 
 ### Engenharia, Dados e Qualidade
 - [Modelos de Dados](data-models.md) — Contratos TypeScript completos em `src/core/types/`.
-- [Gerenciamento de Estado](state-management.md) — Máquina de estados (`RunPhase`), 21 `RunAction` e `GameContext`.
-- [Persistência](persistence.md) — Auto-save e crônica histórica em `localStorage` com `safeStorage` e limpeza imediata em `VICTORY`/`DEFEAT`.
-- [Estratégia de Testes](testing-strategy.md) — Testes Vitest em `tests/core/` e validação de integridade de `src/data/`.
-- [Roadmap de Desenvolvimento](development-roadmap.md) — Plano de implementação da Etapa 1 à Etapa 4.
+- [Gerenciamento de Estado](state-management.md) — Máquina de estados (`RunPhase`), 26 ações em `RunAction` e `GameContext`.
+- [Persistência](persistence.md) — Auto-save (`SAVE_SCHEMA_VERSION = 3`) e Crônica Abissal (`HISTORY_SCHEMA_VERSION = 2`) com `Códice` e desbloqueio de Mutações em `localStorage`.
+- [Estratégia de Testes](testing-strategy.md) — Testes Vitest em `tests/core/`, validação de integridade de `src/data/` e paridade headless no `simulador/`.
+- [Roadmap de Desenvolvimento](development-roadmap.md) — Marcos concluídos da Etapa 0 à Etapa 4 e expansões futuras.

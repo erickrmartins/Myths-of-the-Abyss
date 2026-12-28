@@ -223,4 +223,55 @@ describe('mapEngine', () => {
     expect(previewEscort.maxEnemyAgility).toBeGreaterThanOrEqual(3); // includes PACT_HASTE +1
     expect(previewEscort.enemyActsFirst).toBe(true);
   });
+
+  it('restricts Option A Mutation Events strictly to unlocked post-victory Act 2–3 maps (#113)', () => {
+    const mutationEventIds = new Set(
+      Object.values(GAME_CATALOGS.events)
+        .filter((ev) => ev.isMutationEvent)
+        .map((ev) => ev.id)
+    );
+    expect(mutationEventIds.size).toBe(3);
+
+    // Base / un-unlocked Act 2-3 maps NEVER roll Option A mutation events
+    for (let seed = 1; seed <= 80; seed++) {
+      const { nodes: epicNodes } = buildMythMapWithRng(MYTHS.myth_odyssey, createRng(seed), GAME_CATALOGS);
+      const { nodes: apocNodes } = buildMythMapWithRng(
+        MYTHS.myth_ragnarok,
+        createRng(seed),
+        GAME_CATALOGS,
+        { enableMutationEvents: false }
+      );
+      for (const n of [...epicNodes, ...apocNodes]) {
+        if (n.type === 'EVENT' && n.eventId) {
+          expect(mutationEventIds.has(n.eventId)).toBe(false);
+        }
+      }
+    }
+
+    // Act 1 (MINOR) NEVER rolls Option A mutation events even when enabled
+    let sawUnlockedMutationEventInEpicOrApoc = false;
+    for (let seed = 1; seed <= 80; seed++) {
+      const { nodes: minorNodes } = buildMythMapWithRng(
+        MYTHS.myth_daedalus,
+        createRng(seed),
+        GAME_CATALOGS,
+        { enableMutationEvents: true }
+      );
+      for (const n of minorNodes) {
+        if (n.type === 'EVENT' && n.eventId) {
+          expect(mutationEventIds.has(n.eventId)).toBe(false);
+        }
+      }
+      const { nodes: epicUnlocked } = buildMythMapWithRng(
+        MYTHS.myth_odyssey,
+        createRng(seed),
+        GAME_CATALOGS,
+        { enableMutationEvents: true }
+      );
+      if (epicUnlocked.some((n) => n.type === 'EVENT' && n.eventId && mutationEventIds.has(n.eventId))) {
+        sawUnlockedMutationEventInEpicOrApoc = true;
+      }
+    }
+    expect(sawUnlockedMutationEventInEpicOrApoc).toBe(true);
+  });
 });

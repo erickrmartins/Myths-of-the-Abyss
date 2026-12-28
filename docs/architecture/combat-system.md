@@ -35,8 +35,8 @@ sequenceDiagram
         C->>E: Aplica dano/status ou concede Defesa/Cura ao Jogador
     end
     P->>C: Encerra Turno
-    C->>C: Descarta mao restante (Hook onTurnEnd)
-    C->>E: Zera Defesa do Inimigo + Tick Veneno/Queimadura + Executa Intencao
+    C->>E: Fase Inimiga (Zera Defesa se nao permanente + Tick Veneno/Queimadura + Executa Intencao)
+    C->>C: Pos-fase Inimiga (Hook ON_TURN_END + Descarta mao restante)
     C->>C: Verifica vitoria (HP inimigo <= 0) ou derrota (HP Sombra <= 0)
 ```
 
@@ -72,5 +72,6 @@ sequenceDiagram
 
 ## 7. Estado Atual (`v0.1`)
 - **Estado de Implementação:** **Implementado e ativo (`v0.1`) em `src/core/combat/`.**
-- **Catálogo de Cartas (`src/data/cards.ts`):** `4` cartas iniciais (formando o deck inicial de `8` cartas) + `60` cartas temáticas (`10` por mito em `6` mitos jogáveis) = `64` definições.
-- **Rebalanceamento aplicado (`#94–#100`):** Vitória rápida (`<= 3t`, `+8 HP`), defesa/roubo de vida exaurível em cartas ofensivas e escalamento proporcional entre Atos I–III.
+- **Catálogo de Cartas (`src/data/cards.ts`):** `4` cartas iniciais (formando o deck inicial de `8` cartas) + `60` cartas temáticas (`10` por mito em `6` mitos jogáveis) = `64` definições, todas com aprimoramento `+` declarativo (`upgrade`), incluindo `6` Poderes contínuos (`POWER`) com `powerHooks` e `1` carta temporária exclusiva de encontro (`TEMP_COMBAT_CARDS.temp_loki_illusion`).
+- **Chave Ancestral & Passivas em Combate:** Carga `1/1` por Mito (`USE_ANCESTRAL_KEY` com modos `SEAL` e `RIFT` a custo `0`), pipeline unificado `dispatchCombatHooks` (`CHALLENGE_PACTS -> BOSS_TRAITS -> MUTATIONS -> DIVINE_PASSIVES -> RELICS -> ACTIVE_POWERS -> PREPARED_OFFERING`), traits exclusivos nos `6` Chefes e preservação de escudo inicial durante emboscadas `ENEMY_FIRST`.
+- **Rebalanceamento e Calibração (`#94–#110`):** Vitória rápida (`<= 3t`, `+8 HP`), defesa/roubo de vida exaurível em cartas ofensivas e calibração dos Chefes validada no `simulador/`.

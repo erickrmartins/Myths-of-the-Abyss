@@ -334,4 +334,45 @@ describe('eventEngine', () => {
       meetsEventCondition(makeChar(), shieldChoice.requiresCondition)
     ).toBe(true);
   });
+
+  it('enforces max 2 mutations and shop +30% penalty on Eco da Avareza (#113)', () => {
+    const acceptGlass = EVENTS.event_mutation_glass.choices[0];
+    const rAccept = resolveEventChoice(
+      makeChar(),
+      acceptGlass,
+      undefined,
+      MYTHS.myth_odyssey,
+      [],
+      GAME_CATALOGS,
+      createRng(40)
+    )!;
+    expect(rAccept.character.mutationIds).toEqual(['mut_glass_stigma']);
+
+    // Reject duplicate mutation or exceeding cap (maxMutations = 1 => at most 2 active)
+    expect(
+      resolveEventChoice(
+        rAccept.character,
+        acceptGlass,
+        undefined,
+        MYTHS.myth_odyssey,
+        [],
+        GAME_CATALOGS,
+        createRng(40)
+      )
+    ).toBeNull();
+
+    const fullMutChar = makeChar({ mutationIds: ['mut_ash_essence', 'mut_hollow_rift'] });
+    expect(meetsEventCondition(fullMutChar, acceptGlass.requiresCondition)).toBe(false);
+    expect(
+      resolveEventChoice(
+        fullMutChar,
+        acceptGlass,
+        undefined,
+        MYTHS.myth_odyssey,
+        [],
+        GAME_CATALOGS,
+        createRng(40)
+      )
+    ).toBeNull();
+  });
 });

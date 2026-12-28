@@ -142,7 +142,8 @@ export function previewMapNodeEncounter(
 
   const playerAgility = resolveCharacterCombatAgility(
     state.character,
-    catalogs.divineElements
+    catalogs.divineElements,
+    catalogs.mutations
   );
   const maxEnemyAgility = enemies.reduce(
     (max, item) => Math.max(max, item.effectiveAgility),
@@ -179,7 +180,8 @@ export function previewMapNodeEncounter(
 function buildProceduralMythMapNodes(
   myth: MythDefinition,
   rng: RngState,
-  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>
+  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>,
+  options?: { enableMutationEvents?: boolean }
 ): { nodes: MapNode[]; nextRng: RngState } {
   const edges = new Map<number, Map<number, Set<number>>>();
   const activeNodes = new Set<string>();
@@ -408,6 +410,12 @@ function buildProceduralMythMapNodes(
         const eventPool = [...myth.eventIds];
         if (myth.category !== 'MINOR' && catalogs?.events) {
           for (const ev of Object.values(catalogs.events)) {
+            if (ev.isMutationEvent) {
+              if (options?.enableMutationEvents && !eventPool.includes(ev.id)) {
+                eventPool.push(ev.id);
+              }
+              continue;
+            }
             if (ev.mythId === 'shared_key' && !eventPool.includes(ev.id)) {
               eventPool.push(ev.id);
             }
@@ -502,9 +510,10 @@ function buildProceduralMythMapNodes(
 export function buildMythMapWithRng(
   myth: MythDefinition,
   rng: RngState,
-  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>
+  catalogs?: Pick<GameCatalogs, 'events' | 'enemies'>,
+  options?: { enableMutationEvents?: boolean }
 ): { nodes: MapNode[]; nextRng: RngState } {
-  return buildProceduralMythMapNodes(myth, rng, catalogs);
+  return buildProceduralMythMapNodes(myth, rng, catalogs, options);
 }
 
 /**
