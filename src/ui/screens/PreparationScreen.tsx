@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { resolveDeckCard } from '../../core/deck/deckService';
-import { PREPARATION_HEAL_RATIO } from '../../core/events/preparationEngine';
+import { resolvePreparationHealRatio } from '../../core/events/preparationEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
@@ -28,64 +28,14 @@ export function PreparationScreen() {
     return null;
   }
 
-  const healAmount = Math.ceil(state.character.maxHp * PREPARATION_HEAL_RATIO);
+  const healRatio = resolvePreparationHealRatio(state.challengePactIds, catalogs);
+  const healAmount = Math.ceil(state.character.maxHp * healRatio);
   const deckTooSmall = state.character.deck.length <= 1;
   const upgradableCards = state.character.deck.filter((entry) => !entry.upgraded);
 
   if (prep.gachaFeedback?.resolved) {
     const won = prep.gachaFeedback.wonCard;
-    if (prep.upgradeFeedback?.resolved) {
-    const upgraded = prep.upgradeFeedback.upgradedCard;
     return (
-      <main
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 20,
-          backgroundImage: currentMyth
-            ? `linear-gradient(rgba(10, 12, 14, 0.72), rgba(10, 12, 14, 0.9)), url(${currentMyth.backdropPath})`
-            : undefined,
-          backgroundSize: 'cover',
-        }}
-      >
-        <section
-          className="panel"
-          style={{
-            maxWidth: 520,
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16,
-            alignItems: 'center',
-            textAlign: 'center',
-          }}
-          data-testid="upgrade-feedback-banner"
-        >
-          <RibbonTitle title="Tempera na Névoa Concluída" size="md" />
-          <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.96rem' }}>
-            {`"${prep.upgradeFeedback.cardName}" foi forjada em sua forma aprimorada:`}
-          </p>
-          <CardView card={upgraded} stats={state.character.stats} disabled />
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => {
-              playUiSfx('CLICK');
-              dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' });
-            }}
-            data-testid="dismiss-upgrade-feedback-btn"
-          >
-            Confirmar e Seguir ao Chefe
-          </button>
-        </section>
-      </main>
-    );
-  }
-
-  return (
       <main
         style={{
           flex: 1,
@@ -448,7 +398,7 @@ export function PreparationScreen() {
           }}
         >
           {hoveredOption === 'HEAL'
-            ? `Recupera 25% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
+            ? `Recupera ${Math.round(healRatio * 100)}% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
             : hoveredOption === 'UPGRADE'
             ? upgradableCards.length === 0
               ? 'Todas as cartas do baralho já foram aprimoradas (+).'

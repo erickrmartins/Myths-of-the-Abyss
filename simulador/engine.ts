@@ -61,6 +61,7 @@ export function simulateSingleCombat(params: {
     enemies: catalogs.enemies,
     challengePacts: catalogs.challengePacts,
     cards: catalogs.cards,
+    tempCards: catalogs.tempCards,
     preparedOfferings: catalogs.preparedOfferings,
   };
 

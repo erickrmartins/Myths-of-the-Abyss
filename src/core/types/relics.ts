@@ -43,6 +43,7 @@ export type CombatHookTrigger =
   | 'ON_TURN_START'
   | 'ON_ENEMY_TURN_START'
   | 'ON_ATTACK_PLAYED'
+  | 'ON_BOSS_ATTACKED'
   | 'ON_SKILL_PLAYED'
   | 'ON_STATUS_APPLIED'
   | 'ON_DAMAGE_TAKEN'
@@ -85,7 +86,8 @@ export type PassiveHookEffectKind =
   | 'ENEMY_APPLY_SELF_STATUS'
   | 'APPLY_PLAYER_STATUS'
   | 'ADD_TEMP_CARD_TO_DRAW'
-  | 'ENEMY_GOLD_SHIELD';
+  | 'ENEMY_GOLD_SHIELD'
+  | 'BOSS_PERMANENT_BLOCK_STEP';
 
 export type RelicEffectKind = PassiveHookEffectKind;
 

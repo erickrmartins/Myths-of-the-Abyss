@@ -7,6 +7,7 @@ import type { RngState } from '../rng/seededRng';
 import { nextInt, pickOne, shuffle } from '../rng/seededRng';
 import type {
   CardDefinition,
+  ChallengePactId,
   CharacterState,
   GameCatalogs,
   MythDefinition,
@@ -25,12 +26,40 @@ export const SHOP_CARD_UPGRADE_PRICE = 60;
 export const SHOP_REROLL_PRICE = 15;
 export const SHOP_CARD_OFFER_COUNT = 4;
 
+/**
+ * Resolves effective Shop price multiplier from active Challenge Pacts (#121 PACT_TAX).
+ */
+export function resolveShopPriceMultiplier(
+  challengePactIds?: readonly ChallengePactId[],
+  catalogs?: Pick<GameCatalogs, 'challengePacts'>
+): number {
+  const pactCatalog = catalogs?.challengePacts;
+  let multiplier = 1;
+  for (const id of challengePactIds ?? []) {
+    const pact =
+      pactCatalog && Object.prototype.hasOwnProperty.call(pactCatalog, id)
+        ? pactCatalog[id]
+        : undefined;
+    if (pact?.shopPriceMultiplier !== undefined) {
+      multiplier *= pact.shopPriceMultiplier;
+    } else if (!pactCatalog && id === 'PACT_TAX') {
+      multiplier *= 1.25;
+    }
+  }
+  return multiplier;
+}
+
+function scaleShopPrice(basePrice: number, multiplier: number): number {
+  return multiplier === 1 ? basePrice : Math.round(basePrice * multiplier);
+}
+
 function rollShopCardOffers(
   myth: MythDefinition,
   catalogs: GameCatalogs,
   rng: RngState,
   offerIdPrefix: string,
-  excludeCardIds: readonly string[] = []
+  excludeCardIds: readonly string[] = [],
+  priceMultiplier = 1
 ): { cardOffers: ShopOfferCard[]; nextRng: RngState } {
   const mythCards = myth.cardPoolIds
     .map((id) => catalogs.cards[id])
@@ -50,7 +79,7 @@ function rollShopCardOffers(
   const cardOffers: ShopOfferCard[] = selectedCards.map((card, index) => {
     const priceRoll = nextInt(nextRng, SHOP_CARD_PRICE_MIN, SHOP_CARD_PRICE_MAX);
     nextRng = priceRoll.nextRng;
-    const price =
+    const rawPrice =
       card.price !== undefined
         ? Math.min(
             SHOP_CARD_PRICE_MAX,
@@ -61,7 +90,7 @@ function rollShopCardOffers(
     return {
       offerId: `${offerIdPrefix}-${index}-${card.id}`,
       card,
-      price,
+      price: scaleShopPrice(rawPrice, priceMultiplier),
       sold: false,
     };
   });
@@ -70,7 +99,7 @@ function rollShopCardOffers(
 }
 
 /**
- * Generates deterministic Shop inventory (4 cards, 1 unique relic, 1 card removal option).
+ * Generates deterministic Shop inventory (4 cards, 1 unique relic, 1 prepared offering, card removal/upgrade).
  */
 export function createShopState(
   myth: MythDefinition,
@@ -78,13 +107,16 @@ export function createShopState(
   usedRelicEffectIds: readonly string[],
   catalogs: GameCatalogs,
   rng: RngState,
-  allowCardUpgrade = false
+  allowCardUpgrade = false,
+  priceMultiplier = 1
 ): { shopState: ShopState; nextRng: RngState } {
   const { cardOffers, nextRng: postCardsRng } = rollShopCardOffers(
     myth,
     catalogs,
     rng,
-    'shop-card'
+    'shop-card',
+    [],
+    priceMultiplier
   );
   let nextRng = postCardsRng;
 
@@ -103,7 +135,7 @@ export function createShopState(
     relicOffers.push({
       offerId: `shop-relic-0-${rolledRelic.relic.effectId}`,
       relic: rolledRelic.relic,
-      price: SHOP_RELIC_PRICE,
+      price: scaleShopPrice(SHOP_RELIC_PRICE, priceMultiplier),
       sold: false,
     });
   }
@@ -116,7 +148,7 @@ export function createShopState(
     offeringOffer = {
       offerId: `shop-offering-0-${pickedOffering.item.id}`,
       offering: pickedOffering.item,
-      price: pickedOffering.item.price,
+      price: scaleShopPrice(pickedOffering.item.price, priceMultiplier),
       sold: false,
     };
   }
@@ -126,12 +158,18 @@ export function createShopState(
       cardOffers,
       relicOffers,
       ...(offeringOffer ? { offeringOffer } : {}),
-      cardRemovalPrice: SHOP_CARD_REMOVAL_PRICE,
+      cardRemovalPrice: scaleShopPrice(SHOP_CARD_REMOVAL_PRICE, priceMultiplier),
       cardRemoved: false,
       ...(allowCardUpgrade
-        ? { cardUpgradePrice: SHOP_CARD_UPGRADE_PRICE, cardUpgraded: false }
+        ? {
+            cardUpgradePrice: scaleShopPrice(
+              SHOP_CARD_UPGRADE_PRICE,
+              priceMultiplier
+            ),
+            cardUpgraded: false,
+          }
         : {}),
-      rerollPrice: SHOP_REROLL_PRICE,
+      rerollPrice: scaleShopPrice(SHOP_REROLL_PRICE, priceMultiplier),
       rerolled: false,
     },
     nextRng,
@@ -146,7 +184,8 @@ export function rerollShopCards(
   character: CharacterState,
   shopState: ShopState,
   catalogs: GameCatalogs,
-  rng: RngState
+  rng: RngState,
+  priceMultiplier = 1
 ): { character: CharacterState; shopState: ShopState; nextRng: RngState } | null {
   const price = shopState.rerollPrice ?? SHOP_REROLL_PRICE;
   if (shopState.rerolled || character.gold < price) {
@@ -159,7 +198,8 @@ export function rerollShopCards(
     catalogs,
     rng,
     'shop-reroll-card',
-    currentCardIds
+    currentCardIds,
+    priceMultiplier
   );
 
   return {

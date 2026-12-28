@@ -9,6 +9,7 @@ import type {
   CharacterState,
   EventChoice,
   EventChoiceOutcome,
+  EventCondition,
   GameCatalogs,
   ModifierDefinition,
   MythDefinition,
@@ -16,6 +17,40 @@ import type {
   Stats,
 } from '../types';
 import { rollUniqueRelic } from './relicPool';
+
+/**
+ * Pure prerequisite check shared by eventEngine, EventScreen, and headless simulator (#111).
+ */
+export function meetsEventCondition(
+  character: Pick<CharacterState, 'stats' | 'divineElementIds' | 'deck' | 'keyCharges'>,
+  condition?: EventCondition
+): boolean {
+  if (!condition) {
+    return true;
+  }
+  if (condition.minStat) {
+    const current = character.stats[condition.minStat.stat] ?? 0;
+    if (current < condition.minStat.value) {
+      return false;
+    }
+  }
+  if (
+    condition.minDivineElements !== undefined &&
+    character.divineElementIds.length < condition.minDivineElements
+  ) {
+    return false;
+  }
+  if (
+    condition.requiresCardId !== undefined &&
+    !character.deck.some((c) => c.cardId === condition.requiresCardId)
+  ) {
+    return false;
+  }
+  if (condition.requiresKeyCharge && (character.keyCharges ?? 1) < 1) {
+    return false;
+  }
+  return true;
+}
 
 const STAT_KEYS: readonly StatKey[] = [
   'strength',
@@ -123,6 +158,9 @@ export function resolveEventChoice(
     return null;
   }
   if (choice.requiresDeckCard && character.deck.length <= 1) {
+    return null;
+  }
+  if (!meetsEventCondition(character, choice.requiresCondition)) {
     return null;
   }
   const targetObj =

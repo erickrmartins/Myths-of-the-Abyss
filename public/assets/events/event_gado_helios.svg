@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">
+  <defs>
+    <linearGradient id="bgHelios" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171612"/><stop offset="56%" stop-color="#767367"/><stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <filter id="glowH"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect width="260" height="260" fill="url(#bgHelios)"/>
+  <circle cx="130" cy="86" r="36" fill="#9E7D4A" opacity="0.34" filter="url(#glowH)"/>
+  <circle cx="130" cy="86" r="22" stroke="#CFD4D6" stroke-width="1.6" fill="none" opacity="0.8"/>
+  <path d="M0 198 Q80 186 164 196 T260 192 V260 H0 Z" fill="#050608"/>
+  <path d="M74 198 V176 Q92 170 108 176 V198 Z" fill="#050608"/>
+  <path d="M70 172 Q76 160 82 170 M104 172 Q112 160 116 170" stroke="#9E7D4A" stroke-width="2" fill="none"/>
+</svg>

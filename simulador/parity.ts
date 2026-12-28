@@ -378,5 +378,39 @@ export function runParityChecks(): void {
   });
   assert.equal(offSim.won, true);
 
+  // Verify Wave 3 parity: Fafnir Gold Shield + Loki tempCards + PACT_ARMORED_ELITES + conditional events
+  const fafnirCtx = initCombat(
+    { ...baseState.character, hp: 50, maxHp: 50, gold: 42 },
+    [GAME_CATALOGS.enemies.fafnir],
+    createRng(93),
+    GAME_CATALOGS.relicEffects,
+    {
+      isBossCombat: true,
+      isEliteCombat: false,
+      hookCatalogs: {
+        cards: GAME_CATALOGS.cards,
+        tempCards: GAME_CATALOGS.tempCards,
+        enemies: GAME_CATALOGS.enemies,
+      },
+    }
+  );
+  assert.equal(fafnirCtx.combat.enemies[0]?.block, 42);
+  const elitePactCtx = initCombat(
+    baseState.character,
+    [GAME_CATALOGS.enemies.prototipo_talos],
+    createRng(94),
+    GAME_CATALOGS.relicEffects,
+    {
+      isBossCombat: false,
+      isEliteCombat: true,
+      challengePactIds: ['PACT_ARMORED_ELITES'],
+      hookCatalogs: {
+        cards: GAME_CATALOGS.cards,
+        challengePacts: GAME_CATALOGS.challengePacts,
+      },
+    }
+  );
+  assert.ok((elitePactCtx.combat.enemies[0]?.block ?? 0) >= 8);
+
   console.log('[PARITY OK] Todos os testes de paridade com src/core passaram.');
 }

@@ -1,6 +1,6 @@
 import type { CardDefinition } from './cards';
 import type { PassiveHookDescriptor, RelicInstance } from './relics';
-import type { Stats } from './stats';
+import type { StatKey, Stats } from './stats';
 
 /**
  * Rewards, Shops, Preparation (Hex 9), and Narrative Events.
@@ -92,12 +92,21 @@ export interface EventChoiceOutcome {
   applyModifierId?: string;
 }
 
+export interface EventCondition {
+  minStat?: { stat: StatKey; value: number };
+  minDivineElements?: number;
+  requiresCardId?: string;
+  requiresKeyCharge?: boolean;
+  label?: string;
+}
+
 export interface EventChoice {
   id: string;
   label: string;
   description: string;
   requiresGold?: number;
   requiresDeckCard?: boolean;
+  requiresCondition?: EventCondition;
   outcome: EventChoiceOutcome;
 }
 

@@ -122,6 +122,7 @@ export interface OpeningEchoDefinition {
 export interface GameCatalogs {
   races: Record<string, RaceDefinition>;
   cards: Record<string, CardDefinition>;
+  tempCards?: Record<string, CardDefinition>;
   enemies: Record<string, EnemyDefinition>;
   myths: Record<string, MythDefinition>;
   divineElements: Record<string, DivineElementDefinition>;

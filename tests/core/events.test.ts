@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  meetsEventCondition,
   previewEventOutcomeHpAndStats,
   resolveEventChoice,
 } from '../../src/core/events/eventEngine';
@@ -269,5 +270,68 @@ describe('eventEngine', () => {
     )!;
     expect(rChallenge.character.relics.length).toBe(1);
     expect(rChallenge.triggerCombatEnemyIds).toEqual(['cao_ortro']);
+  });
+
+  it('enforces conditional requiresCondition across Myth and transversal Key events (#111)', () => {
+    const lowStatsChar = makeChar({
+      gold: 50,
+      stats: { strength: 1, agility: 1, intellect: 1, constitution: 1 },
+      divineElementIds: [],
+      keyCharges: 0,
+      deck: toDeck(CARDS.starter_strike, CARDS.starter_potion),
+    });
+
+    // Stat gating (event_asas_cera requires Intellect >= 2)
+    const craftWings = EVENTS.event_asas_cera.choices[0];
+    expect(meetsEventCondition(lowStatsChar, craftWings.requiresCondition)).toBe(false);
+    expect(
+      resolveEventChoice(
+        lowStatsChar,
+        craftWings,
+        undefined,
+        MYTHS.myth_daedalus,
+        [],
+        GAME_CATALOGS,
+        createRng(16)
+      )
+    ).toBeNull();
+
+    const highIntChar = makeChar({
+      stats: { strength: 1, agility: 1, intellect: 3, constitution: 1 },
+    });
+    const craftRes = resolveEventChoice(
+      highIntChar,
+      craftWings,
+      undefined,
+      MYTHS.myth_daedalus,
+      [],
+      GAME_CATALOGS,
+      createRng(16)
+    )!;
+    expect(craftRes.character.stats.agility).toBe(2);
+    expect(craftRes.character.gold).toBe(37);
+
+    // Key charge gating & Divine blessing gating on shared_key events
+    const keyThresholdChoice = EVENTS.event_key_threshold.choices[0];
+    expect(meetsEventCondition(lowStatsChar, keyThresholdChoice.requiresCondition)).toBe(false);
+    expect(
+      meetsEventCondition({ ...lowStatsChar, keyCharges: 1 }, keyThresholdChoice.requiresCondition)
+    ).toBe(true);
+
+    const archiveChoice = EVENTS.event_key_archive.choices[0];
+    expect(meetsEventCondition(highIntChar, archiveChoice.requiresCondition)).toBe(false);
+    expect(
+      meetsEventCondition(
+        { ...highIntChar, divineElementIds: ['deity_hephaestus'] },
+        archiveChoice.requiresCondition
+      )
+    ).toBe(true);
+
+    // Card requirement gating (event_fogueira_brynhild requires starter_defend)
+    const shieldChoice = EVENTS.event_fogueira_brynhild.choices[1];
+    expect(meetsEventCondition(lowStatsChar, shieldChoice.requiresCondition)).toBe(false);
+    expect(
+      meetsEventCondition(makeChar(), shieldChoice.requiresCondition)
+    ).toBe(true);
   });
 });

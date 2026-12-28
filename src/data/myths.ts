@@ -22,7 +22,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     ],
     eliteEnemyIds: ['prototipo_talos'],
     bossEnemyId: 'minotauro',
-    eventIds: ['event_fio_ariadne'],
+    eventIds: ['event_fio_ariadne', 'event_asas_cera'],
     divineElementIds: [
       'deity_hephaestus',
       'deity_artemis',
@@ -226,7 +226,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     ],
     eliteEnemyIds: ['polifemo'],
     bossEnemyId: 'cila',
-    eventIds: ['event_circe_moly'],
+    eventIds: ['event_circe_moly', 'event_mastro_sereias', 'event_gado_helios'],
     divineElementIds: [
       'deity_poseidon',
       'deity_zeus',
@@ -429,7 +429,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     ],
     eliteEnemyIds: ['fenrir'],
     bossEnemyId: 'loki',
-    eventIds: ['event_jormungandr'],
+    eventIds: ['event_jormungandr', 'event_fonte_mimir'],
     divineElementIds: [],
     relicVisualIds: [
       'visual_loki_boots',
@@ -622,7 +622,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     basicEnemyIds: ['serpente_orochi', 'oni_nevoa', 'kappa_rio_hi', 'tengu_corvo'],
     eliteEnemyIds: ['cabeca_desgarrada'],
     bossEnemyId: 'yamata_no_orochi',
-    eventIds: ['event_oito_barris'],
+    eventIds: ['event_oito_barris', 'event_espelho_aguas'],
     divineElementIds: ['deity_susanoo', 'deity_tsukuyomi', 'deity_omoikane', 'deity_amaterasu'],
     relicVisualIds: [
       'visual_kushinada_comb',
@@ -676,7 +676,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     basicEnemyIds: ['ulfhedinn', 'loba_siggeir', 'anao_andvari', 'serpente_gnitaheidr'],
     eliteEnemyIds: ['regin_ferreiro'],
     bossEnemyId: 'fafnir',
-    eventIds: ['event_andvaranaut'],
+    eventIds: ['event_andvaranaut', 'event_fogueira_brynhild'],
     divineElementIds: ['deity_sigurd', 'deity_brynhild', 'deity_odin_volsung', 'deity_sigmund'],
     relicVisualIds: [
       'visual_gram_shard',
@@ -730,7 +730,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     basicEnemyIds: ['cria_equidna', 'hidra_menor', 'cao_ortro', 'harpia_tempestade'],
     eliteEnemyIds: ['equidna'],
     bossEnemyId: 'tifon',
-    eventIds: ['event_tendoes_zeus'],
+    eventIds: ['event_tendoes_zeus', 'event_monte_cassio'],
     divineElementIds: [],
     relicVisualIds: [
       'visual_typhon_ash',

@@ -400,6 +400,27 @@ export function EnemyStageView({
         statuses={dead ? { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 } : enemy.statuses}
         width={enemy.category === 'BOSS' ? 224 : 196}
       />
+
+      {!dead && enemy.traitSummary && (
+        <div
+          data-testid={`enemy-trait-${enemy.definitionId}`}
+          title={`${enemy.traitTitle ?? 'Traço'}: ${enemy.traitSummary}`}
+          style={{
+            marginTop: 2,
+            maxWidth: 232,
+            padding: '2px 7px',
+            borderRadius: 3,
+            fontSize: '0.68rem',
+            lineHeight: 1.25,
+            textAlign: 'center',
+            color: '#d6be96',
+            background: 'rgba(12, 11, 9, 0.88)',
+            border: '1px solid rgba(158, 125, 74, 0.52)',
+          }}
+        >
+          <strong>{enemy.traitTitle}:</strong> {enemy.traitSummary}
+        </div>
+      )}
     </div>
   );
 }

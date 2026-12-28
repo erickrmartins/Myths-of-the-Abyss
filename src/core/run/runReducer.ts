@@ -1,5 +1,8 @@
 import { createStarterDeck } from '../deck/deckService';
-import { createShopState } from '../events/shopEngine';
+import {
+  createShopState,
+  resolveShopPriceMultiplier,
+} from '../events/shopEngine';
 import {
   buildMythMapWithRng,
   canSelectMapNode,
@@ -210,7 +213,8 @@ export function runReducer(
             state.usedRelicEffectIds,
             catalogs,
             enteredState.rng,
-            state.currentMythIndex >= 1
+            state.currentMythIndex >= 1,
+            resolveShopPriceMultiplier(state.challengePactIds, catalogs)
           );
           return {
             ...enteredState,

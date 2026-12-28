@@ -405,8 +405,16 @@ function buildProceduralMythMapNodes(
 
       let rolledEventId: string | undefined;
       if (type === 'EVENT') {
-        if (myth.eventIds.length > 0) {
-          const pickedEvent = pickOne(myth.eventIds, currentRng);
+        const eventPool = [...myth.eventIds];
+        if (myth.category !== 'MINOR' && catalogs?.events) {
+          for (const ev of Object.values(catalogs.events)) {
+            if (ev.mythId === 'shared_key' && !eventPool.includes(ev.id)) {
+              eventPool.push(ev.id);
+            }
+          }
+        }
+        if (eventPool.length > 0) {
+          const pickedEvent = pickOne(eventPool, currentRng);
           currentRng = pickedEvent.nextRng;
           rolledEventId = pickedEvent.item;
         } else {

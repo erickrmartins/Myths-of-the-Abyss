@@ -1,12 +1,18 @@
 import { applyDivineElementChoice } from '../divine/divineEngine';
 import { resolveEventChoice } from '../events/eventEngine';
-import { applyPreparationGacha, applyPreparationHeal, applyPreparationUpgrade } from '../events/preparationEngine';
+import {
+  applyPreparationGacha,
+  applyPreparationHeal,
+  applyPreparationUpgrade,
+  resolvePreparationHealRatio,
+} from '../events/preparationEngine';
 import {
   buyShopCard,
   buyShopOffering,
   buyShopRelic,
   removeShopCard,
   rerollShopCards,
+  resolveShopPriceMultiplier,
   upgradeShopCard,
 } from '../events/shopEngine';
 import { buildMythMapWithRng, completeMapNode } from '../map/mapEngine';
@@ -127,7 +133,8 @@ export function handleShopAction(
         state.character,
         state.shopState,
         catalogs,
-        state.rng
+        state.rng,
+        resolveShopPriceMultiplier(state.challengePactIds, catalogs)
       );
       return res
         ? {
@@ -168,7 +175,11 @@ export function handlePreparationAction(
       ) {
         return state;
       }
-      const healed = applyPreparationHeal(state.character);
+      const healRatio = resolvePreparationHealRatio(
+        state.challengePactIds,
+        catalogs
+      );
+      const healed = applyPreparationHeal(state.character, healRatio);
       const nextMapNodes = state.currentNodeId
         ? completeMapNode(state.currentMapNodes, state.currentNodeId)
         : state.currentMapNodes;
