@@ -1,5 +1,5 @@
 import type { CardDefinition } from './cards';
-import type { RelicInstance } from './relics';
+import type { PassiveHookDescriptor, RelicInstance } from './relics';
 import type { Stats } from './stats';
 
 /**
@@ -31,11 +31,29 @@ export interface ShopOfferRelic {
   sold: boolean;
 }
 
+export interface PreparedOfferingDefinition {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  combatHooks: PassiveHookDescriptor[];
+}
+
+export interface ShopOfferOffering {
+  offerId: string;
+  offering: PreparedOfferingDefinition;
+  price: number;
+  sold: boolean;
+}
+
 export interface ShopState {
   cardOffers: ShopOfferCard[];
   relicOffers: ShopOfferRelic[];
+  offeringOffer?: ShopOfferOffering;
   cardRemovalPrice: number;
   cardRemoved: boolean;
+  cardUpgradePrice?: number;
+  cardUpgraded?: boolean;
   rerollPrice?: number;
   rerolled?: boolean;
 }
@@ -46,10 +64,18 @@ export interface GachaFeedback {
   discardedCardName: string;
 }
 
+export interface UpgradeFeedback {
+  resolved: true;
+  cardName: string;
+  upgradedCard: CardDefinition;
+}
+
 export interface PreparationState {
   healUsed: boolean;
   gachaUsed: boolean;
+  upgradeUsed?: boolean;
   gachaFeedback?: GachaFeedback;
+  upgradeFeedback?: UpgradeFeedback;
 }
 
 export interface EventChoiceOutcome {

@@ -4,7 +4,12 @@ import {
   resolveCardAttackDamage,
   resolveCardBaseValue,
 } from '../../core/combat/resolveCardValue';
-import type { CardDefinition, Stats, StatusId } from '../../core/types';
+import type {
+  CardDefinition,
+  PassiveHookDescriptor,
+  Stats,
+  StatusId,
+} from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
 import { CardArtwork } from './CardArtwork';
 import styles from './CardView.module.css';
@@ -122,6 +127,65 @@ function renderDynamicLine(
   });
 }
 
+function renderPowerHookLines(
+  hooks: readonly PassiveHookDescriptor[],
+  stats: Stats
+) {
+  return hooks.map((hook, idx) => {
+    const scaled = hook.scaleStat
+      ? Math.round(stats[hook.scaleStat] * (hook.scaleRatio ?? 1))
+      : 0;
+    const val = (hook.value ?? 0) + scaled;
+
+    if (hook.effectKind === 'DAMAGE_WEAKEST_ENEMY') {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#d6be96' }}>
+          Poder: fim do turno (5+ Def.) causa <strong>{val}</strong> ao mais ferido.
+        </span>
+      );
+    }
+    if (hook.effectKind === 'DAMAGE_WEAKENED_ENEMIES') {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#d6be96' }}>
+          Poder: fim do turno causa <strong>{val}</strong> em alvos com Fraqueza.
+        </span>
+      );
+    }
+    if (
+      hook.effectKind === 'APPLY_ALL_ENEMIES_STATUS' &&
+      hook.trigger === 'ON_STATUS_APPLIED'
+    ) {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#9ea882' }}>
+          Poder: ao aplicar Veneno, +{val} Veneno em todos.
+        </span>
+      );
+    }
+    if (hook.effectKind === 'GAIN_BLOCK' && hook.trigger === 'ON_SKILL_PLAYED') {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#9ab4b8' }}>
+          Poder: 1ª Habilidade/turno concede +{val} Defesa.
+        </span>
+      );
+    }
+    if (hook.effectKind === 'GAIN_BLOCK' && hook.trigger === 'ON_STATUS_APPLIED') {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#9ab4b8' }}>
+          Poder: ao aplicar Queim./Ven., +{val} Defesa.
+        </span>
+      );
+    }
+    if (hook.effectKind === 'APPLY_SELF_STATUS' && hook.statusId === 'STRENGTH') {
+      return (
+        <span key={hook.id ?? idx} style={{ color: '#d6be96' }}>
+          Poder: {hook.turnParity === 'EVEN' ? 'turnos pares' : 'todo turno'} +{val} Força.
+        </span>
+      );
+    }
+    return null;
+  });
+}
+
 /**
  * 2-zone Shadow-Stone Gothic Card matching the uploaded LIMBO card reference:
  * - Upper 64% full-bleed monochrome chiaroscuro art through carved frame cutout
@@ -190,6 +254,15 @@ export function CardView({
       />
 
       <span className={styles.cost}>{card.cost}</span>
+      {card.name.endsWith('+') && (
+        <span
+          className={styles.upgradeBadge}
+          data-testid={`card-upgrade-badge-${card.id}`}
+          title="Carta Aprimorada (+)"
+        >
+          ◆+
+        </span>
+      )}
       <span
         className={`${styles.kindPill} ${
           card.type === 'ATTACK'
@@ -203,15 +276,26 @@ export function CardView({
       </span>
 
       <div className={styles.descChamber}>
-        <span className={styles.name}>{card.name}</span>
+        <span
+          className={styles.name}
+          style={card.name.endsWith('+') ? { color: '#e6d1a4' } : undefined}
+        >
+          {card.name}
+        </span>
         <div className={styles.descBody}>
           {stats ? renderDynamicLine(card, stats, statuses) : card.description}
+          {stats &&
+            card.powerHooks &&
+            card.powerHooks.length > 0 &&
+            renderPowerHookLines(card.powerHooks, stats)}
           {card.exhaust && stats && (
             <span style={{ color: '#898F92', fontStyle: 'italic' }}> Exaure.</span>
           )}
-          {card.type === 'POWER' && stats && (
-            <span style={{ color: '#9ab4b8', fontStyle: 'italic' }}> Poder.</span>
-          )}
+          {card.type === 'POWER' &&
+            stats &&
+            (!card.powerHooks || card.powerHooks.length === 0) && (
+              <span style={{ color: '#9ab4b8', fontStyle: 'italic' }}> Poder.</span>
+            )}
         </div>
         {footerLabel && <div className={styles.footerAction}>{footerLabel}</div>}
       </div>

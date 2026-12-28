@@ -70,8 +70,28 @@ export function DeckModal() {
               const el = catalogs.divineElements[id];
               if (!el) return null;
               return (
-                <div key={id} className="badge" style={{ color: '#cfd4d6', borderColor: 'rgba(158, 125, 74, 0.45)' }}>
-                  {el.deityName} — {el.elementName}
+                <div
+                  key={id}
+                  className="badge"
+                  data-testid={`deck-divine-${id}`}
+                  style={{
+                    color: '#cfd4d6',
+                    borderColor: 'rgba(158, 125, 74, 0.45)',
+                    display: 'inline-flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 2,
+                    padding: '5px 10px',
+                  }}
+                >
+                  <strong style={{ fontSize: '0.78rem' }}>
+                    {el.deityName} — {el.elementName}
+                  </strong>
+                  {el.passiveSummary && (
+                    <span style={{ fontSize: '0.7rem', color: '#d6be96', fontWeight: 500 }}>
+                      {el.passiveSummary}
+                    </span>
+                  )}
                 </div>
               );
             })}

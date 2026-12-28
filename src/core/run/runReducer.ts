@@ -54,6 +54,7 @@ export function createInitialRunState(
       divineElementIds: [],
       relics: [],
       mutationIds: [],
+      keyCharges: 1,
     },
     mythOrder: [],
     currentMythIndex: 0,
@@ -208,7 +209,8 @@ export function runReducer(
             nextChar,
             state.usedRelicEffectIds,
             catalogs,
-            enteredState.rng
+            enteredState.rng,
+            state.currentMythIndex >= 1
           );
           return {
             ...enteredState,
@@ -221,7 +223,11 @@ export function runReducer(
         case 'PREPARATION':
           return {
             ...enteredState,
-            preparationState: { healUsed: false, gachaUsed: false },
+            preparationState: {
+              healUsed: false,
+              gachaUsed: false,
+              upgradeUsed: false,
+            },
             phase: 'PREPARATION',
           };
 
@@ -245,6 +251,7 @@ export function runReducer(
     }
 
     case 'PLAY_CARD':
+    case 'USE_ANCESTRAL_KEY':
     case 'END_PLAYER_TURN':
     case 'ACKNOWLEDGE_COMBAT_DEFEAT':
       return handleCombatAction(state, action, catalogs);
@@ -257,13 +264,16 @@ export function runReducer(
 
     case 'BUY_SHOP_CARD':
     case 'BUY_SHOP_RELIC':
+    case 'BUY_SHOP_OFFERING':
     case 'REMOVE_SHOP_CARD':
+    case 'UPGRADE_SHOP_CARD':
     case 'REROLL_SHOP':
     case 'LEAVE_SHOP':
       return handleShopAction(state, action, catalogs);
 
     case 'CHOOSE_PREPARATION_HEAL':
     case 'CHOOSE_PREPARATION_GACHA':
+    case 'CHOOSE_PREPARATION_UPGRADE':
     case 'DISMISS_PREPARATION_FEEDBACK':
       return handlePreparationAction(state, action, catalogs);
 

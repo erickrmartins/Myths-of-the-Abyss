@@ -1,12 +1,17 @@
-import { addCardToDeck, removeCardFromDeck } from '../deck/deckService';
+import {
+  addCardToDeck,
+  removeCardFromDeck,
+  upgradeCardInDeck,
+} from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
-import { nextInt, shuffle } from '../rng/seededRng';
+import { nextInt, pickOne, shuffle } from '../rng/seededRng';
 import type {
   CardDefinition,
   CharacterState,
   GameCatalogs,
   MythDefinition,
   ShopOfferCard,
+  ShopOfferOffering,
   ShopOfferRelic,
   ShopState,
 } from '../types';
@@ -16,6 +21,7 @@ export const SHOP_CARD_PRICE_MIN = 25;
 export const SHOP_CARD_PRICE_MAX = 55;
 export const SHOP_RELIC_PRICE = 75;
 export const SHOP_CARD_REMOVAL_PRICE = 40;
+export const SHOP_CARD_UPGRADE_PRICE = 60;
 export const SHOP_REROLL_PRICE = 15;
 export const SHOP_CARD_OFFER_COUNT = 4;
 
@@ -71,7 +77,8 @@ export function createShopState(
   character: CharacterState,
   usedRelicEffectIds: readonly string[],
   catalogs: GameCatalogs,
-  rng: RngState
+  rng: RngState,
+  allowCardUpgrade = false
 ): { shopState: ShopState; nextRng: RngState } {
   const { cardOffers, nextRng: postCardsRng } = rollShopCardOffers(
     myth,
@@ -101,12 +108,29 @@ export function createShopState(
     });
   }
 
+  let offeringOffer: ShopOfferOffering | undefined;
+  const offeringsPool = Object.values(catalogs.preparedOfferings ?? {});
+  if (offeringsPool.length > 0) {
+    const pickedOffering = pickOne(offeringsPool, nextRng);
+    nextRng = pickedOffering.nextRng;
+    offeringOffer = {
+      offerId: `shop-offering-0-${pickedOffering.item.id}`,
+      offering: pickedOffering.item,
+      price: pickedOffering.item.price,
+      sold: false,
+    };
+  }
+
   return {
     shopState: {
       cardOffers,
       relicOffers,
+      ...(offeringOffer ? { offeringOffer } : {}),
       cardRemovalPrice: SHOP_CARD_REMOVAL_PRICE,
       cardRemoved: false,
+      ...(allowCardUpgrade
+        ? { cardUpgradePrice: SHOP_CARD_UPGRADE_PRICE, cardUpgraded: false }
+        : {}),
       rerollPrice: SHOP_REROLL_PRICE,
       rerolled: false,
     },
@@ -250,6 +274,72 @@ export function removeShopCard(
     shopState: {
       ...shopState,
       cardRemoved: true,
+    },
+  };
+}
+
+/**
+ * Purchases a single-combat Prepared Offering (#112), filling/replacing the run's 1-slot buffer.
+ */
+export function buyShopOffering(
+  character: CharacterState,
+  shopState: ShopState,
+  offerId: string
+): {
+  character: CharacterState;
+  shopState: ShopState;
+  preparedOfferingId: string;
+} | null {
+  const offer = shopState.offeringOffer;
+  if (!offer || offer.offerId !== offerId || offer.sold || character.gold < offer.price) {
+    return null;
+  }
+
+  return {
+    character: {
+      ...character,
+      gold: character.gold - offer.price,
+    },
+    shopState: {
+      ...shopState,
+      offeringOffer: { ...offer, sold: true },
+    },
+    preparedOfferingId: offer.offering.id,
+  };
+}
+
+/**
+ * Upgrades 1 non-upgraded card permanently in the Shop for Act 2-3 gold sink (#105).
+ */
+export function upgradeShopCard(
+  character: CharacterState,
+  shopState: ShopState,
+  deckTarget: number | { uid?: string; deckIndex?: number }
+): { character: CharacterState; shopState: ShopState } | null {
+  const price = shopState.cardUpgradePrice;
+  if (
+    price === undefined ||
+    shopState.cardUpgraded ||
+    character.gold < price
+  ) {
+    return null;
+  }
+  const targetObj =
+    typeof deckTarget === 'number' ? { deckIndex: deckTarget } : deckTarget;
+  const upgradedRes = upgradeCardInDeck(character.deck, targetObj);
+  if (!upgradedRes) {
+    return null;
+  }
+
+  return {
+    character: {
+      ...character,
+      gold: character.gold - price,
+      deck: upgradedRes.deck,
+    },
+    shopState: {
+      ...shopState,
+      cardUpgraded: true,
     },
   };
 }

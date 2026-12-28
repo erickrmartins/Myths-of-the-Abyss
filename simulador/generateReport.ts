@@ -41,6 +41,12 @@ function fmtNum(v: number): string {
   return v.toFixed(1);
 }
 
+function fmtBandStatus(v: number, min: number, max: number): string {
+  if (v < min) return `abaixo da meta ${min}%–${max}%`;
+  if (v > max) return `acima da meta ${min}%–${max}%`;
+  return `dentro da meta ${min}%–${max}%`;
+}
+
 /**
  * Generates `/simulador/RELATORIO.md` deterministically from `simulador/results.json`.
  */
@@ -93,7 +99,7 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   lines.push('## 2. Verificação Pós-Rebalanceamento (`#94–#100`) nas Metas Oficiais');
   lines.push('');
   lines.push('### 1. Curva gradual Ato I → Ato II → Ato III e taxas dentro da meta Roguelite Desafiador');
-  lines.push(`- **Evidência empírica:** Nas \`1.000\` campanhas \`defensivo\`, **${fmtPct(cb.byProfile.defensivo.act1ClearRate)}** vencem o Ato 1, **${fmtPct(cb.byProfile.defensivo.act2ClearRate)}** vencem o Ato 2 e **${fmtPct(cb.byProfile.defensivo.winRate)}** vencem a campanha inteira (dentro da meta \`35%–45%\`; antes do ajuste era \`85,3%\`, com \`99,2%\` no Ato 3).`);
+  lines.push(`- **Evidência empírica:** Nas \`1.000\` campanhas \`defensivo\`, **${fmtPct(cb.byProfile.defensivo.act1ClearRate)}** vencem o Ato 1, **${fmtPct(cb.byProfile.defensivo.act2ClearRate)}** vencem o Ato 2 e **${fmtPct(cb.byProfile.defensivo.winRate)}** vencem a campanha inteira (${fmtBandStatus(cb.byProfile.defensivo.winRate, 35, 45)}; antes do ajuste era \`85,3%\`, com \`99,2%\` no Ato 3).`);
   lines.push(`- No snapshot real pré-chefe, **Loki** (\`${fmtPct(findGroup('vs Loki').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Loki').winRates.agressivo)}\` agr) e **Tífon** (\`${fmtPct(findGroup('vs Tífon').winRates.defensivo)}\` def / \`${fmtPct(findGroup('vs Tífon').winRates.agressivo)}\` agr, restando \`${fmtNum(findGroup('vs Tífon').avgRemainingHp.defensivo)}/${d.snapshots.act3PreBoss.maxHp} HP\`) atuam como os maiores exames de Ato III (entradas básicas apocalípticas: \`${fmtPct(minApocAle)}–100,0%\`).`);
   lines.push('');
   lines.push('### 2. Paridade entre mitos da mesma categoria (`Dédalo` vs `Orochi`, `Odisseia` vs `Völsungos`, `Ragnarök` vs `Tifonomaquia`)');
@@ -102,7 +108,7 @@ export function writeSimulationReport(resultsPath?: string, outPath?: string): s
   lines.push(`- **Ato 2 & Rotas:** **Loba de Siggeir + Serpente de Gnitaheiðr** registra **${fmtPct(findGroup('Loba Siggeir').winRates.agressivo)}** (\`agressivo\`) / **${fmtPct(findGroup('Loba Siggeir').winRates.defensivo)}** (\`defensivo\`). Nas 8 combinações de rotas \`defensivo\`, a vitória varia entre **${fmtPct(minRouteDef)}** e **${fmtPct(maxRouteDef)}**.`);
   lines.push('');
   lines.push(`### 3. Equilíbrio entre arquétipos (\`Defensivo ${fmtPct(cb.byProfile.defensivo.winRate)}\` vs \`Agressivo ${fmtPct(cb.byProfile.agressivo.winRate)}\`) e Bônus Iniciais`);
-  lines.push(`- \`aleatorio\` fecha em **${fmtPct(cb.byProfile.aleatorio.winRate)}** (\`<= 1%\`; \`${fmtPct(cb.byProfile.aleatorio.act1ClearRate)}\` passam do Ato 1), \`agressivo\` vence **${fmtPct(cb.byProfile.agressivo.winRate)}** (dentro da meta \`20%–30%\`, apoiado por Defesa/Roubo de Vida em Atq. e cura rápida \`+8 HP\` em vitórias \`<= 3t\`), e \`defensivo\` vence **${fmtPct(cb.byProfile.defensivo.winRate)}** (dentro da meta \`35%–45%\`).`);
+  lines.push(`- \`aleatorio\` fecha em **${fmtPct(cb.byProfile.aleatorio.winRate)}** (\`<= 1%\`; \`${fmtPct(cb.byProfile.aleatorio.act1ClearRate)}\` passam do Ato 1), \`agressivo\` vence **${fmtPct(cb.byProfile.agressivo.winRate)}** (${fmtBandStatus(cb.byProfile.agressivo.winRate, 20, 30)}, apoiado por Defesa/Roubo de Vida em Atq. e cura rápida \`+8 HP\` em vitórias \`<= 3t\`), e \`defensivo\` vence **${fmtPct(cb.byProfile.defensivo.winRate)}** (${fmtBandStatus(cb.byProfile.defensivo.winRate, 35, 45)}).`);
   lines.push(`- Bônus iniciais (\`defensivo\`, \`500\` runs): **\`+75 Ouro\`** atinge **${fmtPct(d.campaignsBonusGold.def)}** vs **\`+1 Agilidade\`** **${fmtPct(d.campaignsBonusAgi.def)}** (diferença de \`${Math.abs(d.campaignsBonusAgi.def - d.campaignsBonusGold.def).toFixed(1)} pp\` < \`5 pp\`, vs \`10,1 pp\` anterior). \`agressivo\` atinge \`${fmtPct(d.campaignsBonusGold.agr)}\` / \`${fmtPct(d.campaignsBonusAgi.agr)}\`.`);
   lines.push('');
   lines.push('### 4. Teto de `Veneno` (`#71`) equilibrado com escalamento de Ato 2–3');

@@ -11,6 +11,7 @@ import {
   rollUniqueRelic,
 } from '../../src/core/events/relicPool';
 import { createRng } from '../../src/core/rng/seededRng';
+import { createInitialRunState, runReducer } from '../../src/core/run/runReducer';
 import type {
   CharacterState,
   DeckCardInstance,
@@ -472,5 +473,78 @@ describe('relics complete coverage & deck reshuffle', () => {
     expect(turn2.combat.maxEnergy).toBe(4);
     expect(turn2.combat.energy).toBe(4);
     expect(turn2.combat.firedHookKeysThisTurn).toEqual([]);
+  });
+
+  it('activates all 3 Shop Offerings on combat start and consumes preparedOfferingId cleanly (#112)', () => {
+    const enemy = GAME_CATALOGS.enemies.tributo_perdido;
+    const baseChar = makeChar({
+      deck: toDeck(
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_strike,
+        CARDS.starter_defend,
+        CARDS.starter_defend
+      ),
+    });
+
+    // 1. Incenso Turvo: applies 2 WEAK to fastest living enemy on combat start
+    const slowFoe = { ...enemy, id: 'slow-foe', agility: 1 };
+    const fastFoe = { ...enemy, id: 'fast-foe', agility: 5 };
+    const incCtx = initCombat(baseChar, [slowFoe, fastFoe], createRng(10), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      preparedOfferingId: 'offering_turbid_incense',
+      hookCatalogs: {
+        cards: CARDS,
+        preparedOfferings: GAME_CATALOGS.preparedOfferings,
+      },
+    });
+    expect(incCtx.combat.enemies[0].statuses.WEAK).toBe(0);
+    expect(incCtx.combat.enemies[1].statuses.WEAK).toBe(2);
+
+    // 2. Cinza Protetora: starts combat with +8 Block
+    const ashCtx = initCombat(baseChar, [slowFoe], createRng(11), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      preparedOfferingId: 'offering_protective_ash',
+      hookCatalogs: {
+        cards: CARDS,
+        preparedOfferings: GAME_CATALOGS.preparedOfferings,
+      },
+    });
+    expect(ashCtx.combat.playerBlock).toBe(8);
+
+    // 3. Óleo de Ícaro: grants +1 Turn-1 Energy (4/4) without bleeding permanently to Turn 2
+    const oilCtx = initCombat(baseChar, [slowFoe], createRng(12), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      preparedOfferingId: 'offering_icarus_oil',
+      hookCatalogs: {
+        cards: CARDS,
+        preparedOfferings: GAME_CATALOGS.preparedOfferings,
+      },
+    });
+    expect(oilCtx.combat.energy).toBe(4);
+    expect(oilCtx.combat.maxEnergy).toBe(4);
+    expect(oilCtx.combat.baseMaxEnergy).toBe(3);
+
+    // Single-combat RunState lifecycle: preparedOfferingId consumed entering combat -> absent on Victory
+    let runState = runReducer(
+      createInitialRunState(GAME_CATALOGS, 'shadow', 77),
+      { type: 'START_RUN', raceId: 'shadow', seed: 77 },
+      GAME_CATALOGS
+    );
+    const combatNode = runState.currentMapNodes.find((n) => n.unlocked && n.type === 'COMBAT')!;
+    runState = {
+      ...runState,
+      preparedOfferingId: 'offering_protective_ash',
+    };
+    const inCombat = runReducer(
+      runState,
+      { type: 'SELECT_MAP_NODE', nodeId: combatNode.id },
+      GAME_CATALOGS
+    );
+    expect(inCombat.preparedOfferingId).toBeUndefined();
+    expect(inCombat.activeCombat?.playerBlock).toBe(8);
   });
 });

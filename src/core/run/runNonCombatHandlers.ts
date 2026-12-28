@@ -1,14 +1,13 @@
 import { applyDivineElementChoice } from '../divine/divineEngine';
 import { resolveEventChoice } from '../events/eventEngine';
-import {
-  applyPreparationGacha,
-  applyPreparationHeal,
-} from '../events/preparationEngine';
+import { applyPreparationGacha, applyPreparationHeal, applyPreparationUpgrade } from '../events/preparationEngine';
 import {
   buyShopCard,
+  buyShopOffering,
   buyShopRelic,
   removeShopCard,
   rerollShopCards,
+  upgradeShopCard,
 } from '../events/shopEngine';
 import { buildMythMapWithRng, completeMapNode } from '../map/mapEngine';
 import type { GameCatalogs, RunAction, RunState } from '../types';
@@ -19,7 +18,16 @@ export function handleShopAction(
   state: RunState,
   action: Extract<
     RunAction,
-    { type: 'BUY_SHOP_CARD' | 'BUY_SHOP_RELIC' | 'REMOVE_SHOP_CARD' | 'REROLL_SHOP' | 'LEAVE_SHOP' }
+    {
+      type:
+        | 'BUY_SHOP_CARD'
+        | 'BUY_SHOP_RELIC'
+        | 'BUY_SHOP_OFFERING'
+        | 'REMOVE_SHOP_CARD'
+        | 'UPGRADE_SHOP_CARD'
+        | 'REROLL_SHOP'
+        | 'LEAVE_SHOP';
+    }
   >,
   catalogs: GameCatalogs
 ): RunState {
@@ -76,8 +84,32 @@ export function handleShopAction(
           }
         : state;
     }
+    case 'BUY_SHOP_OFFERING': {
+      const res = buyShopOffering(
+        state.character,
+        state.shopState,
+        action.offerId
+      );
+      return res
+        ? {
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+            preparedOfferingId: res.preparedOfferingId,
+          }
+        : state;
+    }
     case 'REMOVE_SHOP_CARD': {
       const res = removeShopCard(state.character, state.shopState, {
+        uid: action.cardUid,
+        deckIndex: action.deckIndex,
+      });
+      return res
+        ? { ...state, character: res.character, shopState: res.shopState }
+        : state;
+    }
+    case 'UPGRADE_SHOP_CARD': {
+      const res = upgradeShopCard(state.character, state.shopState, {
         uid: action.cardUid,
         deckIndex: action.deckIndex,
       });
@@ -113,7 +145,13 @@ export function handlePreparationAction(
   state: RunState,
   action: Extract<
     RunAction,
-    { type: 'CHOOSE_PREPARATION_HEAL' | 'CHOOSE_PREPARATION_GACHA' | 'DISMISS_PREPARATION_FEEDBACK' }
+    {
+      type:
+        | 'CHOOSE_PREPARATION_HEAL'
+        | 'CHOOSE_PREPARATION_GACHA'
+        | 'CHOOSE_PREPARATION_UPGRADE'
+        | 'DISMISS_PREPARATION_FEEDBACK';
+    }
   >,
   catalogs: GameCatalogs
 ): RunState {
@@ -123,7 +161,11 @@ export function handlePreparationAction(
 
   switch (action.type) {
     case 'CHOOSE_PREPARATION_HEAL': {
-      if (state.preparationState.healUsed || state.preparationState.gachaUsed) {
+      if (
+        state.preparationState.healUsed ||
+        state.preparationState.gachaUsed ||
+        state.preparationState.upgradeUsed
+      ) {
         return state;
       }
       const healed = applyPreparationHeal(state.character);
@@ -143,6 +185,7 @@ export function handlePreparationAction(
       if (
         state.preparationState.healUsed ||
         state.preparationState.gachaUsed ||
+        state.preparationState.upgradeUsed ||
         state.character.deck.length <= 1
       ) {
         return state;
@@ -172,8 +215,38 @@ export function handlePreparationAction(
       };
     }
 
+    case 'CHOOSE_PREPARATION_UPGRADE': {
+      if (
+        state.preparationState.healUsed ||
+        state.preparationState.gachaUsed ||
+        state.preparationState.upgradeUsed
+      ) {
+        return state;
+      }
+      const upgraded = applyPreparationUpgrade(
+        state.character,
+        { uid: action.cardUid, deckIndex: action.deckIndex },
+        catalogs
+      );
+      if (!upgraded) {
+        return state;
+      }
+      return {
+        ...state,
+        character: upgraded.character,
+        preparationState: {
+          ...state.preparationState,
+          upgradeUsed: true,
+          upgradeFeedback: upgraded.feedback,
+        },
+      };
+    }
+
     case 'DISMISS_PREPARATION_FEEDBACK': {
-      if (!state.preparationState.gachaFeedback?.resolved) {
+      if (
+        !state.preparationState.gachaFeedback?.resolved &&
+        !state.preparationState.upgradeFeedback?.resolved
+      ) {
         return state;
       }
       const nextMapNodes = state.currentNodeId
@@ -302,7 +375,10 @@ export function handleDivineChoice(
   if (!element) {
     return state;
   }
-  const upgradedChar = applyDivineElementChoice(state.character, element);
+  const upgradedChar = {
+    ...applyDivineElementChoice(state.character, element),
+    keyCharges: 1,
+  };
   const nextMythIndex = state.currentMythIndex + 1;
   const nextMyth = catalogs.myths[state.mythOrder[nextMythIndex]];
   const mapResult = nextMyth

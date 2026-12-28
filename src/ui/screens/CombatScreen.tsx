@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  resolveCharacterCombatAgility,
+} from '../../core/combat/combatEngine';
+import {
   computeTotalEnemyThreat,
   previewCardDamageOnEnemy,
 } from '../../core/combat/resolveCardValue';
@@ -9,7 +12,7 @@ import { CardView } from '../components/CardView';
 import { HexActionBtn, PileStackBtn } from '../components/DiegeticUi';
 import { EnemyStageView, type FloatingPopup } from '../components/EnemyStageView';
 import { EntityHealthBar } from '../components/EntityHealthBar';
-import { HUD_UI_ASSETS } from '../components/GameIcons';
+import { AncestralKeyIcon, HUD_UI_ASSETS } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
 import styles from './CombatScreen.module.css';
@@ -42,6 +45,7 @@ export function CombatScreen() {
     y2: number;
   } | null>(null);
   const [showLog, setShowLog] = useState(false);
+  const [showKeyMenu, setShowKeyMenu] = useState(false);
   const [playerLunge, setPlayerLunge] = useState(false);
   const [playerHurt, setPlayerHurt] = useState(false);
   const [stageShake, setStageShake] = useState(false);
@@ -465,6 +469,11 @@ export function CombatScreen() {
   }
 
   const livingEnemiesCount = combat.enemies.filter((e) => e.hp > 0).length;
+  const effectivePlayerAgility = resolveCharacterCombatAgility(
+    state.character,
+    catalogs.divineElements
+  );
+  const keyCharges = state.character.keyCharges ?? 1;
   const highestLivingAgility = combat.enemies.reduce(
     (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
     0
@@ -544,11 +553,25 @@ export function CombatScreen() {
             }}
             data-testid="turn-order-badge"
           >
-            Iniciativa T{combat.turn} (AGI {state.character.stats.agility} vs {highestLivingAgility}):{' '}
+            Iniciativa T{combat.turn} (AGI {effectivePlayerAgility} vs {highestLivingAgility}):{' '}
             {combat.activeTurnOrder === 'PLAYER_FIRST'
               ? 'A Sombra age primeiro'
               : 'Inimigo age primeiro'}
           </span>
+          {combat.forceNextTurnPlayerFirst && (
+            <span
+              className="badge"
+              data-testid="key-rift-active-badge"
+              style={{
+                color: '#e6d1a4',
+                borderColor: 'rgba(158, 125, 74, 0.72)',
+                background: 'rgba(20, 16, 10, 0.88)',
+              }}
+              title="Fenda do Portal ativa: A Sombra garante iniciativa no próximo turno."
+            >
+              Fenda: Iniciativa Próximo Turno
+            </span>
+          )}
         </div>
 
         <button
@@ -734,7 +757,7 @@ export function CombatScreen() {
           >
             A Sombra{' '}
             <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
-              (AGI {state.character.stats.agility})
+              (AGI {effectivePlayerAgility})
             </span>
           </div>
 
@@ -780,6 +803,41 @@ export function CombatScreen() {
               {netHpLoss >= state.character.hp ? ' • Letal' : ''}
             </div>
           )}
+
+          {combat.activePowers && combat.activePowers.length > 0 && (
+            <div
+              data-testid="active-powers-tray"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: 4,
+                maxWidth: 236,
+                marginTop: 2,
+              }}
+            >
+              {combat.activePowers.map((power) => (
+                <span
+                  key={power.instanceId}
+                  className="badge"
+                  data-testid={`active-power-${power.definition.id}`}
+                  title={power.definition.description}
+                  style={{
+                    fontSize: '0.66rem',
+                    padding: '2px 6px',
+                    color: '#e6d1a4',
+                    borderColor: 'rgba(158, 125, 74, 0.58)',
+                    background: 'rgba(12, 11, 9, 0.88)',
+                    textAlign: 'left',
+                    whiteSpace: 'normal',
+                  }}
+                >
+                  ◈ {power.definition.name}:{' '}
+                  {power.definition.description.split('Poder: ')[1] ?? power.definition.description}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className={styles.enemiesRow}>
@@ -814,6 +872,107 @@ export function CombatScreen() {
       {/* Bottom Tactical Zone: Energy Orb + Draw Stack | Fanned Hand | Hex End Turn + Discard Stack */}
       <section className={styles.bottomDock}>
         <div className={styles.cornerControls}>
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {showKeyMenu && keyCharges > 0 && !isDefeated && (
+              <div
+                data-testid="ancestral-key-menu"
+                style={{
+                  position: 'absolute',
+                  bottom: 'calc(100% + 8px)',
+                  left: 0,
+                  width: 248,
+                  padding: '10px',
+                  borderRadius: 4,
+                  background: 'rgba(10, 12, 15, 0.97)',
+                  border: '1px solid rgba(158, 125, 74, 0.72)',
+                  boxShadow: '0 10px 26px rgba(0, 0, 0, 0.95)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  zIndex: 30,
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    color: '#e6d1a4',
+                  }}
+                >
+                  Chave Ancestral ({keyCharges}/1)
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  data-testid="key-seal-btn"
+                  style={{
+                    padding: '6px 8px',
+                    fontSize: '0.74rem',
+                    textAlign: 'left',
+                    lineHeight: 1.3,
+                  }}
+                  onClick={() => {
+                    playCombatSfx('STATUS');
+                    playCombatSfx('BLOCK');
+                    dispatch({ type: 'USE_ANCESTRAL_KEY', mode: 'SEAL' });
+                    setShowKeyMenu(false);
+                  }}
+                >
+                  <strong>Selo de Limiar</strong> — Limpa 2 debuffs, +6 Defesa e compra 2 cartas.
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  data-testid="key-rift-btn"
+                  style={{
+                    padding: '6px 8px',
+                    fontSize: '0.74rem',
+                    textAlign: 'left',
+                    lineHeight: 1.3,
+                  }}
+                  onClick={() => {
+                    playCombatSfx('STATUS');
+                    dispatch({ type: 'USE_ANCESTRAL_KEY', mode: 'RIFT' });
+                    setShowKeyMenu(false);
+                  }}
+                >
+                  <strong>Fenda do Portal</strong> — +2 Força no combate e garante iniciativa no próximo turno.
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={isDefeated || keyCharges <= 0}
+              data-testid="ancestral-key-btn"
+              onClick={() => {
+                playUiSfx('CLICK');
+                setShowKeyMenu((prev) => !prev);
+              }}
+              title={
+                keyCharges > 0
+                  ? 'Girar a Chave Ancestral (custo 0 de Energia, 1 uso por Mito)'
+                  : 'Chave Ancestral sem carga neste Mito'
+              }
+              style={{
+                padding: '4px 9px',
+                fontSize: '0.72rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                color: keyCharges > 0 ? '#e6d1a4' : '#6c7377',
+                borderColor:
+                  keyCharges > 0 ? 'rgba(158, 125, 74, 0.72)' : 'rgba(137, 143, 146, 0.25)',
+                background: 'rgba(12, 11, 9, 0.9)',
+                opacity: keyCharges > 0 ? 1 : 0.55,
+              }}
+            >
+              <AncestralKeyIcon size={15} color={keyCharges > 0 ? '#9e7d4a' : '#6c7377'} />
+              Chave ({keyCharges}/1)
+            </button>
+          </div>
+
           <div
             className={styles.energyOrb}
             data-testid="combat-energy"

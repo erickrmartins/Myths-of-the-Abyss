@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { SHOP_REROLL_PRICE } from '../../core/events/shopEngine';
+import { resolveDeckCard } from '../../core/deck/deckService';
+import {
+  SHOP_CARD_UPGRADE_PRICE,
+  SHOP_REROLL_PRICE,
+} from '../../core/events/shopEngine';
 import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
@@ -12,18 +16,22 @@ import { useGame } from '../context/GameContext';
  * Slay-the-Spire Merchant Rug Shop Screen (>= 90% parity):
  * - Textured merchant carpet over darkened myth scene.
  * - Top row of cards with Coin icon + gold/red price tag strictly BELOW each card.
- * - Bottom row: loose Relic icon + price tag + tooltip on left, Card Removal placard on right.
- * - Card Removal opens a clean 5-column Choose-a-Card modal; Leave ribbon anchored bottom-left.
+ * - Bottom row: loose Relic icon + Prepared Offering (#112), Reroll, and Purge / Temperar (#105).
  */
 export function ShopScreen() {
   const { state, catalogs, dispatch } = useGame();
   const shop = state.shopState;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [selectingRemoval, setSelectingRemoval] = useState(false);
+  const [selectingUpgrade, setSelectingUpgrade] = useState(false);
 
   if (!shop) {
     return null;
   }
+
+  const upgradableCards = state.character.deck.filter((entry) => !entry.upgraded);
+  const upgradePrice = shop.cardUpgradePrice ?? SHOP_CARD_UPGRADE_PRICE;
+  const showUpgradeService = state.currentMythIndex >= 1;
 
   return (
     <main
@@ -218,6 +226,95 @@ export function ShopScreen() {
                 </button>
               );
             })}
+
+            {/* Unique Tactical Combat Offering (#112) */}
+            {shop.offeringOffer &&
+              (() => {
+                const offeringOffer = shop.offeringOffer;
+                const affordable = state.character.gold >= offeringOffer.price;
+                const alreadyEquipped = Boolean(state.preparedOfferingId);
+                const disabled = offeringOffer.sold || !affordable;
+                return (
+                  <button
+                    key={offeringOffer.offerId}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      playUiSfx('SHOP_BUY');
+                      dispatch({
+                        type: 'BUY_SHOP_OFFERING',
+                        offerId: offeringOffer.offerId,
+                      });
+                    }}
+                    data-testid="shop-offering-btn"
+                    title={
+                      alreadyEquipped
+                        ? `Substitui Oferenda ativa (${catalogs.preparedOfferings?.[state.preparedOfferingId!]?.name ?? state.preparedOfferingId}) — limite de 1 ativa por vez.`
+                        : offeringOffer.offering.description
+                    }
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: 'rgba(15, 13, 9, 0.72)',
+                      border: '1px solid rgba(158, 125, 74, 0.45)',
+                      borderRadius: 6,
+                      boxShadow: 'none',
+                      padding: '10px 12px',
+                      maxWidth: 204,
+                      opacity: offeringOffer.sold ? 0.35 : 1,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: '#e6d1a4',
+                        textShadow: '0 2px 4px #000',
+                      }}
+                    >
+                      Oferenda: {offeringOffer.offering.name}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        color: 'var(--text-bone)',
+                        textShadow: '0 1px 3px #000',
+                      }}
+                    >
+                      {offeringOffer.offering.description}
+                    </span>
+                    {alreadyEquipped && !offeringOffer.sold && (
+                      <span style={{ fontSize: '0.68rem', color: '#d4ab73', fontWeight: 700 }}>
+                        Substitui Oferenda ativa (1 máx.)
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontWeight: 700,
+                        textShadow: '0 2px 4px #000',
+                        color: offeringOffer.sold
+                          ? 'var(--muted-moss)'
+                          : affordable
+                          ? '#c2a069'
+                          : '#cf746d',
+                      }}
+                    >
+                      <GoldIcon size={15} />
+                      {offeringOffer.sold
+                        ? 'Ativa'
+                        : affordable
+                        ? offeringOffer.price
+                        : `${offeringOffer.price} (Insuf.)`}
+                    </span>
+                  </button>
+                );
+              })()}
           </div>
 
           {/* Paid Card Reroll (once per Shop visit #73) */}
@@ -302,8 +399,99 @@ export function ShopScreen() {
             );
           })()}
 
-          {/* Dedicated Painted "Card Removal Service!" Placard */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {showUpgradeService && (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  disabled={
+                    Boolean(shop.cardUpgraded) ||
+                    state.character.gold < upgradePrice ||
+                    upgradableCards.length === 0
+                  }
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    setSelectingUpgrade(true);
+                  }}
+                  data-testid="toggle-upgrade-card-btn"
+                  style={{
+                    position: 'relative',
+                    width: 162,
+                    height: 204,
+                    background:
+                      'linear-gradient(180deg, rgba(24, 20, 14, 0.94) 0%, rgba(11, 12, 14, 0.96) 100%)',
+                    border: '1.5px solid rgba(158, 125, 74, 0.62)',
+                    borderRadius: 6,
+                    boxShadow: '0 12px 24px rgba(0, 0, 0, 0.8)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '22px 14px 24px',
+                    opacity: shop.cardUpgraded ? 0.45 : 1,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: '0.88rem',
+                      fontWeight: 700,
+                      color: '#e6d1a4',
+                      textShadow: '0 2px 4px #000',
+                    }}
+                  >
+                    Temperar Carta ◆+
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '0.76rem',
+                      color: '#d6be96',
+                      fontWeight: 700,
+                    }}
+                  >
+                    Forjar Carta (+)
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: '#dcd3bb',
+                      textShadow: '0 1px 3px #000',
+                    }}
+                  >
+                    {shop.cardUpgraded
+                      ? 'Já utilizada'
+                      : upgradableCards.length === 0
+                      ? 'Baralho no máximo'
+                      : 'Evolui 1 carta (+)'}
+                  </span>
+                </button>
+
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontWeight: 700,
+                    color: shop.cardUpgraded
+                      ? 'var(--muted-moss)'
+                      : state.character.gold >= upgradePrice && upgradableCards.length > 0
+                      ? '#c2a069'
+                      : '#cf746d',
+                  }}
+                >
+                  <GoldIcon size={15} />
+                  {shop.cardUpgraded
+                    ? 'Esgotado'
+                    : state.character.gold >= upgradePrice
+                    ? upgradePrice
+                    : `${upgradePrice} (Insuf.)`}
+                </span>
+              </div>
+            )}
+
+            {/* Dedicated Painted "Card Removal Service!" Placard */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
               disabled={
@@ -396,6 +584,7 @@ export function ShopScreen() {
                 ? shop.cardRemovalPrice
                 : `${shop.cardRemovalPrice} (Insuf.)`}
             </span>
+            </div>
           </div>
         </div>
       </section>
@@ -447,6 +636,83 @@ export function ShopScreen() {
               setSelectingRemoval(false);
             }}
           />
+        </ModalDialog>
+      )}
+
+      {/* Modal Before -> + Upgrade Selector for Shop (#105) */}
+      {selectingUpgrade && !shop.cardUpgraded && (
+        <ModalDialog
+          onClose={() => setSelectingUpgrade(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
+          ariaLabel="Escolha uma Carta para Temperar (+)"
+          testId="shop-upgrade-modal"
+          contentStyle={{ maxWidth: 960 }}
+          footer={
+            <CornerBannerBtn
+              label="Cancelar"
+              direction="left"
+              onClick={() => {
+                playUiSfx('CLICK');
+                setSelectingUpgrade(false);
+              }}
+            />
+          }
+        >
+          <RibbonTitle title={`Escolha uma Carta para Temperar (${upgradePrice} Ouro)`} />
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 18,
+              width: '100%',
+              alignItems: 'center',
+            }}
+          >
+            {upgradableCards.map((entry) => {
+              const beforeCard = resolveDeckCard(entry, catalogs.cards);
+              const afterCard = resolveDeckCard(
+                { ...entry, upgraded: true },
+                catalogs.cards
+              );
+              if (!beforeCard || !afterCard) return null;
+              return (
+                <div
+                  key={`${entry.uid}-shop-upg`}
+                  data-testid={`shop-upgrade-pair-${entry.cardId}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    padding: '10px 16px',
+                    borderRadius: 6,
+                    background: 'rgba(12, 13, 16, 0.85)',
+                    border: '1px solid rgba(158, 125, 74, 0.35)',
+                  }}
+                >
+                  <CardView card={beforeCard} stats={state.character.stats} disabled />
+                  <span style={{ fontSize: '1.3rem', fontWeight: 700, color: '#9e7d4a' }}>
+                    →
+                  </span>
+                  <CardView
+                    card={afterCard}
+                    stats={state.character.stats}
+                    playable
+                    footerLabel="Confirmar ◆+"
+                    onClick={() => {
+                      playUiSfx('SHOP_BUY');
+                      dispatch({ type: 'UPGRADE_SHOP_CARD', cardUid: entry.uid });
+                      setSelectingUpgrade(false);
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </ModalDialog>
       )}
     </main>

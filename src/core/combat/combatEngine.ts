@@ -6,6 +6,7 @@ import type {
   CombatCardInstance,
   CombatEnemyState,
   CombatState,
+  DivineElementDefinition,
   EnemyDefinition,
   RelicEffectDefinition,
   StatusId,
@@ -32,7 +33,31 @@ import {
 
 export const BASE_MAX_ENERGY = 3;
 export const BASE_DRAW_COUNT = 5;
+export const MAX_KEY_CHARGES = 1;
 export { drawCards, MAX_HAND_SIZE };
+
+/**
+ * Computes effective player Agilidade in combat, factoring in any passive Divine Blessing bonuses
+ * (e.g., Tsukuyomi Crescente Lunar #107). Shared with map preview (#118).
+ */
+export function resolveCharacterCombatAgility(
+  character: Pick<CharacterState, 'stats' | 'divineElementIds'>,
+  divineElements?: Record<string, DivineElementDefinition>
+): number {
+  let agility = character.stats.agility;
+  if (!divineElements) {
+    return agility;
+  }
+  for (const elementId of character.divineElementIds ?? []) {
+    const el = Object.prototype.hasOwnProperty.call(divineElements, elementId)
+      ? divineElements[elementId]
+      : undefined;
+    if (el?.combatAgilityBonus) {
+      agility += el.combatAgilityBonus;
+    }
+  }
+  return agility;
+}
 
 export interface CombatContext {
   character: CharacterState;
@@ -442,6 +467,7 @@ export function initCombat(
     isBossCombat: boolean;
     isEliteCombat: boolean;
     challengePactIds?: readonly ChallengePactId[];
+    preparedOfferingId?: string;
     hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>;
   }
 ): CombatContext {
@@ -516,7 +542,11 @@ export function initCombat(
     .filter((item): item is CombatCardInstance => Boolean(item));
 
   const shuffled = shuffle(deckInstances, rng);
-  const turnOrder = determineTurnOrder(character.stats.agility, enemies);
+  const initialAgility = resolveCharacterCombatAgility(
+    character,
+    hookCatalogs?.divineElements
+  );
+  const turnOrder = determineTurnOrder(initialAgility, enemies);
 
   let nextCombat: CombatState = {
     turn: 1,
@@ -532,6 +562,9 @@ export function initCombat(
     discardPile: [],
     exhaustPile: [],
     activePowers: [],
+    ...(flags.preparedOfferingId
+      ? { activeOfferingIds: [flags.preparedOfferingId] }
+      : {}),
     firedHookKeysThisTurn: [],
     ...(pactList.length > 0 ? { activeChallengePactIds: pactList } : {}),
     enemies,
@@ -554,6 +587,7 @@ export function initCombat(
     relicEffects,
     rng: nextRng,
     catalogs: hookCatalogs,
+    isPlayerFirst: turnOrder === 'PLAYER_FIRST',
   });
   nextChar = startHook.character;
   nextCombat = startHook.combat;
@@ -589,8 +623,12 @@ export function initCombat(
     return { character: nextChar, combat: nextCombat, rng: nextRng };
   }
 
+  const effectiveAgility = resolveCharacterCombatAgility(
+    nextChar,
+    hookCatalogs?.divineElements
+  );
   const effectiveTurnOrder = determineTurnOrder(
-    nextChar.stats.agility,
+    effectiveAgility,
     nextCombat.enemies
   );
   const livingHighestEnemyAgility = nextCombat.enemies.reduce(
@@ -651,7 +689,7 @@ export function initCombat(
         openingAmbush: {
           attackers: enemyRes.attackers,
           totalHpLost: Math.max(0, hpBeforeAmbush - nextChar.hp),
-          playerAgility: nextChar.stats.agility,
+          playerAgility: effectiveAgility,
           highestEnemyAgility: livingHighestEnemyAgility,
         },
       },
@@ -833,6 +871,19 @@ function applySingleCardEffect(
           enemies: nextEnemies,
           log: [...nextCombat.log, `Aplicou ${amount} ${statusId}.`],
         };
+        if (amount > 0) {
+          const statusHook = dispatchCombatHooks('ON_STATUS_APPLIED', {
+            character: nextChar,
+            combat: nextCombat,
+            relicEffects,
+            rng: nextRng,
+            catalogs: hookCatalogs,
+            appliedStatusId: statusId,
+          });
+          nextChar = statusHook.character;
+          nextCombat = statusHook.combat;
+          nextRng = statusHook.rng ?? nextRng;
+        }
       }
       break;
     }
@@ -920,12 +971,16 @@ export function playCard(
   }
 
   if (card.definition.type === 'ATTACK') {
+    const isMultiHitAttack = card.definition.effects.some(
+      (ef) => ef.type === 'DAMAGE' && (ef.hits ?? 1) > 1
+    );
     const atkHook = dispatchCombatHooks('ON_ATTACK_PLAYED', {
       character: nextChar,
       combat: nextCombat,
       relicEffects,
       rng: nextRng,
       catalogs: hookCatalogs,
+      isMultiHitAttack,
     });
     nextChar = atkHook.character;
     nextCombat = atkHook.combat;
@@ -1064,10 +1119,13 @@ export function endPlayerTurn(
   }
 
   const nextTurnNumber = nextCombat.turn + 1;
-  const nextTurnOrder = determineTurnOrder(
-    nextChar.stats.agility,
-    nextCombat.enemies
-  );
+  const forcedFirst = Boolean(nextCombat.forceNextTurnPlayerFirst);
+  const nextTurnOrder: TurnOrder = forcedFirst
+    ? 'PLAYER_FIRST'
+    : determineTurnOrder(
+        resolveCharacterCombatAgility(nextChar, hookCatalogs?.divineElements),
+        nextCombat.enemies
+      );
 
   // On ENEMY_FIRST -> PLAYER_FIRST flip after Turn 1 ambush, let unacted slower allies take Turn 1 (#1).
   if (
@@ -1105,6 +1163,7 @@ export function endPlayerTurn(
     maxEnergy: nextBaseMaxEnergy,
     firedHookKeysThisTurn: [],
     activeTurnOrder: nextTurnOrder,
+    forceNextTurnPlayerFirst: false,
     ambushActedEnemyIds: undefined,
     log: [
       ...nextCombat.log,
@@ -1171,4 +1230,80 @@ export function endPlayerTurn(
     preEnemyStatuses: preEnemyStatusesForTurn,
     hookCatalogs,
   });
+}
+
+/**
+ * Fires A Sombra's Ancestral Key tactical ability during player's combat turn without spending Energy (#104).
+ * - SEAL ("Selo de Limiar"): cleanses up to 2 debuff stacks, gains +6 Block, and draws 2 cards.
+ * - RIFT ("Fenda do Portal"): grants +2 Strength and forces PLAYER_FIRST initiative on next turn.
+ */
+export function useAncestralKey(
+  ctx: CombatContext,
+  mode: 'SEAL' | 'RIFT',
+  relicEffects: Record<string, RelicEffectDefinition>,
+  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>
+): CombatContext {
+  if (ctx.combat.outcome !== 'ONGOING') {
+    return ctx;
+  }
+  const charges = ctx.character.keyCharges ?? 0;
+  if (charges < 1) {
+    return ctx;
+  }
+
+  let nextChar: CharacterState = {
+    ...ctx.character,
+    keyCharges: charges - 1,
+  };
+  let nextCombat: CombatState = ctx.combat;
+  let nextRng: RngState = ctx.rng;
+
+  if (mode === 'SEAL') {
+    const nextStatuses = { ...nextCombat.playerStatuses };
+    let cleanseRemaining = 2;
+    for (const key of ['WEAK', 'POISON', 'BURN'] as const) {
+      if (cleanseRemaining <= 0) break;
+      const take = Math.min(nextStatuses[key] ?? 0, cleanseRemaining);
+      if (take > 0) {
+        nextStatuses[key] -= take;
+        cleanseRemaining -= take;
+      }
+    }
+    const cleansed = 2 - cleanseRemaining;
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: nextStatuses,
+      playerBlock: nextCombat.playerBlock + 6,
+      log: [
+        ...nextCombat.log,
+        `Chave Ancestral (Selo de Limiar): purificou ${cleansed} efeito(s), +6 Defesa e comprou 2 cartas.`,
+      ],
+    };
+    const drawn = drawCards(nextCombat, 2, nextRng);
+    nextCombat = drawn.combat;
+    nextRng = drawn.rng;
+  } else {
+    nextCombat = {
+      ...nextCombat,
+      playerStatuses: applyStatus(nextCombat.playerStatuses, 'STRENGTH', 2),
+      forceNextTurnPlayerFirst: true,
+      log: [
+        ...nextCombat.log,
+        'Chave Ancestral (Fenda do Portal): +2 Força e iniciativa garantida no próximo turno!',
+      ],
+    };
+  }
+
+  const finalRes = finalizeCombatOutcome(
+    nextChar,
+    nextCombat,
+    relicEffects,
+    hookCatalogs,
+    nextRng
+  );
+  return {
+    character: finalRes.character,
+    combat: finalRes.combat,
+    rng: finalRes.rng ?? nextRng,
+  };
 }

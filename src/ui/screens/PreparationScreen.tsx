@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { resolveDeckCard } from '../../core/deck/deckService';
 import { PREPARATION_HEAL_RATIO } from '../../core/events/preparationEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
@@ -12,15 +13,16 @@ import { useGame } from '../context/GameContext';
 /**
  * Slay-the-Spire Rest Site Preparation Screen (>= 90% parity):
  * - Full-bleed myth scene with A Sombra left gazing toward an ember brazier right.
- * - Misty center-top cloud containing two large binary pictorial medallions (Heal 25% vs Gacha).
- * - Concise dynamic single-line description below hovered/active option; 5-col modal for Gacha discard.
+ * - Misty center-top cloud containing 3 mutually exclusive medallions:
+ *   Heal 25%, Gacha Altar, or Temperar na Névoa (#105 card + upgrade).
  */
 export function PreparationScreen() {
   const { state, catalogs, dispatch } = useGame();
   const prep = state.preparationState;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [choosingGachaCard, setChoosingGachaCard] = useState(false);
-  const [hoveredOption, setHoveredOption] = useState<'HEAL' | 'GACHA'>('HEAL');
+  const [choosingUpgradeCard, setChoosingUpgradeCard] = useState(false);
+  const [hoveredOption, setHoveredOption] = useState<'HEAL' | 'GACHA' | 'UPGRADE'>('HEAL');
 
   if (!prep) {
     return null;
@@ -28,10 +30,62 @@ export function PreparationScreen() {
 
   const healAmount = Math.ceil(state.character.maxHp * PREPARATION_HEAL_RATIO);
   const deckTooSmall = state.character.deck.length <= 1;
+  const upgradableCards = state.character.deck.filter((entry) => !entry.upgraded);
 
   if (prep.gachaFeedback?.resolved) {
     const won = prep.gachaFeedback.wonCard;
+    if (prep.upgradeFeedback?.resolved) {
+    const upgraded = prep.upgradeFeedback.upgradedCard;
     return (
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20,
+          backgroundImage: currentMyth
+            ? `linear-gradient(rgba(10, 12, 14, 0.72), rgba(10, 12, 14, 0.9)), url(${currentMyth.backdropPath})`
+            : undefined,
+          backgroundSize: 'cover',
+        }}
+      >
+        <section
+          className="panel"
+          style={{
+            maxWidth: 520,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+          data-testid="upgrade-feedback-banner"
+        >
+          <RibbonTitle title="Tempera na Névoa Concluída" size="md" />
+          <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.96rem' }}>
+            {`"${prep.upgradeFeedback.cardName}" foi forjada em sua forma aprimorada:`}
+          </p>
+          <CardView card={upgraded} stats={state.character.stats} disabled />
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              playUiSfx('CLICK');
+              dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' });
+            }}
+            data-testid="dismiss-upgrade-feedback-btn"
+          >
+            Confirmar e Seguir ao Chefe
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
       <main
         style={{
           flex: 1,
@@ -72,6 +126,57 @@ export function PreparationScreen() {
               dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' });
             }}
             data-testid="dismiss-gacha-feedback-btn"
+          >
+            Confirmar e Seguir ao Chefe
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (prep.upgradeFeedback?.resolved) {
+    const upgraded = prep.upgradeFeedback.upgradedCard;
+    return (
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20,
+          backgroundImage: currentMyth
+            ? `linear-gradient(rgba(10, 12, 14, 0.72), rgba(10, 12, 14, 0.9)), url(${currentMyth.backdropPath})`
+            : undefined,
+          backgroundSize: 'cover',
+        }}
+      >
+        <section
+          className="panel"
+          style={{
+            maxWidth: 520,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+          data-testid="upgrade-feedback-banner"
+        >
+          <RibbonTitle title="Tempera na Névoa Concluída" size="md" />
+          <p style={{ margin: 0, color: 'var(--text-bone)', fontSize: '0.96rem' }}>
+            {`"${prep.upgradeFeedback.cardName}" foi forjada em sua forma aprimorada:`}
+          </p>
+          <CardView card={upgraded} stats={state.character.stats} disabled />
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              playUiSfx('CLICK');
+              dispatch({ type: 'DISMISS_PREPARATION_FEEDBACK' });
+            }}
+            data-testid="dismiss-upgrade-feedback-btn"
           >
             Confirmar e Seguir ao Chefe
           </button>
@@ -249,6 +354,87 @@ export function PreparationScreen() {
               {deckTooSmall ? 'Mínimo 1 Carta' : 'Altar de Transmutação'}
             </span>
           </button>
+
+          {/* Option 3: Temperar na Névoa (+ Upgrade #105) */}
+          <button
+            type="button"
+            disabled={upgradableCards.length === 0}
+            onMouseEnter={() => setHoveredOption('UPGRADE')}
+            onFocus={() => setHoveredOption('UPGRADE')}
+            onClick={() => {
+              playUiSfx('CLICK');
+              setChoosingUpgradeCard(true);
+            }}
+            data-testid="prep-upgrade-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+              background: 'transparent',
+              border: 'none',
+              boxShadow: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: 152,
+                height: 152,
+                borderRadius: '50%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                background:
+                  'radial-gradient(circle, rgba(32, 26, 17, 0.94) 0%, rgba(10, 12, 15, 0.95) 75%)',
+                border: '2px solid rgba(158, 125, 74, 0.72)',
+                opacity: upgradableCards.length === 0 ? 0.45 : 1,
+                transform:
+                  hoveredOption === 'UPGRADE' && upgradableCards.length > 0
+                    ? 'scale(1.06)'
+                    : undefined,
+                filter:
+                  hoveredOption === 'UPGRADE' && upgradableCards.length > 0
+                    ? 'drop-shadow(0 0 14px rgba(158, 125, 74, 0.55)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
+                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
+                transition: 'transform 140ms ease, filter 140ms ease',
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '2.1rem',
+                  fontWeight: 700,
+                  color: '#e6d1a4',
+                  textShadow: '0 0 12px rgba(158, 125, 74, 0.55)',
+                }}
+              >
+                ◆+
+              </span>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: '#c2a069',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Forja Abissal
+              </span>
+            </div>
+            <span
+              style={{
+                fontWeight: 700,
+                color: upgradableCards.length === 0 ? 'var(--muted-moss)' : '#e6d1a4',
+                fontSize: '0.96rem',
+                textShadow: '0 2px 4px #000',
+              }}
+            >
+              {upgradableCards.length === 0 ? 'Baralho no Máximo' : 'Temperar na Névoa'}
+            </span>
+          </button>
         </div>
 
         <p
@@ -263,6 +449,10 @@ export function PreparationScreen() {
         >
           {hoveredOption === 'HEAL'
             ? `Recupera 25% do HP máximo (+${healAmount} HP) antes de enfrentar o Chefe.`
+            : hoveredOption === 'UPGRADE'
+            ? upgradableCards.length === 0
+              ? 'Todas as cartas do baralho já foram aprimoradas (+).'
+              : 'Evolua permanentemente 1 carta elegível do baralho para sua forma +.'
             : deckTooSmall
             ? 'Altar indisponível com apenas 1 carta no baralho (mínimo exigido).'
             : 'Sacrifique 1 carta permanente para transmutá-la em 1 carta garantida deste mito.'}
@@ -343,6 +533,86 @@ export function PreparationScreen() {
               });
             }}
           />
+        </ModalDialog>
+      )}
+
+      {/* Modal Before -> + Upgrade Selector for Temperar na Névoa (#105) */}
+      {choosingUpgradeCard && upgradableCards.length > 0 && (
+        <ModalDialog
+          onClose={() => setChoosingUpgradeCard(false)}
+          topOffset={44}
+          zIndex="var(--z-inline-modal, 45)"
+          background="rgba(5, 6, 8, 0.96)"
+          backdropBlur={6}
+          ariaLabel="Escolha 1 Carta para Temperar (+)"
+          testId="prep-upgrade-modal"
+          contentStyle={{ maxWidth: 960 }}
+          footer={
+            <CornerBannerBtn
+              label="Cancelar"
+              direction="left"
+              onClick={() => {
+                playUiSfx('CLICK');
+                setChoosingUpgradeCard(false);
+              }}
+            />
+          }
+        >
+          <RibbonTitle title="Temperar na Névoa — Escolha 1 Carta (+)" />
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 18,
+              width: '100%',
+              alignItems: 'center',
+            }}
+          >
+            {upgradableCards.map((entry) => {
+              const beforeCard = resolveDeckCard(entry, catalogs.cards);
+              const afterCard = resolveDeckCard(
+                { ...entry, upgraded: true },
+                catalogs.cards
+              );
+              if (!beforeCard || !afterCard) return null;
+              return (
+                <div
+                  key={`${entry.uid}-prep-upg`}
+                  data-testid={`prep-upgrade-pair-${entry.cardId}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    padding: '10px 16px',
+                    borderRadius: 6,
+                    background: 'rgba(12, 13, 16, 0.85)',
+                    border: '1px solid rgba(158, 125, 74, 0.35)',
+                  }}
+                >
+                  <CardView card={beforeCard} stats={state.character.stats} disabled />
+                  <span style={{ fontSize: '1.3rem', fontWeight: 700, color: '#9e7d4a' }}>
+                    →
+                  </span>
+                  <CardView
+                    card={afterCard}
+                    stats={state.character.stats}
+                    playable
+                    footerLabel="Temperar ◆+"
+                    onClick={() => {
+                      playCombatSfx('STATUS');
+                      dispatch({
+                        type: 'CHOOSE_PREPARATION_UPGRADE',
+                        cardUid: entry.uid,
+                      });
+                      setChoosingUpgradeCard(false);
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </ModalDialog>
       )}
     </main>

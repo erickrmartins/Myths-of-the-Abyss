@@ -7,6 +7,7 @@ import {
 } from '../audio/soundEngine';
 import { useGame } from '../context/GameContext';
 import {
+  AncestralKeyIcon,
   DeckCardsIcon,
   DivineStarIcon,
   FloorStepsIcon,
@@ -96,6 +97,48 @@ export function HudBar() {
             <DivineStarIcon size={19} />
             Dádivas {divineElementIds.length}/{maxDivineSlots}
           </span>
+
+          {(() => {
+            const keyCharges = state.character.keyCharges ?? 1;
+            const keyColor = keyCharges > 0 ? '#9e7d4a' : '#6c7377';
+            return (
+              <span
+                className={styles.metricItem}
+                data-testid="hud-key-charges"
+                style={{ color: keyColor }}
+                title={
+                  keyCharges > 0
+                    ? 'Chave Ancestral carregada (1/1): acionável em combate sem gastar Energia.'
+                    : 'Chave Ancestral descarregada neste Mito (recarrega ao derrotar o Chefe).'
+                }
+              >
+                <AncestralKeyIcon size={18} color={keyColor} />
+                {keyCharges}/1
+              </span>
+            );
+          })()}
+
+          {state.preparedOfferingId &&
+            (() => {
+              const offering = catalogs.preparedOfferings?.[state.preparedOfferingId];
+              if (!offering) return null;
+              return (
+                <span
+                  className="badge"
+                  data-testid="hud-prepared-offering"
+                  style={{
+                    fontSize: '0.7rem',
+                    padding: '2px 7px',
+                    color: '#d6be96',
+                    borderColor: 'rgba(158, 125, 74, 0.55)',
+                    background: 'rgba(20, 16, 10, 0.85)',
+                  }}
+                  title={`Oferenda ativa para o próximo combate: ${offering.description}`}
+                >
+                  Oferenda: {offering.name}
+                </span>
+              );
+            })()}
 
           <button
             type="button"

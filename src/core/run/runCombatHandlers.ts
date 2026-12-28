@@ -1,4 +1,9 @@
-import { endPlayerTurn, initCombat, playCard } from '../combat/combatEngine';
+import {
+  endPlayerTurn,
+  initCombat,
+  playCard,
+  useAncestralKey,
+} from '../combat/combatEngine';
 import type { HookCatalogs } from '../combat/hooks';
 import {
   completeMapNode,
@@ -69,6 +74,7 @@ function toHookCatalogs(
     enemies: catalogs.enemies,
     challengePacts: catalogs.challengePacts,
     cards: catalogs.cards,
+    preparedOfferings: catalogs.preparedOfferings,
   };
 }
 
@@ -92,13 +98,19 @@ export function startCombatForEnemyIds(
       isBossCombat,
       isEliteCombat,
       challengePactIds: state.challengePactIds,
+      preparedOfferingId: state.preparedOfferingId,
       hookCatalogs: toHookCatalogs(catalogs),
     }
   );
 
+  // Clear single-combat offering buffer once applied to CombatState (#112)
+  const consumedState: RunState = state.preparedOfferingId
+    ? { ...state, preparedOfferingId: undefined }
+    : state;
+
   if (combatCtx.combat.outcome === 'VICTORY') {
     return handleCombatOutcome(
-      state,
+      consumedState,
       combatCtx.character,
       combatCtx.combat,
       combatCtx.rng,
@@ -108,7 +120,7 @@ export function startCombatForEnemyIds(
 
   // Stay in COMBAT even on Turn-0 DEFEAT so CombatScreen displays the ambush animation and log (#46).
   return {
-    ...state,
+    ...consumedState,
     rng: combatCtx.rng,
     character: combatCtx.character,
     activeCombat: combatCtx.combat,
@@ -282,7 +294,13 @@ export function handleCombatAction(
   state: RunState,
   action: Extract<
     RunAction,
-    { type: 'PLAY_CARD' | 'END_PLAYER_TURN' | 'ACKNOWLEDGE_COMBAT_DEFEAT' }
+    {
+      type:
+        | 'PLAY_CARD'
+        | 'USE_ANCESTRAL_KEY'
+        | 'END_PLAYER_TURN'
+        | 'ACKNOWLEDGE_COMBAT_DEFEAT';
+    }
   >,
   catalogs: GameCatalogs
 ): RunState {
@@ -303,6 +321,33 @@ export function handleCombatAction(
         },
         action.cardInstanceId,
         action.targetEnemyInstanceId,
+        catalogs.relicEffects,
+        toHookCatalogs(catalogs)
+      );
+      return handleCombatOutcome(
+        state,
+        res.character,
+        res.combat,
+        res.rng,
+        catalogs
+      );
+    }
+
+    case 'USE_ANCESTRAL_KEY': {
+      if (
+        state.phase !== 'COMBAT' ||
+        !state.activeCombat ||
+        state.activeCombat.outcome !== 'ONGOING'
+      ) {
+        return state;
+      }
+      const res = useAncestralKey(
+        {
+          character: state.character,
+          combat: state.activeCombat,
+          rng: state.rng,
+        },
+        action.mode,
         catalogs.relicEffects,
         toHookCatalogs(catalogs)
       );

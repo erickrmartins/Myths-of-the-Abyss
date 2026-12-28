@@ -236,6 +236,18 @@ export function DivineChoiceScreen() {
                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#99a37d' }}>
                     +2 {STAT_LABELS[el.primaryStat]}
                   </span>
+                  {el.passiveSummary && (
+                    <span
+                      style={{
+                        fontSize: '0.66rem',
+                        lineHeight: 1.25,
+                        color: '#d6be96',
+                        marginTop: 2,
+                      }}
+                    >
+                      {el.passiveSummary}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -270,6 +282,19 @@ export function DivineChoiceScreen() {
                   <div style={{ fontSize: '0.82rem', color: '#aeb4b6', marginTop: 4 }}>
                     {focusedElement.description} Restaura <strong style={{ color: '#99a37d' }}>100% do novo HP máx.</strong> ao entrar no próximo mito.
                   </div>
+                  {focusedElement.passiveSummary && (
+                    <div
+                      data-testid="divine-passive-preview"
+                      style={{
+                        fontSize: '0.8rem',
+                        color: '#d6be96',
+                        marginTop: 5,
+                        fontWeight: 600,
+                      }}
+                    >
+                      Passiva Divina: {focusedElement.passiveSummary}
+                    </div>
+                  )}
                   <div
                     data-testid="divine-stat-preview"
                     style={{
