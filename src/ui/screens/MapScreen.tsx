@@ -5,6 +5,7 @@ import {
 } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
+import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { MapNodeView } from '../components/MapNodeView';
 import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
 import { useGame } from '../context/GameContext';
@@ -21,14 +22,14 @@ interface MapParchmentContentProps {
 }
 
 const LANE_Y: Record<number, number> = {
-  0: 24,
+  0: 17,
   1: 50,
-  2: 76,
+  2: 83,
 };
 
 function getNodeCoord(node: MapNode): { x: number; y: number } {
   const lane = node.lane ?? 1;
-  const x = 8 + (node.hexNumber - 1) * 9.3;
+  const x = 6 + (node.hexNumber - 1) * 9.65;
   return { x, y: LANE_Y[lane] ?? 50 };
 }
 
@@ -57,6 +58,12 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
   return (
     <div className={styles.parchmentColumn}>
       <div className={styles.parchmentScroll}>
+        <img
+          src={HUD_UI_ASSETS.mapParchment}
+          alt=""
+          aria-hidden="true"
+          className={styles.scrollBackdrop}
+        />
         <div className={styles.scrollHeader}>
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem' }}>
@@ -154,10 +161,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                       y1={from.y}
                       x2={to.x}
                       y2={to.y}
-                      stroke={isActiveRoute ? '#e4e7e8' : '#898f92'}
-                      strokeWidth={isActiveRoute ? '1' : '0.65'}
+                      stroke={isActiveRoute ? '#f5f2e8' : '#181c20'}
+                      strokeWidth={isActiveRoute ? '1.05' : '0.72'}
                       strokeDasharray={isActiveRoute ? undefined : '1.8 1.4'}
-                      opacity={isActiveRoute ? 0.95 : node.completed ? 0.85 : 0.45}
+                      opacity={isActiveRoute ? 0.96 : node.completed ? 0.86 : 0.62}
                     />
                   );
                 });

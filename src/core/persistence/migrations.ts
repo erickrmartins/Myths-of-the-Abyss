@@ -1,0 +1,529 @@
+import type { RelicInstance } from '../types/relics';
+import type { ChallengePactId, GameCatalogs } from '../types/run';
+
+/**
+ * Schema version constants for client-side persistence payloads (#115).
+ * Payloads omitting `schemaVersion` are treated as legacy `v1`.
+ */
+export const SAVE_SCHEMA_VERSION = 2;
+export const HISTORY_SCHEMA_VERSION = 2;
+
+export const MAX_RECENT_RUNS = 8;
+
+const FORBIDDEN_RECORD_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+
+function cloneSafeRecord(rec: Record<string, unknown>): Record<string, unknown> {
+  const safe: Record<string, unknown> = {};
+  for (const key of Object.keys(rec)) {
+    if (!FORBIDDEN_RECORD_KEYS.has(key)) {
+      safe[key] = rec[key];
+    }
+  }
+  return safe;
+}
+
+function getOwnCatalogEntry<V>(
+  catalog: Readonly<Record<string, V>> | undefined,
+  key: string
+): V | undefined {
+  if (!catalog || !Object.prototype.hasOwnProperty.call(catalog, key)) {
+    return undefined;
+  }
+  return catalog[key];
+}
+
+export interface RunHistoryEntry {
+  seed: number;
+  victory: boolean;
+  mythOrder: string[];
+  clearedMythIds: string[];
+  challengePactIds: ChallengePactId[];
+  mythsCleared: number;
+  battlesWon: number;
+}
+
+export interface RunHistoryState {
+  victories: number;
+  defeats: number;
+  clearedMythIds: string[];
+  wonMythIds: string[];
+  recentRuns: RunHistoryEntry[];
+}
+
+/**
+ * Returns a clean empty RunHistoryState for fresh or fallback chronicle recovery.
+ */
+export function createEmptyRunHistory(): RunHistoryState {
+  return {
+    victories: 0,
+    defeats: 0,
+    clearedMythIds: [],
+    wonMythIds: [],
+    recentRuns: [],
+  };
+}
+
+/**
+ * Pure type guard verifying non-null plain object records (`Object.prototype` or `null`).
+ */
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Pure type guard verifying finite numbers optionally bounded by `min`.
+ */
+export function isFiniteNumber(value: unknown, min = -Infinity): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min;
+}
+
+/**
+ * Pure type guard verifying arrays containing strictly string elements.
+ */
+export function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+/**
+ * Pure type guard for supported challenge pact identifiers.
+ */
+export function isChallengePactId(value: unknown): value is ChallengePactId {
+  return value === 'PACT_ESCORT' || value === 'PACT_HASTE';
+}
+
+/**
+ * Validates optional schemaVersion: `undefined` maps to legacy v1; otherwise requires
+ * a finite integer within `[1, maxVersion]`.
+ */
+export function isSupportedSchemaVersion(
+  version: unknown,
+  maxVersion: number
+): boolean {
+  if (version === undefined) {
+    return true;
+  }
+  return (
+    typeof version === 'number' &&
+    Number.isInteger(version) &&
+    version >= 1 &&
+    version <= maxVersion
+  );
+}
+
+function hydrateCard(rawCard: unknown, catalogs: GameCatalogs): unknown {
+  if (!isPlainRecord(rawCard) || typeof rawCard.id !== 'string') {
+    return isPlainRecord(rawCard) ? cloneSafeRecord(rawCard) : rawCard;
+  }
+  const safeCard = cloneSafeRecord(rawCard);
+  const catalogCard = getOwnCatalogEntry(catalogs.cards, rawCard.id);
+  if (!catalogCard) {
+    return safeCard;
+  }
+  if (
+    (safeCard.cost !== undefined && !isFiniteNumber(safeCard.cost, 0)) ||
+    (safeCard.effects !== undefined && !Array.isArray(safeCard.effects)) ||
+    (safeCard.name !== undefined && typeof safeCard.name !== 'string') ||
+    (safeCard.type !== undefined && typeof safeCard.type !== 'string')
+  ) {
+    return safeCard;
+  }
+  return {
+    ...safeCard,
+    ...catalogCard,
+  };
+}
+
+function resolveRelicVisual(
+  rawRelic: Record<string, unknown>,
+  catalogs: GameCatalogs
+) {
+  if (typeof rawRelic.visualId === 'string') {
+    const byVisualId = getOwnCatalogEntry(catalogs.relicVisuals, rawRelic.visualId);
+    if (byVisualId) {
+      return byVisualId;
+    }
+  }
+  if (typeof rawRelic.id === 'string' && typeof rawRelic.effectId === 'string') {
+    const suffix = `-${rawRelic.effectId}`;
+    if (rawRelic.id.startsWith('relic-') && rawRelic.id.endsWith(suffix)) {
+      const candidateVisualId = rawRelic.id.slice(
+        'relic-'.length,
+        rawRelic.id.length - suffix.length
+      );
+      const byCandidate = getOwnCatalogEntry(catalogs.relicVisuals, candidateVisualId);
+      if (byCandidate) {
+        return byCandidate;
+      }
+    }
+  }
+  if (typeof rawRelic.name === 'string') {
+    return Object.values(catalogs.relicVisuals).find(
+      (visual) => visual.name === rawRelic.name
+    );
+  }
+  return undefined;
+}
+
+function hydrateRelic(rawRelic: unknown, catalogs: GameCatalogs): unknown {
+  if (!isPlainRecord(rawRelic)) {
+    return rawRelic;
+  }
+  const safeRelic = cloneSafeRecord(rawRelic);
+  const effect =
+    typeof safeRelic.effectId === 'string'
+      ? getOwnCatalogEntry(catalogs.relicEffects, safeRelic.effectId)
+      : undefined;
+  const visual = resolveRelicVisual(safeRelic, catalogs);
+  if (!effect && !visual) {
+    return safeRelic;
+  }
+
+  const hydrated: Record<string, unknown> = { ...safeRelic };
+
+  if (typeof hydrated.id !== 'string' && visual && effect) {
+    hydrated.id = `relic-${visual.id}-${effect.id}`;
+  }
+  if (typeof hydrated.effectId !== 'string' && effect) {
+    hydrated.effectId = effect.id;
+  }
+  if (typeof hydrated.visualId !== 'string') {
+    hydrated.visualId = visual?.id ?? '';
+  }
+  if (typeof hydrated.name !== 'string') {
+    hydrated.name = visual?.name ?? effect?.name;
+  }
+  if (typeof hydrated.description !== 'string' || hydrated.description.length === 0) {
+    hydrated.description = effect?.description ?? '';
+  }
+  if (typeof hydrated.loreText !== 'string') {
+    hydrated.loreText = visual?.loreText ?? '';
+  }
+  if (typeof hydrated.iconPath !== 'string') {
+    hydrated.iconPath = visual?.iconPath ?? '';
+  }
+  if (hydrated.hookType !== 'COMBAT_HOOK' && hydrated.hookType !== 'MAP_BYPASS') {
+    hydrated.hookType = effect?.hookType ?? 'COMBAT_HOOK';
+  }
+  if (hydrated.remainingUses === undefined && effect?.maxUses !== undefined) {
+    hydrated.remainingUses = effect.maxUses;
+  }
+
+  return hydrated as unknown as RelicInstance;
+}
+
+function hydrateEventState(
+  rawEventState: unknown,
+  catalogs: GameCatalogs
+): unknown {
+  if (!isPlainRecord(rawEventState)) {
+    return rawEventState;
+  }
+  const safeEventState = cloneSafeRecord(rawEventState);
+  if (
+    !isPlainRecord(safeEventState.event) ||
+    typeof safeEventState.event.id !== 'string'
+  ) {
+    return safeEventState;
+  }
+  const safeRawEvent = cloneSafeRecord(safeEventState.event);
+  const catalogEvent = getOwnCatalogEntry(catalogs.events, safeEventState.event.id);
+  if (!catalogEvent) {
+    return {
+      ...safeEventState,
+      event: safeRawEvent,
+    };
+  }
+  if (
+    (safeRawEvent.choices !== undefined && !Array.isArray(safeRawEvent.choices)) ||
+    (safeRawEvent.title !== undefined && typeof safeRawEvent.title !== 'string')
+  ) {
+    return {
+      ...safeEventState,
+      event: safeRawEvent,
+    };
+  }
+  return {
+    ...safeEventState,
+    event: {
+      ...safeRawEvent,
+      ...catalogEvent,
+    },
+  };
+}
+
+function hydrateDivineChoice(
+  rawChoice: unknown,
+  catalogs: GameCatalogs
+): unknown {
+  if (!isPlainRecord(rawChoice)) {
+    return rawChoice;
+  }
+  const safeChoice = cloneSafeRecord(rawChoice);
+  if (typeof safeChoice.id !== 'string') {
+    return safeChoice;
+  }
+  const catalogDivine = getOwnCatalogEntry(catalogs.divineElements, safeChoice.id);
+  if (!catalogDivine) {
+    return safeChoice;
+  }
+  return {
+    ...safeChoice,
+    ...catalogDivine,
+  };
+}
+
+/**
+ * Pure deterministic migration pipeline for persisted RunState checkpoints (`v1 -> v2`).
+ * Rejects non-records or unsupported/future `schemaVersion` values (`null`), fills safe
+ * collection defaults, hydrates catalog entities, strips dangerous keys and `schemaVersion`.
+ */
+export function migrateSavedRun(
+  raw: unknown,
+  catalogs: GameCatalogs
+): unknown | null {
+  if (!isPlainRecord(raw)) {
+    return null;
+  }
+  if (!isSupportedSchemaVersion(raw.schemaVersion, SAVE_SCHEMA_VERSION)) {
+    return null;
+  }
+
+  const safeRaw = cloneSafeRecord(raw);
+  const { schemaVersion: _schemaVersion, ...rest } = safeRaw;
+
+  const rawChar = isPlainRecord(rest.character)
+    ? cloneSafeRecord(rest.character)
+    : undefined;
+  const character = rawChar
+    ? {
+        ...rawChar,
+        stats: isPlainRecord(rawChar.stats)
+          ? cloneSafeRecord(rawChar.stats)
+          : rawChar.stats,
+        divineElementIds: rawChar.divineElementIds ?? [],
+        mutationIds: rawChar.mutationIds ?? [],
+        relics: Array.isArray(rawChar.relics)
+          ? rawChar.relics.map((relic) => hydrateRelic(relic, catalogs))
+          : rawChar.relics ?? [],
+        deck: Array.isArray(rawChar.deck)
+          ? rawChar.deck.map((card) => hydrateCard(card, catalogs))
+          : rawChar.deck,
+      }
+    : rest.character;
+
+  const rawReward = isPlainRecord(rest.pendingReward)
+    ? cloneSafeRecord(rest.pendingReward)
+    : undefined;
+  const pendingReward = rawReward
+    ? {
+        ...rawReward,
+        goldClaimed: rawReward.goldClaimed ?? false,
+        cardChoices: Array.isArray(rawReward.cardChoices)
+          ? rawReward.cardChoices.map((card) => hydrateCard(card, catalogs))
+          : rawReward.cardChoices,
+        cardClaimed: rawReward.cardClaimed ?? false,
+        ...(rawReward.relicChoice !== undefined
+          ? {
+              relicChoice:
+                rawReward.relicChoice === null
+                  ? undefined
+                  : hydrateRelic(rawReward.relicChoice, catalogs),
+            }
+          : {}),
+        relicClaimed: rawReward.relicClaimed ?? false,
+        isElite: rawReward.isElite ?? false,
+        isBoss: rawReward.isBoss ?? false,
+        grantsDivineChoice: rawReward.grantsDivineChoice ?? false,
+      }
+    : rest.pendingReward ?? null;
+
+  const rawShop = isPlainRecord(rest.shopState)
+    ? cloneSafeRecord(rest.shopState)
+    : undefined;
+  const shopState = rawShop
+    ? {
+        ...rawShop,
+        cardOffers: Array.isArray(rawShop.cardOffers)
+          ? rawShop.cardOffers.map((offer) => {
+              if (!isPlainRecord(offer)) return offer;
+              const safeOffer = cloneSafeRecord(offer);
+              return { ...safeOffer, card: hydrateCard(safeOffer.card, catalogs) };
+            })
+          : rawShop.cardOffers,
+        relicOffers: Array.isArray(rawShop.relicOffers)
+          ? rawShop.relicOffers.map((offer) => {
+              if (!isPlainRecord(offer)) return offer;
+              const safeOffer = cloneSafeRecord(offer);
+              return { ...safeOffer, relic: hydrateRelic(safeOffer.relic, catalogs) };
+            })
+          : rawShop.relicOffers,
+      }
+    : rest.shopState ?? null;
+
+  const rawPrep = isPlainRecord(rest.preparationState)
+    ? cloneSafeRecord(rest.preparationState)
+    : undefined;
+  const preparationState = rawPrep
+    ? {
+        ...rawPrep,
+        ...(isPlainRecord(rawPrep.gachaFeedback)
+          ? (() => {
+              const safeFeedback = cloneSafeRecord(rawPrep.gachaFeedback);
+              return {
+                gachaFeedback:
+                  safeFeedback.wonCard !== undefined
+                    ? {
+                        ...safeFeedback,
+                        wonCard: hydrateCard(safeFeedback.wonCard, catalogs),
+                      }
+                    : safeFeedback,
+              };
+            })()
+          : {}),
+      }
+    : rest.preparationState ?? null;
+
+  const eventState =
+    rest.eventState !== undefined && rest.eventState !== null
+      ? hydrateEventState(rest.eventState, catalogs)
+      : null;
+
+  const divineChoices = Array.isArray(rest.divineChoices)
+    ? rest.divineChoices.map((choice) => hydrateDivineChoice(choice, catalogs))
+    : rest.divineChoices ?? [];
+
+  const challengePactIds = Array.isArray(rest.challengePactIds)
+    ? Array.from(new Set(rest.challengePactIds.filter(isChallengePactId)))
+    : rest.challengePactIds ?? [];
+
+  return {
+    ...rest,
+    rng: isPlainRecord(rest.rng) ? cloneSafeRecord(rest.rng) : rest.rng,
+    currentMapNodes: Array.isArray(rest.currentMapNodes)
+      ? rest.currentMapNodes.map((node) =>
+          isPlainRecord(node) ? cloneSafeRecord(node) : node
+        )
+      : rest.currentMapNodes,
+    currentNodeId: rest.currentNodeId ?? null,
+    usedRelicEffectIds: rest.usedRelicEffectIds ?? [],
+    modifierIds: rest.modifierIds ?? [],
+    challengePactIds,
+    character,
+    activeCombat: rest.phase === 'COMBAT' ? rest.activeCombat ?? null : null,
+    pendingReward,
+    shopState,
+    preparationState,
+    eventState,
+    divineChoices,
+    runSummary: rest.runSummary ?? null,
+  };
+}
+
+function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
+  if (!isPlainRecord(rawEntry)) {
+    return null;
+  }
+  if (
+    !isFiniteNumber(rawEntry.seed) ||
+    typeof rawEntry.victory !== 'boolean' ||
+    !isFiniteNumber(rawEntry.mythsCleared, 0) ||
+    !isFiniteNumber(rawEntry.battlesWon, 0)
+  ) {
+    return null;
+  }
+  if (rawEntry.mythOrder !== undefined && !Array.isArray(rawEntry.mythOrder)) {
+    return null;
+  }
+  if (
+    rawEntry.clearedMythIds !== undefined &&
+    !Array.isArray(rawEntry.clearedMythIds)
+  ) {
+    return null;
+  }
+  if (
+    rawEntry.challengePactIds !== undefined &&
+    !Array.isArray(rawEntry.challengePactIds)
+  ) {
+    return null;
+  }
+
+  return {
+    seed: rawEntry.seed,
+    victory: rawEntry.victory,
+    mythOrder: (rawEntry.mythOrder ?? []).filter(
+      (id): id is string => typeof id === 'string'
+    ),
+    clearedMythIds: (rawEntry.clearedMythIds ?? []).filter(
+      (id): id is string => typeof id === 'string'
+    ),
+    challengePactIds: Array.from(
+      new Set((rawEntry.challengePactIds ?? []).filter(isChallengePactId))
+    ),
+    mythsCleared: Math.floor(rawEntry.mythsCleared),
+    battlesWon: Math.floor(rawEntry.battlesWon),
+  };
+}
+
+/**
+ * Pure deterministic migration pipeline for RunHistoryState (`v1 -> v2`).
+ * Rejects future/invalid schema versions, sanitizes and filters every history field
+ * and recentRuns entry, caps history to 8 runs, and strips `schemaVersion`.
+ */
+export function migrateRunHistory(raw: unknown): RunHistoryState {
+  if (!isPlainRecord(raw)) {
+    return createEmptyRunHistory();
+  }
+  if (!isSupportedSchemaVersion(raw.schemaVersion, HISTORY_SCHEMA_VERSION)) {
+    return createEmptyRunHistory();
+  }
+  if (
+    !isFiniteNumber(raw.victories, 0) ||
+    !isFiniteNumber(raw.defeats, 0)
+  ) {
+    return createEmptyRunHistory();
+  }
+  if (raw.clearedMythIds !== undefined && !Array.isArray(raw.clearedMythIds)) {
+    return createEmptyRunHistory();
+  }
+  if (raw.wonMythIds !== undefined && !Array.isArray(raw.wonMythIds)) {
+    return createEmptyRunHistory();
+  }
+  if (raw.recentRuns !== undefined && !Array.isArray(raw.recentRuns)) {
+    return createEmptyRunHistory();
+  }
+
+  const clearedMythIds = Array.from(
+    new Set(
+      (raw.clearedMythIds ?? []).filter(
+        (id): id is string => typeof id === 'string'
+      )
+    )
+  );
+  const wonMythIds = Array.from(
+    new Set(
+      (raw.wonMythIds ?? []).filter(
+        (id): id is string => typeof id === 'string'
+      )
+    )
+  );
+  const recentRuns = (raw.recentRuns ?? [])
+    .map(sanitizeRunHistoryEntry)
+    .filter((entry): entry is RunHistoryEntry => entry !== null)
+    .slice(0, MAX_RECENT_RUNS);
+
+  return {
+    victories: Math.floor(raw.victories),
+    defeats: Math.floor(raw.defeats),
+    clearedMythIds,
+    wonMythIds,
+    recentRuns,
+  };
+}

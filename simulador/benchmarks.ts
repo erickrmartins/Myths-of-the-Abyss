@@ -1,7 +1,13 @@
 import { applyDivineElementChoice } from '../src/core/divine/divineEngine';
 import { createInitialRunState } from '../src/core/run/runReducer';
 import { GAME_CATALOGS } from '../src/data';
-import type { CharacterState, GameCatalogs, MythCategory, RelicInstance } from '../src/core/types';
+import type {
+  CharacterState,
+  GameCatalogs,
+  MythCategory,
+  RelicInstance,
+  RelicTrigger,
+} from '../src/core/types';
 import { simulateCampaign, simulateSingleCombat, type CampaignSimulationOutcome } from './engine';
 import type { SimProfile } from './profiles';
 
@@ -55,12 +61,12 @@ export interface CampaignAggregateStats {
 }
 
 function makeRelicByHook(
-  hookType: RelicInstance['hookType'],
+  trigger: RelicTrigger,
   catalogs: GameCatalogs,
   idx: number
 ): RelicInstance | null {
   const effect =
-    Object.values(catalogs.relicEffects).find((e) => e.hookType === hookType) ??
+    Object.values(catalogs.relicEffects).find((e) => e.trigger === trigger) ??
     Object.values(catalogs.relicEffects)[idx % Object.keys(catalogs.relicEffects).length];
   const visual = Object.values(catalogs.relicVisuals)[idx % Object.keys(catalogs.relicVisuals).length];
   if (!effect || !visual) return null;
@@ -69,6 +75,8 @@ function makeRelicByHook(
     visualId: visual.id,
     name: visual.name,
     description: effect.description,
+    loreText: visual.loreText,
+    iconPath: visual.iconPath,
     effectId: effect.id,
     hookType: effect.hookType,
     remainingUses: effect.maxUses,

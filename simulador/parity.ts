@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { endPlayerTurn, initCombat, playCard } from '../src/core/combat/combatEngine';
+import { resolveEventChoice } from '../src/core/events/eventEngine';
 import { createRng } from '../src/core/rng/seededRng';
 import { createInitialRunState, runReducer } from '../src/core/run/runReducer';
+import { buildRunSummary } from '../src/core/run/runRewardsAndSummary';
+import type { RunState } from '../src/core/types';
 import { GAME_CATALOGS } from '../src/data';
 import { simulateCampaign, simulateSingleCombat } from './engine';
-import type { SimProfile } from './profiles';
+import { decideNonCombatAction, type SimProfile } from './profiles';
 
 /**
  * Verifies exact parity between the headless simulator and direct `src/core` engine calls.
@@ -152,6 +155,15 @@ export function runParityChecks(): void {
     assert.deepEqual(runA, runB);
     assert.ok(runA.finalPhase === 'VICTORY' || runA.finalPhase === 'DEFEAT');
     assert.equal(runA.mythOrder.length, 3);
+    if (runA.finalPhase === 'DEFEAT') {
+      assert.ok(
+        runA.defeatedBySource === 'BOSS' ||
+          runA.defeatedBySource === 'ENEMY' ||
+          runA.defeatedBySource === 'EVENT'
+      );
+      assert.ok(Boolean(runA.defeatedById));
+      assert.ok(Boolean(runA.defeatedByName));
+    }
 
     const directStart = runReducer(
       createInitialRunState(GAME_CATALOGS, 'shadow', 100 + i),
@@ -160,6 +172,159 @@ export function runParityChecks(): void {
     );
     assert.deepEqual(directStart.mythOrder, runA.mythOrder);
   }
+
+  // Verify Event parity: addRelic (event_circe_moly) via decideNonCombatAction + runReducer vs resolveEventChoice
+  const eventBase = runReducer(
+    createInitialRunState(GAME_CATALOGS, 'shadow', 303),
+    { type: 'START_RUN', raceId: 'shadow', seed: 303 },
+    GAME_CATALOGS
+  );
+  const odysseyMyth = GAME_CATALOGS.myths.myth_odyssey;
+  const circeEvent = GAME_CATALOGS.events.event_circe_moly;
+  const relicEventState: RunState = {
+    ...eventBase,
+    mythOrder: [odysseyMyth.id],
+    currentMythIndex: 0,
+    phase: 'EVENT',
+    character: { ...eventBase.character, hp: 20, maxHp: 20 },
+    eventState: { event: circeEvent },
+  };
+  const simRelicDecision = decideNonCombatAction(
+    relicEventState,
+    GAME_CATALOGS,
+    'agressivo',
+    createRng(303)
+  );
+  assert.deepEqual(simRelicDecision.action, {
+    type: 'CHOOSE_EVENT_OPTION',
+    choiceId: 'choice_drink_cup',
+    discardDeckIndex: undefined,
+  });
+  const afterRelicEvent = runReducer(relicEventState, simRelicDecision.action, GAME_CATALOGS);
+  const directRelicRes = resolveEventChoice(
+    relicEventState.character,
+    circeEvent.choices[1],
+    undefined,
+    odysseyMyth,
+    relicEventState.usedRelicEffectIds,
+    GAME_CATALOGS,
+    relicEventState.rng
+  );
+  assert.ok(directRelicRes);
+  assert.equal(afterRelicEvent.character.relics.length, 1);
+  assert.equal(afterRelicEvent.character.maxHp, 16);
+  assert.deepEqual(afterRelicEvent.character.relics, directRelicRes.character.relics);
+  assert.deepEqual(afterRelicEvent.usedRelicEffectIds, directRelicRes.usedRelicEffectIds);
+
+  // Verify Event parity: addCardId (event_fio_ariadne) via decideNonCombatAction + runReducer vs resolveEventChoice
+  const daedalusMyth = GAME_CATALOGS.myths.myth_daedalus;
+  const ariadneEvent = GAME_CATALOGS.events.event_fio_ariadne;
+  const cardEventState: RunState = {
+    ...eventBase,
+    mythOrder: [daedalusMyth.id],
+    currentMythIndex: 0,
+    phase: 'EVENT',
+    character: { ...eventBase.character, hp: 1, maxHp: 10 },
+    eventState: { event: ariadneEvent },
+  };
+  const simCardDecision = decideNonCombatAction(
+    cardEventState,
+    GAME_CATALOGS,
+    'agressivo',
+    createRng(303)
+  );
+  assert.deepEqual(simCardDecision.action, {
+    type: 'CHOOSE_EVENT_OPTION',
+    choiceId: 'choice_follow_thread',
+    discardDeckIndex: undefined,
+  });
+  const afterCardEvent = runReducer(cardEventState, simCardDecision.action, GAME_CATALOGS);
+  const directCardRes = resolveEventChoice(
+    cardEventState.character,
+    ariadneEvent.choices[0],
+    undefined,
+    daedalusMyth,
+    cardEventState.usedRelicEffectIds,
+    GAME_CATALOGS,
+    cardEventState.rng
+  );
+  assert.ok(directCardRes);
+  assert.equal(afterCardEvent.character.deck.length, cardEventState.character.deck.length + 1);
+  assert.equal(afterCardEvent.character.deck.at(-1)?.id, 'daedalus_thread_pull');
+  assert.deepEqual(afterCardEvent.character.deck, directCardRes.character.deck);
+  assert.equal(afterCardEvent.character.gold, directCardRes.character.gold);
+
+  // Verify lethal Event parity -> defeatContext.source === 'EVENT' and eventId
+  const ragnarokMyth = GAME_CATALOGS.myths.myth_ragnarok;
+  const jormungandrEvent = GAME_CATALOGS.events.event_jormungandr;
+  const lethalEventState: RunState = {
+    ...eventBase,
+    mythOrder: [ragnarokMyth.id],
+    currentMythIndex: 0,
+    phase: 'EVENT',
+    character: { ...eventBase.character, hp: 1, maxHp: 10 },
+    eventState: { event: jormungandrEvent },
+  };
+  const afterLethalEvent = runReducer(
+    lethalEventState,
+    { type: 'CHOOSE_EVENT_OPTION', choiceId: 'choice_serpent_pact' },
+    GAME_CATALOGS
+  );
+  assert.equal(afterLethalEvent.phase, 'DEFEAT');
+  assert.equal(afterLethalEvent.runSummary?.defeatContext?.source, 'EVENT');
+  assert.equal(afterLethalEvent.runSummary?.defeatContext?.eventId, 'event_jormungandr');
+  assert.equal(afterLethalEvent.runSummary?.defeatContext?.eventTitle, jormungandrEvent.title);
+  assert.deepEqual(afterLethalEvent.runSummary, buildRunSummary(afterLethalEvent, false));
+
+  // Verify defeatContext.source parity for ENEMY vs BOSS
+  const hex1 = eventBase.currentMapNodes.find((n) => n.hexNumber === 1);
+  assert.ok(hex1);
+  let enemyRun: RunState = {
+    ...eventBase,
+    character: { ...eventBase.character, hp: 1 },
+    currentMapNodes: eventBase.currentMapNodes.map((n) =>
+      n.id === hex1.id ? { ...n, unlocked: true, enemyIds: ['guarda_cretense'] } : n
+    ),
+  };
+  enemyRun = runReducer(enemyRun, { type: 'SELECT_MAP_NODE', nodeId: hex1.id }, GAME_CATALOGS);
+  let enemyGuard = 0;
+  while (enemyRun.phase === 'COMBAT' && enemyGuard < 10) {
+    enemyGuard += 1;
+    if (enemyRun.activeCombat?.outcome === 'DEFEAT') {
+      enemyRun = runReducer(enemyRun, { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }, GAME_CATALOGS);
+    } else {
+      enemyRun = runReducer(enemyRun, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+    }
+  }
+  assert.equal(enemyRun.phase, 'DEFEAT');
+  assert.equal(enemyRun.runSummary?.defeatContext?.source, 'ENEMY');
+  assert.equal(enemyRun.runSummary?.defeatContext?.enemyId, 'guarda_cretense');
+  assert.deepEqual(enemyRun.runSummary, buildRunSummary(enemyRun, false));
+
+  const bossNode = eventBase.currentMapNodes.find((n) => n.type === 'BOSS');
+  assert.ok(bossNode);
+  let bossRun: RunState = {
+    ...eventBase,
+    battlesInCurrentMyth: 5,
+    character: { ...eventBase.character, hp: 1 },
+    currentMapNodes: eventBase.currentMapNodes.map((n) =>
+      n.id === bossNode.id ? { ...n, unlocked: true } : n
+    ),
+  };
+  bossRun = runReducer(bossRun, { type: 'SELECT_MAP_NODE', nodeId: bossNode.id }, GAME_CATALOGS);
+  let bossGuard = 0;
+  while (bossRun.phase === 'COMBAT' && bossGuard < 10) {
+    bossGuard += 1;
+    if (bossRun.activeCombat?.outcome === 'DEFEAT') {
+      bossRun = runReducer(bossRun, { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }, GAME_CATALOGS);
+    } else {
+      bossRun = runReducer(bossRun, { type: 'END_PLAYER_TURN' }, GAME_CATALOGS);
+    }
+  }
+  assert.equal(bossRun.phase, 'DEFEAT');
+  assert.equal(bossRun.runSummary?.defeatContext?.source, 'BOSS');
+  assert.ok(Boolean(bossRun.runSummary?.defeatContext?.enemyId));
+  assert.deepEqual(bossRun.runSummary, buildRunSummary(bossRun, false));
 
   console.log('[PARITY OK] Todos os testes de paridade com src/core passaram.');
 }

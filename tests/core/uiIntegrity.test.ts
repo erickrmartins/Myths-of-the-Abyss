@@ -235,13 +235,13 @@ describe('UI z-index layering invariants (#64)', () => {
     const cardCss = readSrc('src/ui/components/CardView.module.css');
     expect(cardCss).toContain('height: 60.5%;');
     expect(cardCss).toContain('top: 60.5%;');
-    expect(cardCss).toContain('font-size: 0.76rem;');
-    expect(cardCss).toContain('font-size: 0.74rem;');
-    expect(cardCss).toContain('font-size: 0.72rem;');
+    expect(cardCss).toContain('font-size: 0.68rem;');
+    expect(cardCss).toContain('font-size: 0.67rem;');
+    expect(cardCss).toContain('font-size: 0.65rem;');
 
     const mapNodeSrc = readSrc('src/ui/components/MapNodeView.tsx');
-    expect(mapNodeSrc).toContain("isBoss ? '0.78rem' : '0.74rem'");
-    expect(mapNodeSrc).toContain("fontSize: '0.7rem'");
+    expect(mapNodeSrc).toContain("isBoss ? '0.72rem' : '0.66rem'");
+    expect(mapNodeSrc).toContain("fontSize: '0.66rem'");
   });
 
   it('provides interactive attribute breakdown in HudBar and live stat projection in DivineChoiceScreen (#27)', () => {
@@ -473,5 +473,14 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(startSrc).toContain('data-testid="history-continue-btn"');
     expect(startSrc).toContain('setShowHistoryIntro(true)');
     expect(startSrc).toContain('handleContinueFromHistory');
+  });
+
+  it('exposes optional Opening Echoes via catalogs/core without direct data imports (#108)', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).toContain('opening-echoes-group');
+    expect(startSrc).toContain('opening-selection-summary');
+    expect(startSrc).toContain('rollOpeningEchoChoices');
+    expect(startSrc).not.toContain('data/openingEchoes');
+    expect(startSrc).not.toContain('OPENING_ECHOES');
   });
 });

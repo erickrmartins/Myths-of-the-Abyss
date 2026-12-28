@@ -188,13 +188,13 @@ export function RewardScreen() {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 20,
-            paddingBottom: 84,
+            gap: 32,
+            padding: '20px 32px 96px',
           }}
         >
           <RibbonTitle title="Escolha uma Carta" />
 
-          <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 26, flexWrap: 'wrap', justifyContent: 'center' }}>
             {reward.cardChoices.map((card) => (
               <CardView
                 key={card.id}

@@ -15,9 +15,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: min(280px, 100%);
+  min-width: min(360px, 100%);
   max-width: 100%;
-  min-height: 54px;
+  min-height: 68px;
   color: #e4e7e8;
   font-family: var(--font-display);
   font-weight: 700;
@@ -28,12 +28,12 @@
 
 .ribbonBannerMd {
   font-size: clamp(0.9rem, 2.4vw, 1.04rem);
-  padding: 12px clamp(28px, 7vw, 76px) 14px;
+  padding: 16px clamp(42px, 8vw, 96px) 18px;
 }
 
 .ribbonBannerLg {
   font-size: clamp(0.96rem, 2.8vw, 1.24rem);
-  padding: 14px clamp(32px, 8vw, 96px) 16px;
+  padding: 20px clamp(52px, 9.5vw, 120px) 22px;
 }
 
 .ribbonBg {
@@ -64,8 +64,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 196px;
-  min-height: 44px;
+  min-width: 232px;
+  min-height: 54px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -80,11 +80,11 @@
 }
 
 .cornerRibbonLeft {
-  padding: 10px 46px 10px 22px;
+  padding: 13px 62px 13px 30px;
 }
 
 .cornerRibbonRight {
-  padding: 10px 22px 10px 46px;
+  padding: 13px 30px 13px 62px;
 }
 
 .cornerRibbonBg {

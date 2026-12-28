@@ -132,6 +132,10 @@
 }
 
 .subStrip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -200,7 +204,8 @@
   margin-left: auto;
   text-align: right;
   font-size: 0.72rem;
-  color: rgba(166, 156, 131, 0.45);
+  color: rgba(207, 212, 214, 0.62);
+  text-shadow: 0 1px 3px #000;
   font-weight: 600;
   line-height: 1.25;
 }

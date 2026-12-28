@@ -354,6 +354,8 @@ export interface ShopState {
   relicOffers: ShopOfferRelic[];
   cardRemovalPrice: number;
   cardRemoved: boolean;
+  rerollPrice?: number;
+  rerolled?: boolean;
 }
 
 export interface GachaFeedback {
@@ -424,6 +426,15 @@ export type RunPhase =
 
 export type ChallengePactId = 'PACT_ESCORT' | 'PACT_HASTE';
 
+export interface RunDefeatContext {
+  mythId?: string;
+  enemyId?: string;
+  enemyName?: string;
+  eventId?: string;
+  eventTitle?: string;
+  source?: 'BOSS' | 'ENEMY' | 'EVENT';
+}
+
 export interface RunSummary {
   seed: number;
   mythsCleared: number;
@@ -440,6 +451,21 @@ export interface RunSummary {
   mythOrder?: string[];
   clearedMythIds?: string[];
   challengePactIds?: ChallengePactId[];
+  defeatContext?: RunDefeatContext;
+}
+
+export interface OpeningEchoDefinition {
+  id: string;
+  name: string;
+  description: string;
+  goldDelta?: number;
+  hpDelta?: number;
+  maxHpDelta?: number;
+  statModifiers?: Partial<Stats>;
+  removeCardIds?: string[];
+  addCardIds?: string[];
+  addRandomMythPoolCards?: number;
+  grantRandomRelic?: boolean;
 }
 
 export interface RunState {
@@ -478,6 +504,7 @@ export interface GameCatalogs {
   relicVisuals: Record<string, RelicVisualTemplate>;
   events: Record<string, EventDefinition>;
   modifiers: Record<string, ModifierDefinition>;
+  openingEchoes?: Record<string, OpeningEchoDefinition>;
 }
 
 export type RunAction =
@@ -486,12 +513,13 @@ export type RunAction =
       raceId?: string;
       seed?: number;
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
+      openingEchoId?: string;
       challengePactIds?: ChallengePactId[];
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }
   | { type: 'PLAY_CARD'; cardInstanceId: string; targetEnemyInstanceId?: string }
-  | { type: 'END_PLAYER_TURN' }
+  | { type: 'END_PLAYER_TURN'; expectedTurn?: number }
   | { type: 'ACKNOWLEDGE_COMBAT_DEFEAT' }
   | { type: 'CLAIM_REWARD_GOLD' }
   | { type: 'CLAIM_REWARD_CARD'; cardId: string }
@@ -500,6 +528,7 @@ export type RunAction =
   | { type: 'BUY_SHOP_CARD'; offerId: string }
   | { type: 'BUY_SHOP_RELIC'; offerId: string }
   | { type: 'REMOVE_SHOP_CARD'; deckIndex: number }
+  | { type: 'REROLL_SHOP' }
   | { type: 'LEAVE_SHOP' }
   | { type: 'CHOOSE_PREPARATION_HEAL' }
   | { type: 'CHOOSE_PREPARATION_GACHA'; discardDeckIndex: number }

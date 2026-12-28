@@ -10,7 +10,7 @@
 Documentar como os atributos e o poder de **A Sombra** evoluem ao longo dos 3 mitos de uma partida.
 
 ## 2. Descrição do Sistema
-1. **Estado Inicial Fixo:** `A Sombra` inicia toda jornada com os 4 atributos em `1`, `HP = 10` e `Ouro = 0`.
+1. **Estado Inicial Fixo (com Variação Opcional de Abertura):** `A Sombra` inicia toda jornada com a base de 4 atributos em `1`, `HP = 10` e `Ouro = 0`, podendo opcionalmente selecionar no Menu Inicial um bônus clássico (`+75 Ouro`, `+1 Agilidade`) ou um dos `2` **Ecos de Abertura** (`#108`) sorteados deterministicamente por `seed` (`Padrão` permanece disponível sem custo nem obrigatoriedade).
 2. **Elementos Divinos (Pós-Chefe de Mito I e II):** Ao derrotar o Chefe do 1º Mito (Menor) e do 2º Mito (Épico), o jogador escolhe **1 entre 4 Elementos Divinos** daquele mito (`+2` no atributo escolhido, `+1` nos demais + item visual em camada separada). **Mitos Apocalípticos (Mito III) não possuem Elementos Divinos** — derrotar seu Chefe encerra a partida com Vitória.
 3. **Relíquias (Elites):** Derrotar Elites concede Relíquias passivas únicas ([Eventos e Recompensas](events-and-rewards.md)).
 
@@ -30,7 +30,7 @@ O jogo utiliza **4 atributos principais** que escalam as cartas ([Sistema de Com
 - **Atributos iniciais:** `Força: 1`, `Agilidade: 1`, `Intelecto: 1`, `Constituição: 1`.
 - **HP Máximo inicial:** **`Constituição × 10` = `10`** (`hp: 10, maxHp: 10`).
 - **Ouro inicial:** **`0`**.
-- **Baralho inicial:** Conjunto fixo de **8 cartas** (`3` Ataques Força, `3` Defesas Constituição, `1` Poção de Vida `5 + Constituição`, `1` Golpe Mágico Intelecto); cartas ganhas na jornada permanecem no deck (sem regra de substituição por tag `base`).
+- **Baralho inicial:** Conjunto fixo de **8 cartas** (`3` Ataques Força, `3` Defesas Constituição, `1` Poção de Vida `3 + 0.5×Constituição`, `1` Golpe Mágico Intelecto); cartas ganhas na jornada permanecem no deck (sem regra de substituição por tag `base`), sujeito apenas às modificações opcionais de um **Eco de Abertura** (`#108`) no início da run.
 
 ---
 

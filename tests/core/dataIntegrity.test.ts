@@ -8,6 +8,7 @@ import {
   EVENTS,
   GAME_CATALOGS,
   MYTHS,
+  OPENING_ECHOES,
   RACES,
   RELIC_EFFECTS,
   RELIC_VISUALS,
@@ -225,5 +226,46 @@ describe('GAME_CATALOGS integrity', () => {
     expect(act23BasicIds.length).toBe(16);
     const twoIntentCount = act23BasicIds.filter((id) => ENEMIES[id].intents.length <= 2).length;
     expect(twoIntentCount).toBeLessThan(8);
+  });
+
+  it('validates OPENING_ECHOES catalog with 8 entries, required fields, and valid referenced cards (#108)', () => {
+    const expectedIds = [
+      'echo_domain_fragment',
+      'echo_fractured_oath',
+      'echo_ancient_eye',
+      'echo_berserk_spark',
+      'echo_mist_scholar',
+      'echo_ferryman_toll',
+      'echo_vital_anchor',
+      'echo_whispering_blade',
+    ];
+
+    expect(GAME_CATALOGS.openingEchoes).toBe(OPENING_ECHOES);
+    expect(Object.keys(OPENING_ECHOES)).toHaveLength(8);
+    expect(Object.keys(OPENING_ECHOES).sort()).toEqual([...expectedIds].sort());
+
+    for (const [key, echo] of Object.entries(OPENING_ECHOES)) {
+      expect(echo.id).toBe(key);
+      expect(echo.name.trim().length).toBeGreaterThan(0);
+      expect(echo.description.trim().length).toBeGreaterThan(0);
+
+      for (const cardId of echo.removeCardIds ?? []) {
+        expect(CARDS[cardId], `${echo.id} removeCardIds references missing card ${cardId}`).toBeDefined();
+      }
+      for (const cardId of echo.addCardIds ?? []) {
+        expect(CARDS[cardId], `${echo.id} addCardIds references missing card ${cardId}`).toBeDefined();
+      }
+
+      const hasAnyEffect =
+        echo.goldDelta !== undefined ||
+        echo.hpDelta !== undefined ||
+        echo.maxHpDelta !== undefined ||
+        echo.statModifiers !== undefined ||
+        (echo.removeCardIds?.length ?? 0) > 0 ||
+        (echo.addCardIds?.length ?? 0) > 0 ||
+        (echo.addRandomMythPoolCards ?? 0) > 0 ||
+        Boolean(echo.grantRandomRelic);
+      expect(hasAnyEffect, `${echo.id} must declare at least one opening effect`).toBe(true);
+    }
   });
 });

@@ -4,6 +4,7 @@ import { DIVINE_ELEMENTS } from './divineElements';
 import { ENEMIES } from './enemies';
 import { EVENTS, MODIFIERS } from './events';
 import { MYTHS } from './myths';
+import { OPENING_ECHOES } from './openingEchoes';
 import { RACES } from './races';
 import { RELIC_EFFECTS, RELIC_VISUALS } from './relics';
 
@@ -14,6 +15,7 @@ export * from './relics';
 export * from './enemies';
 export * from './events';
 export * from './myths';
+export * from './openingEchoes';
 
 /**
  * Bundled read-only GameCatalogs injected into pure src/core/ reducers and UI contexts.
@@ -28,4 +30,5 @@ export const GAME_CATALOGS: GameCatalogs = {
   relicVisuals: RELIC_VISUALS,
   events: EVENTS,
   modifiers: MODIFIERS,
+  openingEchoes: OPENING_ECHOES,
 };

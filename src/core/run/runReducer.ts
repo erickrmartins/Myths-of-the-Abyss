@@ -20,6 +20,7 @@ import {
   handlePreparationAction,
   handleShopAction,
 } from './runNonCombatHandlers';
+import { applyOpeningEcho } from './openingEchoes';
 import { handleRewardAction, selectMythOrder } from './runRewardsAndSummary';
 
 /**
@@ -92,19 +93,35 @@ export function runReducer(
       const mapResult = firstMyth
         ? buildMythMapWithRng(firstMyth, selected.nextRng)
         : { nodes: [], nextRng: selected.nextRng };
+      const validEchoId =
+        action.openingEchoId &&
+        catalogs.openingEchoes &&
+        Object.prototype.hasOwnProperty.call(catalogs.openingEchoes, action.openingEchoId)
+          ? action.openingEchoId
+          : undefined;
       const bonus = action.openingBonus ?? 'NONE';
-      const characterWithBonus =
-        bonus === 'GOLD'
-          ? { ...base.character, gold: base.character.gold + 75 }
-          : bonus === 'AGILITY'
-          ? {
-              ...base.character,
-              stats: {
-                ...base.character.stats,
-                agility: base.character.stats.agility + 1,
-              },
-            }
-          : base.character;
+      const characterWithBonus = validEchoId
+        ? base.character
+        : bonus === 'GOLD'
+        ? { ...base.character, gold: base.character.gold + 75 }
+        : bonus === 'AGILITY'
+        ? {
+            ...base.character,
+            stats: {
+              ...base.character.stats,
+              agility: base.character.stats.agility + 1,
+            },
+          }
+        : base.character;
+
+      const echoApplied = applyOpeningEcho(
+        characterWithBonus,
+        base.usedRelicEffectIds,
+        validEchoId,
+        firstMyth,
+        seed,
+        catalogs
+      );
 
       const validPacts: ChallengePactId[] = Array.from(
         new Set(
@@ -116,7 +133,8 @@ export function runReducer(
 
       return {
         ...base,
-        character: characterWithBonus,
+        character: echoApplied.character,
+        usedRelicEffectIds: echoApplied.usedRelicEffectIds,
         rng: mapResult.nextRng,
         mythOrder: selected.mythOrder,
         currentMythIndex: 0,

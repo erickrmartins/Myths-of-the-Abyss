@@ -13,7 +13,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Corredores de pedra desgastada, engrenagens de bronze silenciosas e ecos de tributos esquecidos.',
     paletteAccent: '#9E7D4A',
-    backdropPath: './assets/backdrops/daedalus.png',
+    backdropPath: './assets/backdrops/daedalus.jpg',
     basicEnemyIds: [
       'tributo_perdido',
       'guarda_cretense',
@@ -216,7 +216,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Mares negros, ilhas encantadas por feitiçaria e estreitos guardados por terrores colossais.',
     paletteAccent: '#769194',
-    backdropPath: './assets/backdrops/odyssey.png',
+    backdropPath: './assets/backdrops/odyssey.jpg',
     basicEnemyIds: [
       'lestrigao_costeiro',
       'fera_enfeiticada',
@@ -418,7 +418,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'O fim do mundo em cinzas e geada eterna. O barco de Naglfar navega sob a queda dos deuses.',
     paletteAccent: '#7A5366',
-    backdropPath: './assets/backdrops/ragnarok.png',
+    backdropPath: './assets/backdrops/ragnarok.jpg',
     basicEnemyIds: [
       'jotun_fimbulvetr',
       'vargr_jarnvidr',
@@ -615,7 +615,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Vales de névoa, toriis apodrecidos e oito portões de madeira guardando a serpente de oito cabeças.',
     paletteAccent: '#874D36',
-    backdropPath: './assets/backdrops/orochi.svg',
+    backdropPath: './assets/backdrops/orochi.jpg',
     basicEnemyIds: ['serpente_orochi', 'oni_nevoa', 'kappa_rio_hi', 'tengu_corvo'],
     eliteEnemyIds: ['cabeca_desgarrada'],
     bossEnemyId: 'yamata_no_orochi',
@@ -669,7 +669,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Charnecas de turfa, forjas traídas e o ouro amaldiçoado de Andvari guardado por um dragão.',
     paletteAccent: '#C18A4B',
-    backdropPath: './assets/backdrops/volsung.svg',
+    backdropPath: './assets/backdrops/volsung.png',
     basicEnemyIds: ['ulfhedinn', 'loba_siggeir', 'anao_andvari', 'serpente_gnitaheidr'],
     eliteEnemyIds: ['regin_ferreiro'],
     bossEnemyId: 'fafnir',
@@ -723,7 +723,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Vulcões rasgados, nuvens de cinza e o terror de cem cabeças que quase derrubou o Olimpo.',
     paletteAccent: '#B84F43',
-    backdropPath: './assets/backdrops/typhon.svg',
+    backdropPath: './assets/backdrops/typhon.png',
     basicEnemyIds: ['cria_equidna', 'hidra_menor', 'cao_ortro', 'harpia_tempestade'],
     eliteEnemyIds: ['equidna'],
     bossEnemyId: 'tifon',
