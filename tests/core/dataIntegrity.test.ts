@@ -205,6 +205,11 @@ describe('GAME_CATALOGS integrity', () => {
       expect(e.spritePath.endsWith('.png'), `${e.id} must use PNG sprite`).toBe(true);
       assetPaths.add(e.spritePath);
     });
+    Object.values(CARDS).forEach((c) => {
+      expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
+      expect(c.artworkPath, `${c.id} artworkPath`).toBe(`./assets/cards/${c.id}.jpg`);
+      assetPaths.add(c.artworkPath!);
+    });
     Object.values(DIVINE_ELEMENTS).forEach((d) => {
       assetPaths.add(d.iconPath);
       assetPaths.add(d.itemSpriteLayerPath);
