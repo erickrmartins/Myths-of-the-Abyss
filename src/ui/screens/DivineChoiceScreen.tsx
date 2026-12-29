@@ -5,6 +5,7 @@ import { playUiSfx } from '../audio/soundEngine';
 import { RibbonTitle } from '../components/DiegeticUi';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 const STAT_LABELS = {
   strength: 'Força',
@@ -65,6 +66,7 @@ function DivineEmblemIcon({ element }: { element: DivineElementDefinition }) {
  */
 export function DivineChoiceScreen() {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [selectedElementId, setSelectedElementId] = useState<string | null>(
     () => state.divineChoices[0]?.id ?? null
@@ -147,7 +149,7 @@ export function DivineChoiceScreen() {
             wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
             equippedDivineIds={previewEquippedIds}
             divineCatalog={catalogs.divineElements}
-            size={190}
+            size={isCompactHeight ? 120 : 190}
             className="shadow-idle"
           />
           <span style={{ fontSize: '0.74rem', color: 'var(--text-bone)', textAlign: 'center', maxWidth: 170 }}>

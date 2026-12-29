@@ -1,6 +1,7 @@
 import { resolveDeckCard } from '../../core/deck/deckService';
 import type { CardDefinition } from '../../core/types';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { CardView } from './CardView';
 import { CornerBannerBtn } from './DiegeticUi';
 import { ModalDialog } from './ModalDialog';
@@ -11,6 +12,7 @@ import { ModalDialog } from './ModalDialog';
  */
 export function DeckModal() {
   const { state, catalogs, activeOverlay, closeOverlay } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
 
   if (
     activeOverlay !== 'DECK' &&
@@ -47,10 +49,10 @@ export function DeckModal() {
   return (
     <ModalDialog
       onClose={closeOverlay}
-      topOffset={44}
+      topOffset={isCompactHeight ? 36 : 44}
       zIndex="var(--z-overlay-peek, 55)"
       background="rgba(10, 13, 16, 0.88)"
-      padding="20px 24px 20px"
+      padding={isCompactHeight ? '10px 14px 10px' : '20px 24px 20px'}
       ariaLabelledBy="pile-modal-title"
       testId="pile-modal"
       contentStyle={{ maxWidth: 960 }}

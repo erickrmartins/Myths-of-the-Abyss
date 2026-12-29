@@ -287,14 +287,14 @@
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1024px) and (min-height: 521px) {
   .handFan {
     transform: scale(0.86);
     transform-origin: bottom center;
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 820px) and (min-height: 521px) {
   .combatRoot {
     overflow-y: auto;
   }
@@ -330,11 +330,96 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 560px) and (min-height: 521px) {
   .stageArea {
     padding: 6px 16px;
     flex-direction: column;
     align-items: center;
+  }
+}
+
+@media (max-height: 520px) {
+  .combatRoot {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .topMetaBar {
+    padding: 2px clamp(12px, 3vw, 20px) 0 12px;
+    gap: 6px;
+  }
+
+  .stageArea {
+    padding: 0 clamp(14px, 3vw, 24px);
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .playerColumn {
+    gap: 2px;
+  }
+
+  .enemiesRow {
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .bottomDock {
+    padding: 0 8px max(4px, env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+
+  .cornerControls {
+    gap: 3px;
+  }
+
+  .cornerPairRow {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .energyOrb {
+    width: 50px;
+    height: 50px;
+  }
+
+  .energyValue {
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+  }
+
+  .handZone {
+    gap: 1px;
+  }
+
+  .handFanWrap {
+    width: 100%;
+    height: calc(238px * var(--hand-scale, 0.55) + 4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: visible;
+  }
+
+  .handFan {
+    min-height: 0;
+    padding: 0 4px;
+    margin-top: calc((var(--hand-scale, 0.55) - 1) * 238px);
+    transform: scale(var(--hand-scale, 0.55));
+    transform-origin: bottom center;
+  }
+
+  .logPopover {
+    top: 26px;
+    right: 10px;
+    width: min(300px, calc(100vw - 24px));
+    max-height: 170px;
+    padding: 8px 10px;
   }
 }
 

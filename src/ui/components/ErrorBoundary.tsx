@@ -57,7 +57,7 @@ export class ErrorBoundary extends React.Component<
         role="alert"
         data-testid="app-error-boundary"
         style={{
-          minHeight: '100vh',
+          minHeight: '100dvh',
           width: '100%',
           background: 'radial-gradient(circle at 50% 42%, #1d2125 0%, #050608 75%)',
           color: '#cfd4d6',

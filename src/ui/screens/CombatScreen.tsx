@@ -15,6 +15,7 @@ import { EntityHealthBar } from '../components/EntityHealthBar';
 import { AncestralKeyIcon, HUD_UI_ASSETS } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import styles from './CombatScreen.module.css';
 
 /**
@@ -26,6 +27,7 @@ import styles from './CombatScreen.module.css';
  */
 export function CombatScreen() {
   const { state, catalogs, dispatch, openOverlay, activeOverlay } = useGame();
+  const { viewportHeight, isCompactHeight, isTouchDevice } = useMobileEnvironment();
   const combat = state.activeCombat;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
 
@@ -34,6 +36,8 @@ export function CombatScreen() {
     firstLiving
   );
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
   const handFanRef = useRef<HTMLDivElement>(null);
   const [handZoneWidth, setHandZoneWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 360) : 920
@@ -114,6 +118,7 @@ export function CombatScreen() {
       pendingPlayedCardIdsRef.current.clear();
       setLungingEnemyIds({});
       setPreviewCardId(null);
+      setSelectedCardId(null);
       return;
     }
     pendingPlayedCardIdsRef.current.clear();
@@ -123,13 +128,16 @@ export function CombatScreen() {
     ) {
       lastSubmittedEndTurnRef.current = null;
     }
+    if (selectedCardId && !combat.hand.some((c) => c.instanceId === selectedCardId)) {
+      setSelectedCardId(null);
+    }
     const stillAlive = combat.enemies.some(
       (e) => e.instanceId === selectedEnemyId && e.hp > 0
     );
     if (!stillAlive) {
       setSelectedEnemyId(combat.enemies.find((e) => e.hp > 0)?.instanceId);
     }
-  }, [combat, selectedEnemyId]);
+  }, [combat, selectedEnemyId, selectedCardId]);
 
   useEffect(() => {
     if (!combat) return;
@@ -381,6 +389,7 @@ export function CombatScreen() {
     }
     lastSubmittedEndTurnRef.current = combat.turn;
     setPreviewCardId(null);
+    setSelectedCardId(null);
     setTargetArc(null);
     dispatch({ type: 'END_PLAYER_TURN', expectedTurn: combat.turn });
   };
@@ -396,6 +405,7 @@ export function CombatScreen() {
     }
     pendingPlayedCardIdsRef.current.add(cardInstance.instanceId);
     setPreviewCardId(null);
+    setSelectedCardId(null);
     setTargetArc(null);
     if (cardInstance.definition.type === 'ATTACK') {
       setPlayerLunge(true);
@@ -484,6 +494,8 @@ export function CombatScreen() {
     !isDefeated && combat.hand.some((card) => card.definition.cost <= combat.energy);
   const midIndex = (combat.hand.length - 1) / 2;
   const handCount = combat.hand.length;
+  const handScale = viewportHeight <= 375 ? 0.5 : isCompactHeight ? 0.55 : 1;
+  const effectiveZoneWidth = handZoneWidth / handScale;
   const baseFanGap =
     handCount >= 6
       ? -Math.min(54, 18 + (handCount - 5) * 8)
@@ -492,25 +504,27 @@ export function CombatScreen() {
       : 4;
   const fitOverlap =
     handCount > 1
-      ? Math.floor((handZoneWidth - 28 - handCount * 172) / (handCount - 1))
+      ? Math.floor((effectiveZoneWidth - 28 - handCount * 172) / (handCount - 1))
       : baseFanGap;
   const fanOverlap =
     handCount > 1 ? Math.max(-112, Math.min(baseFanGap, fitOverlap)) : baseFanGap;
 
+  const activePreviewCardId = previewCardId ?? selectedCardId;
   const previewCard = combat.hand.find(
-    (c) => c.instanceId === previewCardId && c.definition.cost <= combat.energy
+    (c) => c.instanceId === activePreviewCardId && c.definition.cost <= combat.energy
   )?.definition;
   const { totalThreat, netHpLoss } = computeTotalEnemyThreat(
     combat.enemies,
     combat.playerBlock
   );
 
-  const showTargetArcForElement = (cardEl: HTMLElement) => {
-    if (!selectedEnemyId) {
+  const showTargetArcForElement = (cardEl: HTMLElement, enemyIdOverride?: string) => {
+    const resolvedEnemyId = enemyIdOverride ?? selectedEnemyId;
+    if (!resolvedEnemyId) {
       return;
     }
     const cardRect = cardEl.getBoundingClientRect();
-    const enemyEl = document.querySelector(`[data-testid="enemy-${selectedEnemyId}"]`);
+    const enemyEl = document.querySelector(`[data-testid="enemy-${resolvedEnemyId}"]`);
     const enemyRect = enemyEl?.getBoundingClientRect();
     setTargetArc({
       x1: cardRect.left + cardRect.width / 2,
@@ -527,6 +541,13 @@ export function CombatScreen() {
   return (
     <main
       className={`${styles.combatRoot} ${stageShake ? styles.stageShake : ''}`}
+      onClick={(e) => {
+        if (selectedCardId && !(e.target as HTMLElement).closest('button')) {
+          setSelectedCardId(null);
+          setPreviewCardId(null);
+          setTargetArc(null);
+        }
+      }}
       style={{
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.04), rgba(5, 6, 8, 0.12) 68%, rgba(5, 6, 8, 0.48) 100%), url(${currentMyth.backdropPath})`
@@ -742,7 +763,7 @@ export function CombatScreen() {
               wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
               equippedDivineIds={state.character.divineElementIds}
               divineCatalog={catalogs.divineElements}
-              size={200}
+              size={isCompactHeight ? 84 : 200}
               className="shadow-idle"
             />
           </div>
@@ -750,14 +771,14 @@ export function CombatScreen() {
           <div
             style={{
               fontFamily: 'var(--font-body)',
-              fontSize: '0.86rem',
+              fontSize: isCompactHeight ? '0.72rem' : '0.86rem',
               fontWeight: 700,
               color: '#b2b8ba',
               textShadow: '0 2px 4px rgba(0, 0, 0, 0.95)',
             }}
           >
             A Sombra{' '}
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
+            <span style={{ fontSize: isCompactHeight ? '0.64rem' : '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
               (AGI {effectivePlayerAgility})
             </span>
           </div>
@@ -767,7 +788,8 @@ export function CombatScreen() {
             maxHp={state.character.maxHp}
             block={combat.playerBlock}
             statuses={combat.playerStatuses}
-            width={196}
+            width={isCompactHeight ? 136 : 196}
+            compactHeight={isCompactHeight}
             testId="player-stage-hp"
           />
 
@@ -775,9 +797,9 @@ export function CombatScreen() {
             <div
               data-testid="incoming-threat-preview"
               style={{
-                padding: '2px 8px',
+                padding: isCompactHeight ? '1px 6px' : '2px 8px',
                 borderRadius: 3,
-                fontSize: '0.72rem',
+                fontSize: isCompactHeight ? '0.64rem' : '0.72rem',
                 fontWeight: 700,
                 background: 'rgba(10, 12, 15, 0.88)',
                 border:
@@ -859,11 +881,29 @@ export function CombatScreen() {
                 selected={enemy.instanceId === selectedEnemyId}
                 showTargetHint={livingEnemiesCount > 1}
                 compact={combat.enemies.length >= 3}
+                compactHeight={isCompactHeight}
                 hurt={Boolean(hurtEnemyIds[enemy.instanceId])}
                 lunging={Boolean(lungingEnemyIds[enemy.instanceId])}
                 popups={enemyPopups[enemy.instanceId]}
                 damagePreview={dmgPreview}
-                onSelect={() => setSelectedEnemyId(enemy.instanceId)}
+                onSelect={() => {
+                  setSelectedEnemyId(enemy.instanceId);
+                  if (selectedCardId) {
+                    const selectedInst = combat.hand.find(
+                      (c) => c.instanceId === selectedCardId
+                    );
+                    const selectedCardEl = handFanRef.current?.querySelector(
+                      `[data-card-instance="${selectedCardId}"]`
+                    ) as HTMLElement | null;
+                    if (
+                      selectedInst &&
+                      selectedInst.definition.effects.some((ef) => ef.target === 'ENEMY') &&
+                      selectedCardEl
+                    ) {
+                      showTargetArcForElement(selectedCardEl, enemy.instanceId);
+                    }
+                  }
+                }}
               />
             );
           })}
@@ -957,11 +997,11 @@ export function CombatScreen() {
                   : 'Chave Ancestral sem carga neste Mito'
               }
               style={{
-                padding: '4px 9px',
-                fontSize: '0.72rem',
+                padding: isCompactHeight ? '2px 6px' : '4px 9px',
+                fontSize: isCompactHeight ? '0.66rem' : '0.72rem',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 5,
+                gap: 4,
                 color: keyCharges > 0 ? '#e6d1a4' : '#6c7377',
                 borderColor:
                   keyCharges > 0 ? 'rgba(158, 125, 74, 0.72)' : 'rgba(137, 143, 146, 0.25)',
@@ -969,37 +1009,42 @@ export function CombatScreen() {
                 opacity: keyCharges > 0 ? 1 : 0.55,
               }}
             >
-              <AncestralKeyIcon size={15} color={keyCharges > 0 ? '#9e7d4a' : '#6c7377'} />
+              <AncestralKeyIcon size={isCompactHeight ? 13 : 15} color={keyCharges > 0 ? '#9e7d4a' : '#6c7377'} />
               Chave ({keyCharges}/1)
             </button>
           </div>
 
-          <div
-            className={styles.energyOrb}
-            data-testid="combat-energy"
-            title={`Energia disponível neste turno (${combat.energy}/${combat.maxEnergy})`}
-          >
-            <img
-              src={HUD_UI_ASSETS.energyOrb}
-              alt=""
-              aria-hidden="true"
-              className={styles.energyOrbImg}
-            />
-            <span className={styles.energyValue}>
-              {combat.energy}/{combat.maxEnergy}
-            </span>
-          </div>
+          <div className={isCompactHeight ? styles.cornerPairRow : styles.cornerControls}>
+            <div
+              className={styles.energyOrb}
+              data-testid="combat-energy"
+              title={`Energia disponível neste turno (${combat.energy}/${combat.maxEnergy})`}
+            >
+              <img
+                src={HUD_UI_ASSETS.energyOrb}
+                alt=""
+                aria-hidden="true"
+                className={styles.energyOrbImg}
+              />
+              <span className={styles.energyValue}>
+                {combat.energy}/{combat.maxEnergy}
+              </span>
+            </div>
 
-          <PileStackBtn
-            kind="DRAW"
-            count={combat.drawPile.length}
-            onClick={() => openOverlay('DRAW')}
-            testId="draw-pile-btn"
-            title={`Pilha de Compra (${combat.drawPile.length} cartas)`}
-          />
+            <PileStackBtn
+              kind="DRAW"
+              count={combat.drawPile.length}
+              onClick={() => openOverlay('DRAW')}
+              testId="draw-pile-btn"
+              title={`Pilha de Compra (${combat.drawPile.length} cartas)`}
+            />
+          </div>
         </div>
 
-        <div className={styles.handZone}>
+        <div
+          className={styles.handZone}
+          style={{ '--hand-scale': handScale } as React.CSSProperties}
+        >
           {isDefeated ? (
             <div className={styles.defeatOverlayDock} data-testid="combat-defeat-panel">
               <strong style={{ color: '#f2958b', fontSize: '0.96rem', letterSpacing: '0.04em' }}>
@@ -1019,72 +1064,107 @@ export function CombatScreen() {
             </div>
           ) : (
             <>
-              <div
-                ref={handFanRef}
-                className={styles.handFan}
-                style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
-              >
-                {combat.hand.map((cardInstance, idx) => {
-                  const canPlay = cardInstance.definition.cost <= combat.energy;
-                  const targetsEnemy = cardInstance.definition.effects.some(
-                    (ef) => ef.target === 'ENEMY'
-                  );
-                  const offset = idx - midIndex;
-                  const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
-                  const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
+              <div ref={handFanRef} className={styles.handFanWrap}>
+                <div
+                  className={styles.handFan}
+                  style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
+                >
+                  {combat.hand.map((cardInstance, idx) => {
+                    const canPlay = cardInstance.definition.cost <= combat.energy;
+                    const targetsEnemy = cardInstance.definition.effects.some(
+                      (ef) => ef.target === 'ENEMY'
+                    );
+                    const offset = idx - midIndex;
+                    const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
+                    const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
+                    const isTouchSelected = selectedCardId === cardInstance.instanceId;
 
-                  return (
-                    <CardView
-                      key={cardInstance.instanceId}
-                      card={cardInstance.definition}
-                      stats={state.character.stats}
-                      statuses={combat.playerStatuses}
-                      disabled={!canPlay}
-                      playable={canPlay}
-                      style={
-                        {
-                          '--arc-y': `${arcDrop}px`,
-                          '--arc-deg': `${angle}deg`,
-                          zIndex: idx + 1,
-                        } as React.CSSProperties
-                      }
-                      onMouseEnter={(e) => {
-                        if (canPlay) {
-                          setPreviewCardId(cardInstance.instanceId);
-                        }
-                        if (canPlay && targetsEnemy) {
-                          showTargetArcForElement(e.currentTarget);
-                        }
-                      }}
-                      onMouseLeave={() => {
-                        setPreviewCardId((curr) =>
-                          curr === cardInstance.instanceId ? null : curr
-                        );
-                        setTargetArc(null);
-                      }}
-                      onFocus={(e) => {
-                        if (canPlay) {
-                          setPreviewCardId(cardInstance.instanceId);
-                        }
-                        if (canPlay && targetsEnemy) {
-                          showTargetArcForElement(e.currentTarget);
-                        }
-                      }}
-                      onBlur={() => {
-                        setPreviewCardId((curr) =>
-                          curr === cardInstance.instanceId ? null : curr
-                        );
-                        setTargetArc(null);
-                      }}
-                      onClick={() => handlePlayCard(cardInstance)}
-                    />
-                  );
-                })}
+                    return (
+                      <div
+                        key={cardInstance.instanceId}
+                        data-card-instance={cardInstance.instanceId}
+                        style={{ display: 'contents' }}
+                      >
+                        <CardView
+                          card={cardInstance.definition}
+                          stats={state.character.stats}
+                          statuses={combat.playerStatuses}
+                          disabled={!canPlay}
+                          playable={canPlay}
+                          selected={isTouchSelected}
+                          style={
+                            {
+                              '--arc-y': `${arcDrop}px`,
+                              '--arc-deg': `${angle}deg`,
+                              zIndex: isTouchSelected ? 42 : idx + 1,
+                            } as React.CSSProperties
+                          }
+                          onPointerDown={(e) => {
+                            lastPointerTypeRef.current = e.pointerType || 'mouse';
+                          }}
+                          onMouseEnter={(e) => {
+                            if (canPlay) {
+                              setPreviewCardId(cardInstance.instanceId);
+                            }
+                            if (canPlay && targetsEnemy) {
+                              showTargetArcForElement(e.currentTarget);
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            setPreviewCardId((curr) =>
+                              curr === cardInstance.instanceId ? null : curr
+                            );
+                            if (!selectedCardId) {
+                              setTargetArc(null);
+                            }
+                          }}
+                          onFocus={(e) => {
+                            if (canPlay) {
+                              setPreviewCardId(cardInstance.instanceId);
+                            }
+                            if (canPlay && targetsEnemy) {
+                              showTargetArcForElement(e.currentTarget);
+                            }
+                          }}
+                          onBlur={() => {
+                            setPreviewCardId((curr) =>
+                              curr === cardInstance.instanceId ? null : curr
+                            );
+                            if (!selectedCardId) {
+                              setTargetArc(null);
+                            }
+                          }}
+                          onClick={(e) => {
+                            const isTouchTap =
+                              lastPointerTypeRef.current === 'touch' ||
+                              (lastPointerTypeRef.current === '' && isTouchDevice);
+                            if (isTouchTap) {
+                              if (selectedCardId !== cardInstance.instanceId) {
+                                if (canPlay) {
+                                  setSelectedCardId(cardInstance.instanceId);
+                                  setPreviewCardId(cardInstance.instanceId);
+                                  playUiSfx('CARD_HOVER');
+                                  if (targetsEnemy) {
+                                    showTargetArcForElement(e.currentTarget);
+                                  } else {
+                                    setTargetArc(null);
+                                  }
+                                }
+                                return;
+                              }
+                            }
+                            handlePlayCard(cardInstance);
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <span
                 style={{
-                  fontSize: '0.72rem',
-                  color: 'var(--muted-moss)',
+                  fontSize: isCompactHeight ? '0.66rem' : '0.72rem',
+                  color: selectedCardId ? '#e6d1a4' : 'var(--muted-moss)',
                   letterSpacing: '0.04em',
                 }}
               >
@@ -1095,9 +1175,17 @@ export function CombatScreen() {
                 {(combat.activePowers?.length ?? 0) > 0
                   ? ` • Poderes: ${combat.activePowers!.length}`
                   : ''}
-                {' • [1–0] Carta'}
-                {livingEnemiesCount > 1 ? ' · [←/→] Alvo' : ''}
-                {' · [E] Fim'}
+                {isTouchDevice
+                  ? selectedCardId
+                    ? ' • Toque novamente na carta para jogar'
+                    : ' • Toque na carta para prévia · 2× para jogar'
+                  : (
+                    <>
+                      {' • [1–0] Carta'}
+                      {livingEnemiesCount > 1 ? ' · [←/→] Alvo' : ''}
+                      {' · [E] Fim'}
+                    </>
+                  )}
               </span>
             </>
           )}

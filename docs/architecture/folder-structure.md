@@ -13,6 +13,7 @@ jogo/
 │   ├── text-about-map-generation-and-locations.md
 │   └── architecture/          # Documentação arquitetural e SSOTs
 ├── public/
+│   ├── icons/                 # Ícones PWA (192x192, 512x512, maskable e apple-touch-icon)
 │   └── assets/
 │       ├── audio/             # 18 arquivos .mp3 (7 trilhas BGM de menu/mitos/chefes + 8 SFX + 3 sons de seleção de mito)
 │       ├── backdrops/         # 6 cenários dos mitos jogáveis (JPG/PNG monocromáticos)
@@ -36,9 +37,9 @@ jogo/
 │   ├── data/                  # Catálogos declarativos (6 mitos, cartas, inimigos, eventos, mutações, oferendas, ecos, relíquias, raça, modificadores)
 │   ├── ui/                    # Camada visual em React + CSS Modules
 │   │   ├── audio/             # soundEngine.ts (BGM loop, volume, mudo em cache, MP3 + fallback Web Audio)
-│   │   ├── components/        # CardArtwork, CardView, CodexModal, DeckCardGrid, DeckModal, DiegeticUi, EnemyStageView, EntityHealthBar, ErrorBoundary, EventArtwork, GameIcons, GlobalModals, HudBar, LimboAtmosphere, MapNodeView, ModalDialog, MythRouletteOverlay, ShadowLayeredSprite...
+│   │   ├── components/        # CardArtwork, CardView, CodexModal, DeckCardGrid, DeckModal, DiegeticUi, EnemyStageView, EntityHealthBar, ErrorBoundary, EventArtwork, GameIcons, GlobalModals, HudBar, LimboAtmosphere, MapNodeView, MobileLandscapeGuard, ModalDialog, MythRouletteOverlay, ShadowLayeredSprite...
 │   │   ├── context/           # GameContext.tsx (GameProvider, pausa para menu, histórico e Códice)
-│   │   ├── hooks/             # safeStorage.ts, storageAdapter.ts
+│   │   ├── hooks/             # safeStorage.ts, storageAdapter.ts, useMobileEnvironment.ts, usePwaLifecycle.ts
 │   │   ├── screens/           # Start, Map, Combat, Reward, Shop, Preparation, DivineChoice, Event, EndRun
 │   │   └── styles/            # tokens.css e global.css
 │   ├── App.tsx                # Roteamento por RunPhase + AudioDirector

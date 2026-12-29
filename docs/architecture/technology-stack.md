@@ -9,7 +9,7 @@ Registrar as tecnologias aprovadas para a construção do jogo, decisões de est
 |---|---|---|
 | **Web (Navegador)** | Plataforma alvo inicial | **Aprovado** |
 | **TypeScript** | Linguagem principal (lógica pura e UI) | **Aprovado** |
-| **Vite** | Bundler e servidor de desenvolvimento (`base: './'`) | **Aprovado** |
+| **Vite + vite-plugin-pwa** | Bundler, servidor de desenvolvimento (`base: './'`) e geração automática de Service Worker/Manifest offline (`autoUpdate`) | **Implementado** |
 | **React 19** | Interface declarativa (telas, mapa, cartas, HUD, camadas PNG) | **Implementado** |
 | **CSS Modules + Tokens CSS** | Estilização modular com variáveis da paleta monocromática oficial | **Implementado** |
 | **`useReducer` + Context** | Ligação de estado no React sem dependências extras (`GameContext.tsx`) | **Implementado** |
@@ -28,7 +28,8 @@ Registrar as tecnologias aprovadas para a construção do jogo, decisões de est
 - **Por que não usar Backend no MVP:** Aplicação 100% *single-player* no cliente; sem necessidade funcional de servidor ou banco de dados remoto.
 
 ## 5. Distribuição
-- **Web (itch.io):** O build estático do Vite (`dist/` com `base: './'`) sobe diretamente em arquivo `.zip` para o itch.io.
+- **Mobile Android (PWA Paisagem):** Instalável diretamente pelo Chrome no Android em modo tela cheia/paisagem (`manifest.webmanifest`, `vite-plugin-pwa` com `registerType: 'autoUpdate'` e atualização automática via Service Worker offline-first ao publicar novas versões).
+- **Web (itch.io):** O build estático do Vite (`dist/` com `base: './'`) sobe diretamente em arquivo `.zip` para o itch.io (excluindo arquivos brutos de `not-implemented`).
 - **Desktop Futuro (Steam / PC):** Como `core/` é agnóstico de plataforma e a UI é Web padrão, o projeto pode ser empacotado futuramente via **Tauri** ou **Electron** com alto reaproveitamento de código.
 
 ## 6. Relacionamento com Outros Sistemas

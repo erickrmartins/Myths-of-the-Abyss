@@ -6,6 +6,7 @@ import { EventArtwork } from '../components/EventArtwork';
 import { AncestralKeyIcon } from '../components/GameIcons';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 const BOSS_DEFEAT_ECHOES: Record<string, string> = {
   minotauro:
@@ -67,6 +68,7 @@ export function resolveDefeatEcho(
  */
 export function EndRunScreen() {
   const { state, catalogs, dispatch, runHistory } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const summary = state.runSummary;
   const isVictory = state.phase === 'VICTORY';
 
@@ -159,14 +161,16 @@ export function EndRunScreen() {
   return (
     <main
       style={{
-        minHeight: '100vh',
+        flex: 1,
+        minHeight: isCompactHeight ? 0 : '100dvh',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 24,
-        padding: '28px 24px',
+        overflowY: 'auto',
+        gap: isCompactHeight ? 12 : 24,
+        padding: isCompactHeight ? '14px 18px' : '28px 24px',
         background:
           'radial-gradient(circle at 50% 42%, #24292d 0%, #050608 74%)',
       }}
@@ -251,13 +255,13 @@ export function EndRunScreen() {
             animateWisps={isVictory}
             equippedDivineIds={state.character.divineElementIds}
             divineCatalog={catalogs.divineElements}
-            size={198}
+            size={isCompactHeight ? 118 : 198}
           />
         </div>
 
         {/* Clean 2-column Ledger Table matching StS */}
         {summary && (
-          <div style={{ minWidth: 280, maxWidth: 340, flex: '1 1 280px' }}>
+          <div style={{ minWidth: isCompactHeight ? 230 : 280, maxWidth: 340, flex: '1 1 240px' }}>
             {rows.map(([label, val]) => (
               <div
                 key={label}
@@ -305,8 +309,8 @@ export function EndRunScreen() {
                 display: 'block',
                 width: 'auto',
                 height: 'auto',
-                maxWidth: 224,
-                maxHeight: 185,
+                maxWidth: isCompactHeight ? 140 : 224,
+                maxHeight: isCompactHeight ? 112 : 185,
                 objectFit: 'contain',
               }}
             />
@@ -318,8 +322,8 @@ export function EndRunScreen() {
             data-testid="end-run-culprit-art"
             aria-label={eventTitle ?? 'Evento fatal'}
             style={{
-              width: 185,
-              height: 185,
+              width: isCompactHeight ? 112 : 185,
+              height: isCompactHeight ? 112 : 185,
               borderRadius: 6,
               overflow: 'hidden',
               border: '1px solid rgba(207, 212, 214, 0.25)',
@@ -348,8 +352,8 @@ export function EndRunScreen() {
                 display: 'block',
                 width: 'auto',
                 height: 'auto',
-                maxWidth: 224,
-                maxHeight: 185,
+                maxWidth: isCompactHeight ? 140 : 224,
+                maxHeight: isCompactHeight ? 112 : 185,
                 objectFit: 'contain',
               }}
             />

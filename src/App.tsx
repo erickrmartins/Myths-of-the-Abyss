@@ -14,6 +14,7 @@ import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { GlobalModals } from './ui/components/GlobalModals';
 import { HudBar } from './ui/components/HudBar';
 import { LimboAtmosphere } from './ui/components/LimboAtmosphere';
+import { MobileLandscapeGuard } from './ui/components/MobileLandscapeGuard';
 import { GameProvider, useGame } from './ui/context/GameContext';
 import { CombatScreen } from './ui/screens/CombatScreen';
 import { DivineChoiceScreen } from './ui/screens/DivineChoiceScreen';
@@ -148,6 +149,7 @@ export function App() {
           <ActiveScreenRouter />
           <DeckModal />
           <GlobalModals />
+          <MobileLandscapeGuard />
           <LimboAtmosphere />
         </div>
       </GameProvider>

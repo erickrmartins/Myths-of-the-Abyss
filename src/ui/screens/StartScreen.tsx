@@ -9,6 +9,8 @@ import { playUiSfx } from '../audio/soundEngine';
 import { CodexModal } from '../components/CodexModal';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
+import { usePwaLifecycle } from '../hooks/usePwaLifecycle';
 import { clearRevealedMyths } from './MapScreen';
 
 export type ContinueStrategy = 'RESUME_MEMORY' | 'LOAD_SAVED' | 'NONE';
@@ -54,6 +56,8 @@ export function StartScreen() {
     pausedToStart,
     resumeFromMenu,
   } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
+  const { installable, promptInstall } = usePwaLifecycle();
   const [seedInput, setSeedInput] = useState('');
   const [fallbackSeed] = useState(() => Date.now());
   const [showSeed, setShowSeed] = useState(false);
@@ -203,25 +207,25 @@ export function StartScreen() {
     background: 'transparent',
     border: 'none',
     boxShadow: 'none',
-    padding: '7px 26px 7px 6px',
-    fontSize: '1.35rem',
+    padding: isCompactHeight ? '4px 18px 4px 6px' : '7px 26px 7px 6px',
+    fontSize: isCompactHeight ? '1.02rem' : '1.35rem',
     fontFamily: 'var(--font-body)',
     fontWeight: 600,
     color: 'var(--text-bright)',
     textShadow: '0 2px 6px #000',
-    minWidth: 250,
+    minWidth: isCompactHeight ? 210 : 250,
   };
 
   return (
     <main
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         width: '100%',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '28px 44px 30px',
+        padding: isCompactHeight ? '10px 22px 12px' : '28px 44px 30px',
         overflow: 'hidden',
         backgroundColor: '#000000',
       }}
@@ -245,7 +249,7 @@ export function StartScreen() {
             src={TITLE_SCREEN_IMAGE}
             alt=""
             style={{
-              height: '100vh',
+              height: '100dvh',
               width: 'auto',
               maxWidth: '100vw',
               objectFit: 'contain',
@@ -372,13 +376,35 @@ export function StartScreen() {
               setShowChronicle(true);
             }}
             data-testid="open-chronicle-btn"
-            style={{ ...menuItemStyle, fontSize: '1.12rem', color: '#c8ccce' }}
+            style={{
+              ...menuItemStyle,
+              fontSize: isCompactHeight ? '0.94rem' : '1.12rem',
+              color: '#c8ccce',
+            }}
           >
             Códice Abissal{' '}
             {runHistory.victories > 0 || runHistory.defeats > 0
               ? `(${runHistory.victories}V · ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} Mitos)`
               : `(${runHistory.encounteredEnemyIds.length}/${Object.keys(catalogs.enemies).length} Criaturas)`}
           </button>
+
+          {installable && (
+            <button
+              type="button"
+              onClick={() => {
+                playUiSfx('CLICK');
+                void promptInstall();
+              }}
+              data-testid="pwa-install-btn"
+              style={{
+                ...menuItemStyle,
+                fontSize: isCompactHeight ? '0.88rem' : '1.02rem',
+                color: '#d6be96',
+              }}
+            >
+              Instalar App no Celular
+            </button>
+          )}
 
           {showSeed && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0 6px 6px' }}>

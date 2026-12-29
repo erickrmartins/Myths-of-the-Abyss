@@ -519,4 +519,48 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(codexSrc).toContain('Defesa:');
     expect(codexSrc).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado)\b/);
   });
+
+  it('configures Android landscape-only PWA manifest, offline precache icons, and touch/portrait guards', () => {
+    for (const iconPath of [
+      'public/icons/pwa-192x192.png',
+      'public/icons/pwa-512x512.png',
+      'public/icons/pwa-maskable-512x512.png',
+      'public/icons/apple-touch-icon.png',
+    ]) {
+      expect(fs.existsSync(path.join(ROOT, iconPath)), `missing ${iconPath}`).toBe(true);
+    }
+
+    const indexHtml = readSrc('index.html');
+    expect(indexHtml).toContain('viewport-fit=cover');
+    expect(indexHtml).toContain('theme-color');
+    expect(indexHtml).toContain('pwa-192x192.png');
+
+    const viteCfg = readSrc('vite.config.ts');
+    expect(viteCfg).toContain('VitePWA');
+    expect(viteCfg).toContain("registerType: 'autoUpdate'");
+    expect(viteCfg).toContain("orientation: 'landscape'");
+    expect(viteCfg).toContain("display: 'fullscreen'");
+    expect(viteCfg).toContain('skipWaiting: true');
+    expect(viteCfg).toContain('clientsClaim: true');
+
+    const guardSrc = readSrc('src/ui/components/MobileLandscapeGuard.tsx');
+    expect(guardSrc).toContain('portrait-landscape-guard');
+    expect(guardSrc).toContain('pwa-update-toast');
+
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('selectedCardId');
+    expect(combatSrc).toContain('onPointerDown');
+
+    for (const relCss of [
+      'src/ui/components/HudBar.module.css',
+      'src/ui/screens/CombatScreen.module.css',
+      'src/ui/screens/MapScreen.module.css',
+      'src/ui/components/DiegeticUi.module.css',
+      'src/ui/components/MythRouletteOverlay.module.css',
+    ]) {
+      expect(readSrc(relCss), `${relCss} missing compact landscape media query`).toContain(
+        '@media (max-height: 520px)'
+      );
+    }
+  });
 });

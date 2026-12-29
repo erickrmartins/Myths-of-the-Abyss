@@ -102,10 +102,12 @@
   z-index: 1;
 }
 
-.cornerRibbonBtn:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.03);
-  border-color: transparent;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9)) brightness(1.12);
+@media (hover: hover) and (pointer: fine) {
+  .cornerRibbonBtn:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.03);
+    border-color: transparent;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9)) brightness(1.12);
+  }
 }
 
 .hexActionBtn {
@@ -144,10 +146,12 @@
   z-index: 1;
 }
 
-.hexActionBtn:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.04);
-  border-color: transparent;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.95)) brightness(1.14);
+@media (hover: hover) and (pointer: fine) {
+  .hexActionBtn:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.04);
+    border-color: transparent;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.95)) brightness(1.14);
+  }
 }
 
 .hexActionBtnHighlighted {
@@ -176,10 +180,64 @@
   pointer-events: none;
 }
 
-.pileStackBtn:hover:not(:disabled) {
-  transform: translateY(-2px) scale(1.06);
-  border-color: transparent;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.96)) brightness(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .pileStackBtn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.06);
+    border-color: transparent;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.96)) brightness(1.1);
+  }
+}
+
+@media (max-height: 520px) {
+  .ribbonWrapper {
+    margin-bottom: 4px;
+  }
+
+  .ribbonBanner {
+    min-width: min(260px, 100%);
+    min-height: 46px;
+  }
+
+  .ribbonBannerMd {
+    font-size: 0.88rem;
+    padding: 10px clamp(28px, 6vw, 60px) 12px;
+  }
+
+  .ribbonBannerLg {
+    font-size: 0.96rem;
+    padding: 12px clamp(34px, 7vw, 72px) 14px;
+  }
+
+  .cornerRibbonBtn {
+    min-width: 170px;
+    min-height: 44px;
+    font-size: 0.82rem;
+  }
+
+  .cornerRibbonLeft {
+    padding: 10px 44px 10px 20px;
+  }
+
+  .cornerRibbonRight {
+    padding: 10px 20px 10px 44px;
+  }
+
+  .hexActionBtn {
+    min-width: 114px;
+    min-height: 38px;
+    padding: 5px 14px;
+    font-size: 0.74rem;
+  }
+
+  .pileStackBtn {
+    width: 48px;
+    height: 54px;
+  }
+
+  .pileCountBadge {
+    bottom: 5px;
+    font-size: 0.72rem;
+  }
 }
 
 .pileCountBadge {
