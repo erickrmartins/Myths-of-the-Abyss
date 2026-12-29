@@ -9,6 +9,7 @@ import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
 import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 /**
  * Slay-the-Spire Rest Site Preparation Screen (>= 90% parity):
@@ -18,6 +19,7 @@ import { useGame } from '../context/GameContext';
  */
 export function PreparationScreen() {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const prep = state.preparationState;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [choosingGachaCard, setChoosingGachaCard] = useState(false);
@@ -145,8 +147,10 @@ export function PreparationScreen() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 16,
-        padding: 'clamp(14px, 3vw, 24px) clamp(14px, 4vw, 36px)',
+        gap: isCompactHeight ? 8 : 16,
+        padding: isCompactHeight
+          ? '6px clamp(12px, 3vw, 24px) 10px'
+          : 'clamp(14px, 3vw, 24px) clamp(14px, 4vw, 36px)',
         overflowY: 'auto',
         overflowX: 'hidden',
         backgroundImage: currentMyth
@@ -159,15 +163,17 @@ export function PreparationScreen() {
       {/* Center-top translucent Sanctuary thought veil matching Slay the Spire Rest Site */}
       <section
         style={{
-          marginTop: 12,
-          padding: 'clamp(16px, 3vw, 26px) clamp(16px, 5vw, 46px)',
+          marginTop: isCompactHeight ? 2 : 12,
+          padding: isCompactHeight
+            ? '8px clamp(12px, 4vw, 24px)'
+            : 'clamp(16px, 3vw, 26px) clamp(16px, 5vw, 46px)',
           borderRadius: '50% 45% 48% 42%',
           background:
             'radial-gradient(ellipse at center, rgba(207, 212, 214, 0.14) 0%, rgba(137, 143, 146, 0.06) 55%, rgba(5, 6, 8, 0) 76%)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 14,
+          gap: isCompactHeight ? 8 : 14,
           zIndex: 5,
           textAlign: 'center',
           maxWidth: '100%',
@@ -215,8 +221,8 @@ export function PreparationScreen() {
           >
             <div
               style={{
-                width: 152,
-                height: 152,
+                width: isCompactHeight ? 96 : 152,
+                height: isCompactHeight ? 96 : 152,
                 borderRadius: 8,
                 display: 'flex',
                 alignItems: 'center',
@@ -271,8 +277,8 @@ export function PreparationScreen() {
           >
             <div
               style={{
-                width: 152,
-                height: 152,
+                width: isCompactHeight ? 96 : 152,
+                height: isCompactHeight ? 96 : 152,
                 borderRadius: 8,
                 display: 'flex',
                 alignItems: 'center',
@@ -328,8 +334,8 @@ export function PreparationScreen() {
           >
             <div
               style={{
-                width: 152,
-                height: 152,
+                width: isCompactHeight ? 96 : 152,
+                height: isCompactHeight ? 96 : 152,
                 borderRadius: '50%',
                 display: 'flex',
                 flexDirection: 'column',
@@ -429,7 +435,7 @@ export function PreparationScreen() {
             wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
             equippedDivineIds={state.character.divineElementIds}
             divineCatalog={catalogs.divineElements}
-            size={200}
+            size={isCompactHeight ? 96 : 200}
             className="shadow-idle"
           />
         </div>
@@ -438,8 +444,8 @@ export function PreparationScreen() {
           src={HUD_UI_ASSETS.prepBrazier}
           alt="Braseiro do Santuário"
           style={{
-            width: 'clamp(140px, 24vw, 220px)',
-            height: 'clamp(140px, 24vw, 220px)',
+            width: isCompactHeight ? 96 : 'clamp(140px, 24vw, 220px)',
+            height: isCompactHeight ? 96 : 'clamp(140px, 24vw, 220px)',
             objectFit: 'contain',
             filter: 'drop-shadow(0 14px 28px rgba(0, 0, 0, 0.92))',
           }}
@@ -450,7 +456,7 @@ export function PreparationScreen() {
       {choosingGachaCard && !deckTooSmall && (
         <ModalDialog
           onClose={() => setChoosingGachaCard(false)}
-          topOffset={44}
+          topOffset={isCompactHeight ? 36 : 44}
           zIndex="var(--z-inline-modal, 45)"
           background="rgba(5, 6, 8, 0.96)"
           backdropBlur={6}
@@ -490,7 +496,7 @@ export function PreparationScreen() {
       {choosingUpgradeCard && upgradableCards.length > 0 && (
         <ModalDialog
           onClose={() => setChoosingUpgradeCard(false)}
-          topOffset={44}
+          topOffset={isCompactHeight ? 36 : 44}
           zIndex="var(--z-inline-modal, 45)"
           background="rgba(5, 6, 8, 0.96)"
           backdropBlur={6}

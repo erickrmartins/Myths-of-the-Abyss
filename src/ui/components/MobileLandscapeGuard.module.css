@@ -1,0 +1,92 @@
+.portraitGuard {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: radial-gradient(circle at 50% 42%, #191d21 0%, #050608 78%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.phoneStage {
+  position: relative;
+  width: 84px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.phoneFrame {
+  width: 58px;
+  height: 36px;
+  border-radius: 7px;
+  border: 2px solid #cfd4d6;
+  background: rgba(12, 15, 18, 0.9);
+  box-shadow: 0 0 18px rgba(158, 125, 74, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rotateHintTilt 2.4s ease-in-out infinite;
+}
+
+@keyframes rotateHintTilt {
+  0%,
+  20% {
+    transform: rotate(-90deg);
+  }
+  50%,
+  85% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+.guardTitle {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.guardBody {
+  margin: 0;
+  max-width: 300px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-bone);
+}
+
+.updateToast {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  z-index: 110;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(10, 12, 15, 0.96);
+  border: 1px solid rgba(158, 125, 74, 0.78);
+  color: #e6d1a4;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.92);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phoneFrame {
+    animation: none;
+    transform: rotate(0deg);
+  }
+}

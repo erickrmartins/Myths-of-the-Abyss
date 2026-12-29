@@ -21,9 +21,11 @@ interface CardViewProps {
   statuses?: Record<StatusId, number>;
   disabled?: boolean;
   playable?: boolean;
+  selected?: boolean;
   footerLabel?: string;
   style?: React.CSSProperties;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onMouseLeave?: () => void;
   onFocus?: (e: React.FocusEvent<HTMLButtonElement>) => void;
@@ -198,9 +200,11 @@ export function CardView({
   statuses,
   disabled = false,
   playable = false,
+  selected = false,
   footerLabel,
   style,
   onClick,
+  onPointerDown,
   onMouseEnter,
   onMouseLeave,
   onFocus,
@@ -219,6 +223,7 @@ export function CardView({
       type="button"
       disabled={disabled}
       onClick={onClick}
+      onPointerDown={onPointerDown}
       onMouseEnter={(e) => {
         isHoveredRef.current = true;
         if (!disabled && (playable || Boolean(onClick))) {
@@ -239,7 +244,9 @@ export function CardView({
       onBlur={onBlur}
       style={style}
       title={`${card.name} (${KIND_LABELS[card.type]}) — ${card.description}`}
-      className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''}`}
+      className={`${styles.card} ${kindClass} ${playable ? styles.playable : ''} ${
+        selected ? styles.cardSelectedTouch : ''
+      }`}
       data-testid={`card-${card.id}`}
     >
       <div className={styles.portraitWindow}>

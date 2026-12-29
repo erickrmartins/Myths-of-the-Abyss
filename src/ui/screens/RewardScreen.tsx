@@ -4,6 +4,7 @@ import { CardView } from '../components/CardView';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { DeckCardsIcon, GoldIcon } from '../components/GameIcons';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 /**
  * Slay-the-Spire Rewards Screen (>= 90% parity):
@@ -13,6 +14,7 @@ import { useGame } from '../context/GameContext';
  */
 export function RewardScreen() {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const [draftingCards, setDraftingCards] = useState(false);
 
   const reward = state.pendingReward;
@@ -31,8 +33,10 @@ export function RewardScreen() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
+        justifyContent: isCompactHeight ? 'flex-start' : 'center',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: isCompactHeight ? '8px 16px 52px' : 20,
         backgroundImage: currentMyth
           ? `linear-gradient(rgba(5, 6, 8, 0.44), rgba(5, 6, 8, 0.78)), url(${currentMyth.backdropPath})`
           : undefined,
@@ -45,17 +49,18 @@ export function RewardScreen() {
           style={{
             width: 390,
             maxWidth: '100%',
+            margin: isCompactHeight ? 'auto 0' : undefined,
             background: 'linear-gradient(180deg, rgba(16, 19, 23, 0.96) 0%, rgba(6, 8, 10, 0.98) 100%)',
             border: '1px solid rgba(207, 212, 214, 0.24)',
             borderRadius: 4,
-            padding: '0 22px 26px',
+            padding: isCompactHeight ? '0 16px 14px' : '0 22px 26px',
             boxShadow: '0 20px 50px rgba(0, 0, 0, 0.9)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 12,
+            gap: isCompactHeight ? 8 : 12,
           }}
         >
-          <div style={{ marginTop: -22 }}>
+          <div style={{ marginTop: isCompactHeight ? -10 : -22 }}>
             <RibbonTitle title="Espólios!" />
           </div>
 
@@ -188,13 +193,22 @@ export function RewardScreen() {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 32,
-            padding: '20px 32px 96px',
+            gap: isCompactHeight ? 10 : 32,
+            padding: isCompactHeight ? '4px 16px 56px' : '20px 32px 96px',
           }}
         >
           <RibbonTitle title="Escolha uma Carta" />
 
-          <div style={{ display: 'flex', gap: 26, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: isCompactHeight ? 16 : 26,
+              flexWrap: isCompactHeight ? 'nowrap' : 'wrap',
+              justifyContent: 'center',
+              transform: isCompactHeight ? 'scale(0.84)' : undefined,
+              transformOrigin: 'top center',
+            }}
+          >
             {reward.cardChoices.map((card) => (
               <CardView
                 key={card.id}
@@ -213,7 +227,7 @@ export function RewardScreen() {
           <div
             style={{
               position: 'fixed',
-              bottom: 22,
+              bottom: isCompactHeight ? 10 : 22,
               left: 0,
               zIndex: 'var(--z-floating-nav, 20)',
             }}
@@ -247,7 +261,7 @@ export function RewardScreen() {
 
       {/* Bottom-right Continue / Skip Rewards arrow banner matching Slay the Spire */}
       {!draftingCards && (
-        <div style={{ position: 'fixed', bottom: 22, right: 0, zIndex: 20 }}>
+        <div style={{ position: 'fixed', bottom: isCompactHeight ? 10 : 22, right: 0, zIndex: 20 }}>
           <CornerBannerBtn
             label={reward.grantsDivineChoice ? 'Dádiva Divina' : 'Avançar'}
             direction="right"

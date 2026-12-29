@@ -8,6 +8,7 @@ interface EntityHealthBarProps {
   block: number;
   statuses: Record<StatusId, number>;
   width?: number;
+  compactHeight?: boolean;
   testId?: string;
 }
 
@@ -45,6 +46,7 @@ export function EntityHealthBar({
   block,
   statuses,
   width = 188,
+  compactHeight = false,
   testId,
 }: EntityHealthBarProps) {
   const [inspectedStatus, setInspectedStatus] = useState<StatusId | null>(null);
@@ -59,7 +61,7 @@ export function EntityHealthBar({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 4,
+        gap: compactHeight ? 2 : 4,
         width: `${width}px`,
       }}
       data-testid={testId}
@@ -68,7 +70,7 @@ export function EntityHealthBar({
         style={{
           position: 'relative',
           width: '100%',
-          height: 44,
+          height: compactHeight ? 30 : 44,
           display: 'flex',
           alignItems: 'center',
           filter: hasBlock
@@ -149,7 +151,7 @@ export function EntityHealthBar({
             transform: 'translateY(-50%)',
             textAlign: 'center',
             zIndex: 3,
-            fontSize: '0.74rem',
+            fontSize: compactHeight ? '0.68rem' : '0.74rem',
             fontWeight: 700,
             color: '#edf0f1',
             textShadow: '0 1px 3px #000, 0 0 4px #000',
@@ -164,10 +166,10 @@ export function EntityHealthBar({
       <div
         style={{
           display: 'flex',
-          gap: 5,
+          gap: compactHeight ? 3 : 5,
           flexWrap: 'wrap',
           justifyContent: 'center',
-          minHeight: 22,
+          minHeight: compactHeight ? 14 : 22,
         }}
       >
         {isDotLethal && (

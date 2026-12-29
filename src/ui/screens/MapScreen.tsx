@@ -10,6 +10,7 @@ import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { MapNodeView } from '../components/MapNodeView';
 import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import styles from './MapScreen.module.css';
 
 const revealedMythKeys = new Set<string>();
@@ -28,10 +29,17 @@ const LANE_Y: Record<number, number> = {
   2: 83,
 };
 
-function getNodeCoord(node: MapNode): { x: number; y: number } {
+const COMPACT_LANE_Y: Record<number, number> = {
+  0: 21,
+  1: 50,
+  2: 77,
+};
+
+function getNodeCoord(node: MapNode, compactHeight: boolean): { x: number; y: number } {
   const lane = node.lane ?? 1;
   const x = 6 + (node.hexNumber - 1) * 9.65;
-  return { x, y: LANE_Y[lane] ?? 50 };
+  const laneTable = compactHeight ? COMPACT_LANE_Y : LANE_Y;
+  return { x, y: laneTable[lane] ?? 50 };
 }
 
 /**
@@ -39,6 +47,7 @@ function getNodeCoord(node: MapNode): { x: number; y: number } {
  */
 export function MapParchmentContent({ readOnly = false }: MapParchmentContentProps) {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const [bypassMode, setBypassMode] = useState(false);
   const [inspectedNode, setInspectedNode] = useState<MapNode | null>(null);
 
@@ -53,7 +62,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
 
   const coordByNodeId = new Map<string, { x: number; y: number }>();
   state.currentMapNodes.forEach((node) => {
-    coordByNodeId.set(node.id, getNodeCoord(node));
+    coordByNodeId.set(node.id, getNodeCoord(node, isCompactHeight));
   });
   const minBattlesRequired = resolveMinBattlesForPureBoss(
     state.challengePactIds,
@@ -70,21 +79,40 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
           className={styles.scrollBackdrop}
         />
         <div className={styles.scrollHeader}>
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem' }}>
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontWeight: 700,
+                fontSize: isCompactHeight ? '0.82rem' : '1rem',
+                whiteSpace: isCompactHeight ? 'nowrap' : undefined,
+                overflow: isCompactHeight ? 'hidden' : undefined,
+                textOverflow: isCompactHeight ? 'ellipsis' : undefined,
+              }}
+            >
               {currentMyth?.name}
+              {isCompactHeight && currentMyth?.culture ? (
+                <span style={{ fontWeight: 500, fontSize: '0.68rem', opacity: 0.78, marginLeft: 8 }}>
+                  • {currentMyth.culture}
+                </span>
+              ) : null}
             </div>
-            <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{currentMyth?.culture}</div>
+            {!isCompactHeight && (
+              <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{currentMyth?.culture}</div>
+            )}
             {activeNarrative && (
               <div
                 data-testid={readOnly ? undefined : 'map-narrative-whisper'}
                 style={{
-                  fontSize: '0.74rem',
+                  fontSize: isCompactHeight ? '0.66rem' : '0.74rem',
                   fontStyle: 'italic',
                   color: 'var(--text-bone)',
                   opacity: 0.9,
-                  marginTop: 2,
-                  maxWidth: 540,
+                  marginTop: isCompactHeight ? 0 : 2,
+                  maxWidth: isCompactHeight ? 360 : 540,
+                  whiteSpace: isCompactHeight ? 'nowrap' : undefined,
+                  overflow: isCompactHeight ? 'hidden' : undefined,
+                  textOverflow: isCompactHeight ? 'ellipsis' : undefined,
                 }}
               >
                 {activeNarrative}
@@ -92,10 +120,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: isCompactHeight ? 1 : 4, flexShrink: 0 }}>
             <span
               style={{
-                fontSize: '0.78rem',
+                fontSize: isCompactHeight ? '0.7rem' : '0.78rem',
                 fontWeight: 700,
                 color:
                   state.battlesInCurrentMyth >= minBattlesRequired
@@ -113,7 +141,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
             </span>
             {state.battlesInCurrentMyth < minBattlesRequired && (
               <span
-                style={{ fontSize: '0.72rem', color: '#d4ab73', opacity: 0.92 }}
+                style={{ fontSize: isCompactHeight ? '0.64rem' : '0.72rem', color: '#d4ab73', opacity: 0.92 }}
                 data-testid={readOnly ? undefined : 'boss-escort-warning'}
               >
                 ⚠ &lt; {minBattlesRequired} batalhas: o Chefe virá escoltado (1 Elite + 1 Básico)
@@ -195,7 +223,9 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                     position: 'absolute',
                     left: `${pos.x}%`,
                     top: `${pos.y}%`,
-                    transform: 'translate(-50%, -50%)',
+                    transform: isCompactHeight
+                      ? 'translate(-50%, -50%) scale(0.76)'
+                      : 'translate(-50%, -50%)',
                     zIndex: 2,
                   }}
                 >

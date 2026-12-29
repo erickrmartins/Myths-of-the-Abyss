@@ -181,3 +181,40 @@
     transform: none;
   }
 }
+
+@media (max-height: 520px) {
+  .header {
+    gap: 2px;
+  }
+
+  .title {
+    font-size: 1.24rem;
+  }
+
+  .viewport {
+    height: 150px;
+  }
+
+  .centerMarker {
+    width: 192px;
+  }
+
+  .card {
+    flex: 0 0 180px;
+    height: 128px;
+    padding: 10px;
+  }
+
+  .cardName {
+    font-size: 0.92rem;
+  }
+
+  .footer {
+    min-height: 52px;
+    gap: 6px;
+  }
+
+  .description {
+    font-size: 0.82rem;
+  }
+}

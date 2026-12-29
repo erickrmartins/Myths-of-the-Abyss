@@ -40,6 +40,7 @@ interface EnemyStageViewProps {
   selected: boolean;
   showTargetHint: boolean;
   compact?: boolean;
+  compactHeight?: boolean;
   hurt?: boolean;
   lunging?: boolean;
   popups?: FloatingPopup[];
@@ -58,6 +59,7 @@ export function EnemyStageView({
   selected,
   showTargetHint,
   compact = false,
+  compactHeight = false,
   hurt = false,
   lunging = false,
   popups,
@@ -106,30 +108,40 @@ export function EnemyStageView({
     }
   }
 
-  const spriteMaxHeight =
-    enemy.category === 'BOSS'
-      ? compact
-        ? 184
-        : 212
+  const spriteMaxHeight = compactHeight
+    ? enemy.category === 'BOSS'
+      ? 92
       : enemy.category === 'ELITE'
-      ? compact
-        ? 160
-        : 184
-      : compact
-      ? 150
-      : 172;
-  const spriteMaxWidth =
-    enemy.category === 'BOSS'
-      ? compact
-        ? 232
-        : 288
+      ? 82
+      : 76
+    : enemy.category === 'BOSS'
+    ? compact
+      ? 184
+      : 212
+    : enemy.category === 'ELITE'
+    ? compact
+      ? 160
+      : 184
+    : compact
+    ? 150
+    : 172;
+  const spriteMaxWidth = compactHeight
+    ? enemy.category === 'BOSS'
+      ? 136
       : enemy.category === 'ELITE'
-      ? compact
-        ? 192
-        : 236
-      : compact
-      ? 168
-      : 188;
+      ? 116
+      : 104
+    : enemy.category === 'BOSS'
+    ? compact
+      ? 232
+      : 288
+    : enemy.category === 'ELITE'
+    ? compact
+      ? 192
+      : 236
+    : compact
+    ? 168
+    : 188;
 
   return (
     <div
@@ -137,8 +149,8 @@ export function EnemyStageView({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 3,
-        padding: '4px 8px',
+        gap: compactHeight ? 1 : 3,
+        padding: compactHeight ? '1px 6px' : '4px 8px',
         opacity: dead ? 0.28 : 1,
         position: 'relative',
       }}
@@ -262,9 +274,9 @@ export function EnemyStageView({
       <div
         style={{
           position: 'relative',
-          minWidth: 108,
-          minHeight: 112,
-          padding: '6px 10px',
+          minWidth: compactHeight ? 72 : 108,
+          minHeight: compactHeight ? 54 : 112,
+          padding: compactHeight ? '2px 5px' : '6px 10px',
           display: 'inline-flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
@@ -380,14 +392,14 @@ export function EnemyStageView({
       <div
         style={{
           fontFamily: 'var(--font-body)',
-          fontSize: '0.86rem',
+          fontSize: compactHeight ? '0.76rem' : '0.86rem',
           fontWeight: 700,
           color: selected && showTargetHint ? '#e4e7e8' : '#b2b8ba',
           textShadow: '0 2px 4px rgba(0, 0, 0, 0.95)',
         }}
       >
         {enemy.name}{' '}
-        <span style={{ fontSize: '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
+        <span style={{ fontSize: compactHeight ? '0.66rem' : '0.72rem', color: 'var(--text-bone)', fontWeight: 600 }}>
           (AGI {enemy.agility})
         </span>
       </div>
@@ -398,7 +410,8 @@ export function EnemyStageView({
         maxHp={enemy.maxHp}
         block={enemy.block}
         statuses={dead ? { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 } : enemy.statuses}
-        width={enemy.category === 'BOSS' ? 224 : 196}
+        width={compactHeight ? (enemy.category === 'BOSS' ? 148 : 132) : enemy.category === 'BOSS' ? 224 : 196}
+        compactHeight={compactHeight}
       />
 
       {!dead && enemy.traitSummary && (

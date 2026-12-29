@@ -6,6 +6,7 @@ import {
   subscribeAudioSettings,
 } from '../audio/soundEngine';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import {
   AncestralKeyIcon,
   DeckCardsIcon,
@@ -24,6 +25,8 @@ import styles from './HudBar.module.css';
  */
 export function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
+  const { isTouchDevice, canRequestFullscreen, isStandalone, isFullscreen, tryToggleFullscreen } =
+    useMobileEnvironment();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
   const [inspectedRelicId, setInspectedRelicId] = useState<string | null>(null);
   const [inspectedMutationId, setInspectedMutationId] = useState<string | null>(null);
@@ -262,6 +265,38 @@ export function HudBar() {
               )}
             </svg>
           </button>
+
+          {isTouchDevice && canRequestFullscreen && !isStandalone && (
+            <button
+              type="button"
+              className={styles.topIconBtn}
+              onClick={() => {
+                playUiSfx('CLICK');
+                void tryToggleFullscreen();
+              }}
+              data-testid="toggle-fullscreen-btn"
+              title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia em paisagem'}
+              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia em paisagem'}
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#cfd4d6" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {isFullscreen ? (
+                  <>
+                    <polyline points="4 14 10 14 10 20" />
+                    <polyline points="20 10 14 10 14 4" />
+                    <line x1="14" y1="10" x2="21" y2="3" />
+                    <line x1="3" y1="21" x2="10" y2="14" />
+                  </>
+                ) : (
+                  <>
+                    <polyline points="15 3 21 3 21 9" />
+                    <polyline points="9 21 3 21 3 15" />
+                    <line x1="21" y1="3" x2="14" y2="10" />
+                    <line x1="3" y1="21" x2="10" y2="14" />
+                  </>
+                )}
+              </svg>
+            </button>
+          )}
 
           <button
             type="button"

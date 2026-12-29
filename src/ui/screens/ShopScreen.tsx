@@ -11,6 +11,7 @@ import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS, RerollIcon } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 /**
  * Slay-the-Spire Merchant Rug Shop Screen (>= 90% parity):
@@ -20,6 +21,7 @@ import { useGame } from '../context/GameContext';
  */
 export function ShopScreen() {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const shop = state.shopState;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [selectingRemoval, setSelectingRemoval] = useState(false);
@@ -590,7 +592,7 @@ export function ShopScreen() {
       </section>
 
       {/* Bottom-left Leave Banner */}
-      <div style={{ position: 'fixed', bottom: 22, left: 0, zIndex: 'var(--z-floating-nav, 20)' }}>
+      <div style={{ position: 'fixed', bottom: isCompactHeight ? 10 : 22, left: 0, zIndex: 'var(--z-floating-nav, 20)' }}>
         <CornerBannerBtn
           label="Sair"
           direction="left"
@@ -606,7 +608,7 @@ export function ShopScreen() {
       {selectingRemoval && !shop.cardRemoved && (
         <ModalDialog
           onClose={() => setSelectingRemoval(false)}
-          topOffset={44}
+          topOffset={isCompactHeight ? 36 : 44}
           zIndex="var(--z-inline-modal, 45)"
           background="rgba(5, 6, 8, 0.96)"
           backdropBlur={6}
@@ -643,7 +645,7 @@ export function ShopScreen() {
       {selectingUpgrade && !shop.cardUpgraded && (
         <ModalDialog
           onClose={() => setSelectingUpgrade(false)}
-          topOffset={44}
+          topOffset={isCompactHeight ? 36 : 44}
           zIndex="var(--z-inline-modal, 45)"
           background="rgba(5, 6, 8, 0.96)"
           backdropBlur={6}

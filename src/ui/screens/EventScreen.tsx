@@ -9,6 +9,7 @@ import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 
 /**
  * Slay-the-Spire 2-Column Narrative Event Screen (>= 90% parity):
@@ -18,6 +19,7 @@ import { useGame } from '../context/GameContext';
  */
 export function EventScreen() {
   const { state, catalogs, dispatch } = useGame();
+  const { isCompactHeight } = useMobileEnvironment();
   const evState = state.eventState;
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const [removingChoiceId, setRemovingChoiceId] = useState<string | null>(null);
@@ -68,17 +70,19 @@ export function EventScreen() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: 28,
+            gridTemplateColumns: isCompactHeight
+              ? 'minmax(140px, 185px) 1fr'
+              : 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: isCompactHeight ? 16 : 28,
             alignItems: 'center',
-            marginTop: 10,
+            marginTop: isCompactHeight ? 6 : 10,
           }}
         >
           {/* Left Column: Framed Artwork */}
           <div
             style={{
               width: '100%',
-              maxWidth: 290,
+              maxWidth: isCompactHeight ? 175 : 290,
               aspectRatio: '1 / 1',
               margin: '0 auto',
               borderRadius: 3,
@@ -96,8 +100,8 @@ export function EventScreen() {
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              gap: 22,
-              minHeight: 260,
+              gap: isCompactHeight ? 12 : 22,
+              minHeight: isCompactHeight ? 0 : 260,
             }}
           >
             <p
@@ -238,7 +242,7 @@ export function EventScreen() {
       {removingChoiceId && !selectedChoiceId && (
         <ModalDialog
           onClose={() => setRemovingChoiceId(null)}
-          topOffset={44}
+          topOffset={isCompactHeight ? 36 : 44}
           zIndex="var(--z-inline-modal, 45)"
           background="rgba(5, 6, 8, 0.96)"
           backdropBlur={6}

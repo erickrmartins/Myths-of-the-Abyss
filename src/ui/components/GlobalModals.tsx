@@ -9,6 +9,7 @@ import {
 } from '../audio/soundEngine';
 import { MapParchmentContent } from '../screens/MapScreen';
 import { useGame } from '../context/GameContext';
+import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { CornerBannerBtn } from './DiegeticUi';
 import { ModalDialog } from './ModalDialog';
 
@@ -18,6 +19,7 @@ import { ModalDialog } from './ModalDialog';
  * - PAUSE: Clean Journey menu modal (Resume / Save & Exit / Abandon Run).
  */
 export function GlobalModals() {
+  const { isCompactHeight } = useMobileEnvironment();
   const {
     state,
     activeOverlay,
@@ -45,16 +47,16 @@ export function GlobalModals() {
       <ModalDialog
         key="map-peek"
         onClose={closeOverlay}
-        topOffset={44}
+        topOffset={isCompactHeight ? 36 : 44}
         zIndex="var(--z-overlay-peek, 55)"
         background="rgba(10, 13, 16, 0.84)"
-        padding="2.5vh 2.5vw 76px"
+        padding={isCompactHeight ? '4px 10px 46px' : '2.5vh 2.5vw 76px'}
         ariaLabel="Mapa da Jornada"
         testId="map-peek-modal"
         contentStyle={{ width: '100%', height: '100%', maxWidth: 1440, margin: 'auto 0', alignItems: 'center', justifyContent: 'center' }}
       >
         <MapParchmentContent readOnly />
-        <div style={{ position: 'fixed', bottom: 20, left: 0, zIndex: 45 }}>
+        <div style={{ position: 'fixed', bottom: isCompactHeight ? 8 : 20, left: 0, zIndex: 45 }}>
           <CornerBannerBtn label="Voltar" direction="left" onClick={closeOverlay} />
         </div>
       </ModalDialog>

@@ -19,6 +19,7 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 
@@ -242,5 +243,72 @@
     padding: 4px 10px 0;
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .topBar {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 8px;
+  }
+
+  .leftGroup {
+    flex-wrap: nowrap;
+    flex: 0 1 auto;
+    gap: 8px;
+    font-size: 0.76rem;
+  }
+
+  .mythTag {
+    max-width: 132px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    vertical-align: bottom;
+    font-size: 0.72rem;
+  }
+
+  .metricItem,
+  .floorIndicator {
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+
+  .statsInlineBtn {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+  }
+
+  .rightGroup {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .topIconBtn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .subStrip {
+    padding: 2px 10px 0;
+    gap: 6px;
+  }
+
+  .subStrip:empty {
+    display: none;
+  }
+
+  .relicItem {
+    width: 26px;
+    height: 26px;
+  }
+
+  .seedMeta {
+    display: none;
   }
 }
