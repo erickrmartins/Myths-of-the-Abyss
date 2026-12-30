@@ -10,4 +10,7 @@ export * from './events/relicPool';
 export * from './events/preparationEngine';
 export * from './events/shopEngine';
 export * from './events/eventEngine';
+export * from './meta/metaEngine';
+export * from './meta/eventTracker';
+export * from './meta/dictionarySearch';
 export * from './run/runReducer';

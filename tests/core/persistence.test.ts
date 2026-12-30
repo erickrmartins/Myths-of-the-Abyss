@@ -279,8 +279,8 @@ describe('storageAdapter persistence (#3)', () => {
   it('migrates legacy v1 payloads (without schemaVersion) across all 6 persistable phases and hydrates catalogs (#115)', () => {
     const { store } = installMemoryStorageMock();
 
-    expect(SAVE_SCHEMA_VERSION).toBe(3);
-    expect(HISTORY_SCHEMA_VERSION).toBe(2);
+    expect(SAVE_SCHEMA_VERSION).toBe(4);
+    expect(HISTORY_SCHEMA_VERSION).toBe(3);
 
     const baseState = runReducer(
       createInitialRunState(GAME_CATALOGS, 'shadow', 77),

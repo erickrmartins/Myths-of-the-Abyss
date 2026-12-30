@@ -1,0 +1,186 @@
+.modalCard {
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  overflow: hidden;
+  background: var(--panel-frame);
+  border: 1px solid rgba(207, 212, 214, 0.24);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-inset-bevel), var(--shadow-deep);
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.titleBlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.titleText {
+  margin: 0;
+  font-size: 1.18rem;
+  color: #edf0f1;
+}
+
+.subtitleText {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-bone);
+}
+
+.controlsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 6px 28px 6px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(207, 212, 214, 0.24);
+  background: rgba(7, 9, 12, 0.92);
+  color: #e4e7e8;
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.searchInput::placeholder {
+  color: #7c8386;
+}
+
+.clearSearchBtn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 5px;
+  border: none;
+  background: transparent;
+  color: #aeb4b6;
+  font-size: 0.84rem;
+}
+
+.navBar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(207, 212, 214, 0.14);
+  padding-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.navBtn {
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid rgba(207, 212, 214, 0.18);
+  background: rgba(10, 12, 16, 0.84);
+  color: #a7aeb1;
+}
+
+.navBtnActive {
+  border-color: rgba(158, 125, 74, 0.8);
+  background: rgba(158, 125, 74, 0.22);
+  color: #f0ebd8;
+  font-weight: 700;
+}
+
+.scrollArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 125, 74, 0.45) rgba(10, 12, 15, 0.9);
+}
+
+.articleCard {
+  border-radius: 5px;
+  background: rgba(11, 14, 18, 0.88);
+  border: 1px solid rgba(207, 212, 214, 0.16);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.articleCardFocused {
+  border-color: rgba(228, 231, 232, 0.72);
+  box-shadow: 0 0 14px rgba(158, 125, 74, 0.18);
+}
+
+.articleTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.articleTable th,
+.articleTable td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(207, 212, 214, 0.1);
+}
+
+.articleTable th {
+  color: #d6be96;
+  font-weight: 700;
+  background: rgba(15, 18, 22, 0.82);
+}
+
+.articleTable td {
+  color: #cfd4d6;
+}
+
+@media (max-height: 520px) {
+  .modalCard {
+    max-height: 94dvh;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .titleText {
+    font-size: 1rem;
+  }
+
+  .subtitleText {
+    display: none;
+  }
+
+  .navBtn {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navBtn,
+  .articleCard {
+    transition: none;
+  }
+}

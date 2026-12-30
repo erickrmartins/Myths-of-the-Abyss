@@ -10,6 +10,7 @@ import {
   unlockAudioPlayback,
   type PhaseAudioSnapshot,
 } from './ui/audio/soundEngine';
+import { AchievementToastBanner } from './ui/components/AchievementToastBanner';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { HudBar } from './ui/components/HudBar';
 import { LimboAtmosphere } from './ui/components/LimboAtmosphere';
@@ -171,6 +172,16 @@ function AudioDirector() {
   return null;
 }
 
+function GlobalToastOverlay() {
+  const { achievementToasts, dismissAchievementToast } = useGame();
+  return (
+    <AchievementToastBanner
+      achievements={achievementToasts}
+      onDismiss={dismissAchievementToast}
+    />
+  );
+}
+
 export function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -204,6 +215,7 @@ export function App() {
             <GlobalModals />
           </Suspense>
           <MobileLandscapeGuard />
+          <GlobalToastOverlay />
           <LimboAtmosphere />
         </div>
       </GameProvider>

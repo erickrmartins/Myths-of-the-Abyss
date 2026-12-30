@@ -1,6 +1,6 @@
 import { resolveMinBattlesForPureBoss } from '../../core/map/mapEngine';
 import { playUiSfx, stopOneShotSample } from '../audio/soundEngine';
-import type { RunDefeatContext } from '../../core/types';
+import type { AchievementDefinition, RunDefeatContext } from '../../core/types';
 import { HexActionBtn, RibbonTitle } from '../components/DiegeticUi';
 import { EventArtwork } from '../components/EventArtwork';
 import { AncestralKeyIcon } from '../components/GameIcons';
@@ -67,8 +67,33 @@ export function resolveDefeatEcho(
  * - Myth progression bar + beveled HexActionBtn (`Voltar ao Início`) centered below.
  */
 export function EndRunScreen() {
-  const { state, catalogs, dispatch, runHistory } = useGame();
+  const {
+    state,
+    catalogs,
+    dispatch,
+    runHistory,
+    meta,
+    lastRunRewardBreakdown,
+    runUnlockedAchievementIds,
+  } = useGame();
   const { isCompactHeight } = useMobileEnvironment();
+  const achCatalog = catalogs.achievements ?? {};
+  const allAchievements = Object.values(achCatalog);
+  const unlockedThisRunDefs: AchievementDefinition[] = runUnlockedAchievementIds
+    .map((id) => achCatalog[id])
+    .filter((d): d is AchievementDefinition => Boolean(d));
+  const inProgressAchievements = allAchievements.filter((def) => {
+    if (def.secret || def.target <= 1) return false;
+    const entry = meta.achievements[def.id];
+    if (entry?.unlocked) return false;
+    return (entry?.progress ?? 0) > 0;
+  })
+    .sort((a, b) => {
+      const pa = (meta.achievements[a.id]?.progress ?? 0) / a.target;
+      const pb = (meta.achievements[b.id]?.progress ?? 0) / b.target;
+      return pb - pa;
+    })
+    .slice(0, 3);
   const summary = state.runSummary;
   const isVictory = state.phase === 'VICTORY';
 
@@ -362,6 +387,113 @@ export function EndRunScreen() {
           </div>
         )}
       </div>
+
+      {/* Rewards: Abyssal Coins, Unlocked Achievements & In-Progress Goals */}
+      {summary && (
+        <section
+          aria-label="Recompensas Permanentes da Jornada"
+          data-testid="end-run-meta-summary"
+          style={{
+            width: '100%',
+            maxWidth: 760,
+            padding: isCompactHeight ? '10px 14px' : '12px 16px',
+            borderRadius: 4,
+            background: 'rgba(10, 12, 15, 0.84)',
+            border: '1px solid rgba(158, 125, 74, 0.35)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.82rem' }}>
+            <strong style={{ color: '#9e7d4a', fontSize: '0.86rem' }}>
+              ◆ Moedas Abissais Obtidas
+            </strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cfd4d6' }}>
+              <span>Desempenho na jornada:</span>
+              <span>+{lastRunRewardBreakdown?.runCoins ?? 0}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cfd4d6' }}>
+              <span>Bônus de conquistas:</span>
+              <span>
+                +{unlockedThisRunDefs.reduce((sum, a) => sum + a.rewardCoins, 0)}
+              </span>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                color: '#f0ebd8',
+                fontWeight: 700,
+                borderTop: '1px solid rgba(207, 212, 214, 0.14)',
+                paddingTop: 4,
+                marginTop: 2,
+              }}
+            >
+              <span>Total acumulado:</span>
+              <span style={{ color: '#9e7d4a' }}>{meta.abyssalCoins} Moedas</span>
+            </div>
+            {lastRunRewardBreakdown && lastRunRewardBreakdown.riskMultiplier > 1 && (
+              <span style={{ fontSize: '0.72rem', color: '#8f9699' }}>
+                Multiplicador de risco aplicado: ×{lastRunRewardBreakdown.riskMultiplier.toFixed(2)}
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.78rem' }}>
+            <strong style={{ color: '#e4e7e8', fontSize: '0.84rem' }}>
+              Conquistas ({unlockedThisRunDefs.length} nesta jornada)
+            </strong>
+            {unlockedThisRunDefs.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                {unlockedThisRunDefs.slice(0, 4).map((ach) => (
+                  <div
+                    key={ach.id}
+                    style={{ display: 'flex', justifyContent: 'space-between', color: '#e8d7b7' }}
+                  >
+                    <span>◆ {ach.title}</span>
+                    <span style={{ color: '#9e7d4a' }}>+{ach.rewardCoins}</span>
+                  </div>
+                ))}
+                {unlockedThisRunDefs.length > 4 && (
+                  <span style={{ color: '#8f9699', fontSize: '0.72rem' }}>
+                    +{unlockedThisRunDefs.length - 4} outra(s) conquista(s) no arquivo
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span style={{ color: '#8f9699' }}>
+                Nenhuma nova conquista concluída nesta travessia.
+              </span>
+            )}
+
+            {inProgressAchievements.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}>
+                <span style={{ fontSize: '0.7rem', color: '#9aa1a4' }}>
+                  Em andamento:
+                </span>
+                {inProgressAchievements.map((ach) => {
+                  const prog = Math.min(
+                    ach.target,
+                    meta.achievements[ach.id]?.progress ?? 0
+                  );
+                  return (
+                    <div
+                      key={ach.id}
+                      style={{ display: 'flex', justifyContent: 'space-between', color: '#aeb4b6', fontSize: '0.72rem' }}
+                    >
+                      <span>{ach.title}</span>
+                      <span>
+                        {prog}/{ach.target}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Bottom Progress Bar + Hexagonal Return Button */}
       {summary && (

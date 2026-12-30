@@ -186,3 +186,31 @@ export function RerollIcon({ size = 24, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function BookCodexIcon({ size = 22, color = '#cfd4d6' }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        flexShrink: 0,
+        filter: 'drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85))',
+      }}
+    >
+      <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22Z" />
+      <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5A2.5 2.5 0 0 1 22 22Z" />
+      <path d="M5.5 7.5H9" stroke="#9e7d4a" />
+      <path d="M15 7.5h3.5" stroke="#9e7d4a" />
+      <path d="M5.5 11H9" />
+      <path d="M15 11h3.5" />
+    </svg>
+  );
+}

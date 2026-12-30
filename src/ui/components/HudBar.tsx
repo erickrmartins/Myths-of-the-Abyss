@@ -9,6 +9,7 @@ import { useGame } from '../context/GameContext';
 import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import {
   AncestralKeyIcon,
+  BookCodexIcon,
   DeckCardsIcon,
   DivineStarIcon,
   FloorStepsIcon,
@@ -24,7 +25,7 @@ import styles from './HudBar.module.css';
  * Keeps borderless metrics, clean icon-only top-right buttons, and crisp 44px height.
  */
 export const HudBar = memo(function HudBar() {
-  const { state, catalogs, pausedToStart, openOverlay } = useGame();
+  const { state, catalogs, pausedToStart, openOverlay, openDictionary } = useGame();
   const { isTouchDevice, canRequestFullscreen, isStandalone, isFullscreen, tryToggleFullscreen } =
     useMobileEnvironment();
   const [muted, setMuted] = useState<boolean>(() => isEffectivelyMuted());
@@ -245,6 +246,20 @@ export const HudBar = memo(function HudBar() {
           <button
             type="button"
             className={styles.topIconBtn}
+            onClick={() => {
+              playUiSfx('CLICK');
+              openDictionary('HOW_TO_PLAY');
+            }}
+            data-testid="hud-dictionary-btn"
+            title="Dicionário do Abismo (Guias, Bestiário e Glossário)"
+            aria-label="Abrir Dicionário do Abismo"
+          >
+            <BookCodexIcon size={22} color="#cfd4d6" />
+          </button>
+
+          <button
+            type="button"
+            className={styles.topIconBtn}
             onClick={handleToggleSound}
             data-testid="toggle-sound-btn"
             title={muted ? 'Ativar áudio' : 'Silenciar áudio'}
@@ -374,6 +389,17 @@ export const HudBar = memo(function HudBar() {
           <strong>Força</strong>: dano físico · <strong>Agilidade</strong>: iniciativa/ágeis ·{' '}
           <strong>Intelecto</strong>: magia/status · <strong>Constituição</strong>: HP Máx (C×10)
           /Defesa
+          {state.metaStatBonuses &&
+            (state.metaStatBonuses.strength ||
+              state.metaStatBonuses.agility ||
+              state.metaStatBonuses.intellect ||
+              state.metaStatBonuses.constitution) && (
+              <span style={{ color: '#9e7d4a', marginLeft: 8 }}>
+                · Bônus Permanentes (Altar): F+{state.metaStatBonuses.strength ?? 0} · A+
+                {state.metaStatBonuses.agility ?? 0} · I+{state.metaStatBonuses.intellect ?? 0} · C+
+                {state.metaStatBonuses.constitution ?? 0}
+              </span>
+            )}
         </div>
       )}
 
