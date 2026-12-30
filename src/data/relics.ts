@@ -200,6 +200,7 @@ export const RELIC_EFFECTS: Record<string, RelicEffectDefinition> = {
 
 /**
  * 30 Myth-themed visual identities (5 per myth) combined with any unused ability from RELIC_EFFECTS (#73).
+ * TODO(ART): Todas as 30 Relíquias continuam com ícones SVG temporários (`./assets/relics/*.svg`) — ver `docs/art-pending-reminder.md`.
  */
 export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
   visual_thread_ariadne: {

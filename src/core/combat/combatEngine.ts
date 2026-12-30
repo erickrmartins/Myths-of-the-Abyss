@@ -22,8 +22,11 @@ import {
   type HookCatalogs,
 } from './hooks';
 import {
+  canPlayCardWithEnergy,
   resolveCardAttackDamage,
   resolveCardBaseValue,
+  resolveCardEffectWithEnergy,
+  resolveCardEnergySpent,
   resolveEnemyAttackDamage,
 } from './resolveCardValue';
 import {
@@ -699,6 +702,7 @@ export function initCombat(
   nextCombat = drawn.combat;
   nextRng = drawn.rng;
 
+  const logCountBeforeStart = nextCombat.log.length;
   const startHook = dispatchCombatHooks('ON_COMBAT_START', {
     character: nextChar,
     combat: nextCombat,
@@ -710,6 +714,29 @@ export function initCombat(
   nextChar = startHook.character;
   nextCombat = startHook.combat;
   nextRng = startHook.rng ?? nextRng;
+
+  const openingEnemyDamages: Record<string, number> = {};
+  let totalOpeningEnemyDamage = 0;
+  for (let i = 0; i < enemies.length; i++) {
+    const dmg = Math.max(0, enemies[i].hp - (nextCombat.enemies[i]?.hp ?? enemies[i].hp));
+    if (dmg > 0) {
+      openingEnemyDamages[enemies[i].instanceId] = dmg;
+      totalOpeningEnemyDamage += dmg;
+    }
+  }
+  if (totalOpeningEnemyDamage > 0) {
+    const strikeLogs = nextCombat.log
+      .slice(logCountBeforeStart)
+      .filter((entry) => entry.includes('de dano') || entry.includes('causou'));
+    nextCombat = {
+      ...nextCombat,
+      openingPlayerStrike: {
+        totalDamage: totalOpeningEnemyDamage,
+        enemyDamages: openingEnemyDamages,
+        sources: strikeLogs,
+      },
+    };
+  }
 
   if (startHook.killsTriggered > 0) {
     const killRes = triggerKillRelics(
@@ -841,14 +868,20 @@ export function initCombat(
 }
 
 function applySingleCardEffect(
-  effect: CardEffect,
+  rawEffect: CardEffect,
   targetEnemyInstanceId: string | undefined,
   character: CharacterState,
   combat: CombatState,
   rng: RngState,
   relicEffects: Record<string, RelicEffectDefinition>,
-  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>
+  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>,
+  energySpent?: number
 ): CombatContext {
+  const scaled = resolveCardEffectWithEnergy(rawEffect, energySpent);
+  if (!scaled.active) {
+    return { character, combat, rng };
+  }
+  const effect = scaled.effect;
   let nextChar = character;
   let nextCombat = combat;
   let nextRng = rng;
@@ -857,7 +890,7 @@ function applySingleCardEffect(
   switch (effect.type) {
     case 'DAMAGE': {
       const hits = effect.hits ?? 1;
-      const dmg = resolveCardAttackDamage(effect, stats, nextCombat.playerStatuses);
+      const dmg = resolveCardAttackDamage(effect, stats, nextCombat.playerStatuses, energySpent);
       const targetAll = effect.target === 'ALL_ENEMIES';
       let targetIdx = nextCombat.enemies.findIndex(
         (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
@@ -938,7 +971,7 @@ function applySingleCardEffect(
     }
 
     case 'BLOCK': {
-      const amount = resolveCardBaseValue(effect, stats);
+      const amount = resolveCardBaseValue(effect, stats, energySpent);
       nextCombat = {
         ...nextCombat,
         playerBlock: nextCombat.playerBlock + amount,
@@ -948,7 +981,7 @@ function applySingleCardEffect(
     }
 
     case 'HEAL': {
-      const rawAmount = resolveCardBaseValue(effect, stats);
+      const rawAmount = resolveCardBaseValue(effect, stats, energySpent);
       const amount = resolveCombatHealAmount(rawAmount, nextChar, hookCatalogs?.mutations);
       const nextHp = Math.min(nextChar.maxHp, nextChar.hp + amount);
       const healed = nextHp - nextChar.hp;
@@ -977,7 +1010,7 @@ function applySingleCardEffect(
         break;
       }
       const statusId = effect.statusId;
-      const amount = resolveCardBaseValue(effect, stats);
+      const amount = resolveCardBaseValue(effect, stats, energySpent);
 
       if (effect.target === 'SELF') {
         nextCombat = {
@@ -1032,7 +1065,7 @@ function applySingleCardEffect(
     }
 
     case 'DRAW': {
-      const amount = resolveCardBaseValue(effect, stats);
+      const amount = resolveCardBaseValue(effect, stats, energySpent);
       const drawn = drawCards(nextCombat, amount, nextRng);
       nextCombat = drawn.combat;
       nextRng = drawn.rng;
@@ -1040,7 +1073,7 @@ function applySingleCardEffect(
     }
 
     case 'GAIN_ENERGY': {
-      const amount = resolveCardBaseValue(effect, stats);
+      const amount = resolveCardBaseValue(effect, stats, energySpent);
       nextCombat = {
         ...nextCombat,
         energy: nextCombat.energy + amount,
@@ -1075,9 +1108,12 @@ export function playCard(
   }
 
   const card = ctx.combat.hand[cardIdx];
-  if (card.definition.cost > ctx.combat.energy) {
+  if (!canPlayCardWithEnergy(card.definition, ctx.combat.energy)) {
     return ctx;
   }
+
+  const isXCost = card.definition.costType === 'X';
+  const energySpent = resolveCardEnergySpent(card.definition, ctx.combat.energy);
 
   // Hold played card outside piles while effects/hooks resolve so DRAW never reshuffles it into hand (#51).
   const nextHand = ctx.combat.hand.filter((_, i) => i !== cardIdx);
@@ -1085,11 +1121,13 @@ export function playCard(
   const sendsToExhaust = !isPowerCard && Boolean(card.definition.exhaust);
   let nextCombat: CombatState = {
     ...ctx.combat,
-    energy: ctx.combat.energy - card.definition.cost,
+    energy: ctx.combat.energy - energySpent,
     hand: nextHand,
     log: [
       ...ctx.combat.log,
       `Jogou ${card.definition.name}${
+        isXCost ? ` (X=${energySpent})` : ''
+      }${
         isPowerCard ? ' (Poder ativo)' : sendsToExhaust ? ' (Exaurida)' : ''
       }.`,
     ],
@@ -1106,7 +1144,8 @@ export function playCard(
       nextCombat,
       nextRng,
       relicEffects,
-      hookCatalogs
+      hookCatalogs,
+      isXCost ? energySpent : undefined
     );
     nextChar = res.character;
     nextCombat = res.combat;

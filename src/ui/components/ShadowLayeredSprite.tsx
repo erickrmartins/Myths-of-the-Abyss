@@ -86,6 +86,7 @@ export function ShadowLayeredSprite({
             filter: 'brightness(0.28) contrast(1.45) saturate(0)',
             opacity: idx === activeWispIndex ? 1 : 0,
             transition: 'opacity 140ms ease-in-out',
+            zIndex: 1,
           }}
         />
       ))}
@@ -102,6 +103,7 @@ export function ShadowLayeredSprite({
             height: '100%',
             objectFit: 'contain',
             pointerEvents: 'none',
+            zIndex: 2,
           }}
         />
       ))}
@@ -115,6 +117,7 @@ export function ShadowLayeredSprite({
           height: '100%',
           objectFit: 'contain',
           pointerEvents: 'none',
+          zIndex: 3,
         }}
       />
 
@@ -130,6 +133,7 @@ export function ShadowLayeredSprite({
             height: '100%',
             objectFit: 'contain',
             pointerEvents: 'none',
+            zIndex: 4,
           }}
         />
       ))}

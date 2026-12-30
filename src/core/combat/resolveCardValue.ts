@@ -8,19 +8,78 @@ import type {
 } from '../types';
 
 /**
- * Computes raw card scaling value using locked formula:
- * Math.ceil(baseValue + stats[scaleStat] * (scaleRatio ?? 1)).
+ * Checks whether the player can pay a card's energy cost (`X`-cost cards consume all remaining energy, >= 0).
  */
-export function resolveCardBaseValue(effect: CardEffect, stats: Stats): number {
-  if (!effect.scaleStat) {
-    return Math.ceil(effect.baseValue);
+export function canPlayCardWithEnergy(card: CardDefinition, energy: number): boolean {
+  if (card.costType === 'X') {
+    return energy >= 0;
   }
-  const ratio = effect.scaleRatio ?? 1;
-  return Math.ceil(effect.baseValue + stats[effect.scaleStat] * ratio);
+  return card.cost <= energy;
 }
 
 /**
- * Applies STRENGTH (+X) and proportional WEAK (-20% per stack, capped at -50%, min 1 dmg) (#71).
+ * Resolves how much energy playing a card spends (`X`-cost drains all available energy).
+ */
+export function resolveCardEnergySpent(card: CardDefinition, energy: number): number {
+  if (card.costType === 'X') {
+    return Math.max(0, energy);
+  }
+  return Math.max(0, card.cost);
+}
+
+/**
+ * Resolves energy scaling (`HITS` or `MULTIPLY`) for X-cost effects (#x-cost).
+ */
+export function resolveCardEffectWithEnergy(
+  effect: CardEffect,
+  energySpent?: number
+): { effect: CardEffect; valueMultiplier: number; active: boolean } {
+  if (!effect.scaleByEnergy || energySpent === undefined) {
+    return { effect, valueMultiplier: 1, active: true };
+  }
+  if (energySpent <= 0) {
+    return { effect, valueMultiplier: 0, active: false };
+  }
+  if (effect.scaleByEnergy === 'HITS') {
+    return {
+      effect: {
+        ...effect,
+        hits: (effect.hits ?? 1) * energySpent,
+      },
+      valueMultiplier: 1,
+      active: true,
+    };
+  }
+  return {
+    effect,
+    valueMultiplier: energySpent,
+    active: true,
+  };
+}
+
+/**
+ * Computes raw card scaling value using locked formula:
+ * Math.ceil(baseValue + stats[scaleStat] * (scaleRatio ?? 1)).
+ */
+export function resolveCardBaseValue(
+  effect: CardEffect,
+  stats: Stats,
+  energySpent?: number
+): number {
+  const scaled = resolveCardEffectWithEnergy(effect, energySpent);
+  if (!scaled.active) {
+    return 0;
+  }
+  const single = !scaled.effect.scaleStat
+    ? Math.ceil(scaled.effect.baseValue)
+    : Math.ceil(
+        scaled.effect.baseValue + stats[scaled.effect.scaleStat] * (scaled.effect.scaleRatio ?? 1)
+      );
+  return single * scaled.valueMultiplier;
+}
+
+/**
+ * Applies STRENGTH (+X) and proportional WEAK (-10% per stack, capped at -40%, min 1 dmg) (#71).
  */
 export function applyDamageModifiers(
   baseDamage: number,
@@ -35,7 +94,7 @@ export function applyDamageModifiers(
   if (weakStacks === 0) {
     return gross;
   }
-  const reduction = Math.min(0.5, weakStacks * 0.2);
+  const reduction = Math.min(0.4, weakStacks * 0.1);
   return Math.max(1, Math.floor(gross * (1 - reduction)));
 }
 
@@ -45,9 +104,13 @@ export function applyDamageModifiers(
 export function resolveCardAttackDamage(
   effect: CardEffect,
   stats: Stats,
-  playerStatuses: Record<StatusId, number>
+  playerStatuses: Record<StatusId, number>,
+  energySpent?: number
 ): number {
-  const scaled = resolveCardBaseValue(effect, stats);
+  const scaled = resolveCardBaseValue(effect, stats, energySpent);
+  if (scaled <= 0) {
+    return 0;
+  }
   return applyDamageModifiers(scaled, playerStatuses);
 }
 
@@ -76,7 +139,8 @@ export function previewCardDamageOnEnemy(
   enemy: Pick<CombatEnemyState, 'hp' | 'block'>,
   isSelectedTarget: boolean,
   stats: Stats,
-  playerStatuses: Record<StatusId, number>
+  playerStatuses: Record<StatusId, number>,
+  availableEnergy?: number
 ): CardDamagePreview {
   if (enemy.hp <= 0) {
     return { totalHpDamage: 0, totalBlocked: 0, totalRawDamage: 0 };
@@ -86,14 +150,18 @@ export function previewCardDamageOnEnemy(
   let totalHpDamage = 0;
   let totalBlocked = 0;
   let totalRawDamage = 0;
+  const energySpent = card.costType === 'X' ? availableEnergy : undefined;
 
-  for (const ef of card.effects) {
-    if (ef.type !== 'DAMAGE') continue;
-    const hitsEnemy = ef.target === 'ALL_ENEMIES' || (ef.target === 'ENEMY' && isSelectedTarget);
+  for (const rawEf of card.effects) {
+    if (rawEf.type !== 'DAMAGE') continue;
+    const hitsEnemy = rawEf.target === 'ALL_ENEMIES' || (rawEf.target === 'ENEMY' && isSelectedTarget);
     if (!hitsEnemy) continue;
 
-    const perHit = resolveCardAttackDamage(ef, stats, playerStatuses);
-    const hits = ef.hits ?? 1;
+    const scaled = resolveCardEffectWithEnergy(rawEf, energySpent);
+    if (!scaled.active) continue;
+
+    const perHit = resolveCardAttackDamage(scaled.effect, stats, playerStatuses, energySpent);
+    const hits = scaled.effect.hits ?? 1;
     for (let h = 0; h < hits; h++) {
       totalRawDamage += perHit;
       const absorbed = Math.min(remBlock, perHit);

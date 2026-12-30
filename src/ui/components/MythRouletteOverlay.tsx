@@ -18,9 +18,18 @@ const CATEGORY_LABEL: Record<MythCategory, string> = {
   APOCALYPTIC: 'Mito III — Apocalíptico',
 };
 
-const CARD_WIDTH = 232;
+const DESKTOP_CARD_WIDTH = 232;
+const MOBILE_CARD_WIDTH = 180;
 const CARD_GAP = 16;
-const STEP = CARD_WIDTH + CARD_GAP;
+
+function resolveResponsiveCardWidth(): number {
+  if (typeof window === 'undefined') {
+    return DESKTOP_CARD_WIDTH;
+  }
+  return window.innerHeight <= 520 || window.innerWidth <= 640
+    ? MOBILE_CARD_WIDTH
+    : DESKTOP_CARD_WIDTH;
+}
 
 /**
  * Purely visual intro carousel that cycles through all myths in the current category
@@ -40,7 +49,8 @@ export function MythRouletteOverlay({
 
   const { strip, targetSlotIndex } = useMemo(() => {
     const pool = categoryPool.length > 0 ? categoryPool : [selectedMyth];
-    const cycles = 6;
+    // Keep total carousel cards bounded (<= 11) so mobile GPU texture layers never cull distant items (#mobile-carousel).
+    const cycles = pool.length >= 3 ? 3 : pool.length === 2 ? 4 : 5;
     const items: MythDefinition[] = [];
     for (let c = 0; c < cycles; c++) {
       items.push(...pool);
@@ -55,9 +65,11 @@ export function MythRouletteOverlay({
   const settledSoundMythIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    const cardWidth = resolveResponsiveCardWidth();
+    const step = cardWidth + CARD_GAP;
     const viewportWidth = viewportRef.current?.clientWidth ?? 820;
-    const centerOffset = viewportWidth / 2 - CARD_WIDTH / 2;
-    const finalX = -(targetSlotIndex * STEP) + centerOffset;
+    const centerOffset = viewportWidth / 2 - cardWidth / 2;
+    const finalX = -(targetSlotIndex * step) + centerOffset;
 
     const triggerSettleAudio = () => {
       if (settledSoundMythIdRef.current !== selectedMyth.id) {
@@ -121,7 +133,7 @@ export function MythRouletteOverlay({
         <div
           className={styles.track}
           style={{
-            transform: `translate3d(${translateX}px, 0, 0)`,
+            transform: `translateX(${translateX}px)`,
             transition: animate
               ? 'transform 2.35s cubic-bezier(0.12, 0.85, 0.22, 1)'
               : 'none',
@@ -133,8 +145,15 @@ export function MythRouletteOverlay({
               <div
                 key={`${myth.id}-${idx}`}
                 className={`${styles.card} ${isTarget ? styles.cardSelected : ''}`}
-                style={{ backgroundImage: `url(${myth.backdropPath})` }}
               >
+                <img
+                  src={myth.backdropPath}
+                  alt=""
+                  aria-hidden="true"
+                  loading="eager"
+                  decoding="sync"
+                  className={styles.cardImage}
+                />
                 <div className={styles.cardOverlay} />
                 <div className={styles.cardContent}>
                   <span className={styles.cardCulture}>{myth.culture}</span>

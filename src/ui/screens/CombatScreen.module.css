@@ -27,7 +27,7 @@
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 4px 32px 4px;
+  padding: 4px 32px 64px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -93,14 +93,20 @@
 
 .energyValue {
   position: relative;
-  z-index: 1;
-  margin-bottom: 11px;
+  z-index: 2;
+  margin-bottom: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 45%, rgba(8, 10, 12, 0.94), rgba(5, 6, 8, 0.9));
+  border: 1px solid rgba(166, 156, 131, 0.55);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), inset 0 0 6px rgba(0, 0, 0, 0.85);
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #e4e7e8;
-  text-shadow: 0 1px 4px #000;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #f3f5f6;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
 }
 
 .handZone {
@@ -352,7 +358,7 @@
   }
 
   .stageArea {
-    padding: 0 clamp(14px, 3vw, 24px);
+    padding: 0 clamp(14px, 3vw, 24px) 38px;
     gap: 10px;
     align-items: flex-end;
   }
@@ -389,8 +395,9 @@
   }
 
   .energyValue {
-    margin-bottom: 4px;
-    font-size: 0.72rem;
+    margin-bottom: 2px;
+    padding: 1px 6px;
+    font-size: 0.74rem;
   }
 
   .handZone {
@@ -399,7 +406,7 @@
 
   .handFanWrap {
     width: 100%;
-    height: calc(238px * var(--hand-scale, 0.55) + 4px);
+    height: calc(238px * var(--hand-scale, 0.67) + 4px);
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -409,8 +416,8 @@
   .handFan {
     min-height: 0;
     padding: 0 4px;
-    margin-top: calc((var(--hand-scale, 0.55) - 1) * 238px);
-    transform: scale(var(--hand-scale, 0.55));
+    margin-top: calc((var(--hand-scale, 0.67) - 1) * 238px);
+    transform: scale(var(--hand-scale, 0.67));
     transform-origin: bottom center;
   }
 

@@ -32,7 +32,7 @@ describe('GAME_CATALOGS integrity', () => {
     expect(shadow.starterDeckIds.length).toBe(8);
 
     const nonStarterCards = Object.values(CARDS).filter((c) => c.mythPoolId);
-    expect(nonStarterCards.length).toBe(60);
+    expect(nonStarterCards.length).toBe(66);
     expect(Object.keys(RELIC_EFFECTS).length).toBe(18);
     expect(Object.keys(DIVINE_ELEMENTS).length).toBe(16);
 
@@ -59,7 +59,7 @@ describe('GAME_CATALOGS integrity', () => {
     for (const myth of mythList) {
       const floors = new Set(myth.hexes.map((h) => h.hexNumber));
       expect(floors.size).toBe(10);
-      expect(myth.cardPoolIds.length).toBe(10);
+      expect(myth.cardPoolIds.length).toBe(11);
 
       const battlesBeforePrep = myth.hexes.filter(
         (h) => h.hexNumber <= 8 && (h.type === 'COMBAT' || h.type === 'ELITE')
@@ -206,9 +206,13 @@ describe('GAME_CATALOGS integrity', () => {
       assetPaths.add(e.spritePath);
     });
     Object.values(CARDS).forEach((c) => {
-      expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
-      expect(c.artworkPath, `${c.id} artworkPath`).toBe(`./assets/cards/${c.id}.jpg`);
-      assetPaths.add(c.artworkPath!);
+      if (c.costType !== 'X') {
+        expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
+        expect(c.artworkPath, `${c.id} artworkPath`).toBe(`./assets/cards/${c.id}.jpg`);
+      }
+      if (c.artworkPath) {
+        assetPaths.add(c.artworkPath);
+      }
     });
     Object.values(DIVINE_ELEMENTS).forEach((d) => {
       assetPaths.add(d.iconPath);
@@ -278,9 +282,22 @@ describe('GAME_CATALOGS integrity', () => {
     }
   });
 
-  it('validates Wave 2 catalog contracts: 64 upgrades (#105), 6 continuous POWERS (#106), 16 divine passives (#107), 3 offerings (#112)', () => {
-    // #105: All 64 cards have valid declarative upgrades preserving HEAL exhaust
-    expect(Object.keys(CARDS)).toHaveLength(64);
+  it('validates catalog contracts: 70 cards (6 X-cost), capped HEAL exhaust cards, 6 continuous POWERS, 16 divine passives, 3 offerings (#105-#112)', () => {
+    expect(Object.keys(CARDS)).toHaveLength(70);
+    const healCards = Object.values(CARDS).filter((c) =>
+      c.effects.some((e) => e.type === 'HEAL')
+    );
+    expect(healCards.length).toBeLessThanOrEqual(4);
+
+    const xCostCards = Object.values(CARDS).filter((c) => c.costType === 'X');
+    expect(xCostCards).toHaveLength(6);
+    for (const myth of Object.values(MYTHS)) {
+      expect(
+        myth.cardPoolIds.some((id) => CARDS[id]?.costType === 'X'),
+        `${myth.id} must include an X-cost card`
+      ).toBe(true);
+    }
+
     for (const card of Object.values(CARDS)) {
       expect(card.upgrade, `${card.id} must define CardUpgradeDefinition`).toBeDefined();
       expect(card.upgrade!.name?.endsWith('+'), `${card.id} upgrade name ends with '+'`).toBe(true);

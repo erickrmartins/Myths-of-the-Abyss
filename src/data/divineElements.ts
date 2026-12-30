@@ -4,6 +4,7 @@ import type { DivineElementDefinition } from '../core/types';
  * 16 Divine Elements granted upon defeating the Boss of Myth 1 and Myth 2.
  * Each gives +2 primaryStat and +1 to the other 3 stats, recalculating maxHp = constitution * 10,
  * stacking visually onto A Sombra, AND activating a signature mechanical passive (#107).
+ * TODO(ART): Todos os 16 Artefatos Divinos continuam com ícones e overlays SVG simples (`./assets/items/*.svg`) — ver `docs/art-pending-reminder.md`.
  */
 export const DIVINE_ELEMENTS: Record<string, DivineElementDefinition> = {
   // ===== MITO 1: O LABIRINTO DE DÉDALO =====

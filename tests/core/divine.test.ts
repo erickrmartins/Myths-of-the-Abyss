@@ -251,7 +251,7 @@ describe('divineEngine', () => {
     const multiCard = c6.combat.hand.find((c) => c.definition.id === 'ragnarok_fenrir_rush')!;
     const hpBeforeSusanoo = c6.combat.enemies[0].hp;
     c6 = playCard(c6, multiCard.instanceId, c6.combat.enemies[0].instanceId, RELIC_EFFECTS, hookCatalogs);
-    expect(hpBeforeSusanoo - c6.combat.enemies[0].hp).toBe(17); // (4 + 1.5*2) * 2 hits + 3 Susanoo AoE
+    expect(hpBeforeSusanoo - c6.combat.enemies[0].hp).toBe(25); // (7 + 2*2) * 2 hits + 3 Susanoo AoE
 
     // 7. Amaterasu (cleanse 1 poison) & Sigmund (+1 STR on 1st heal/turn)
     let c7 = initCombat(
