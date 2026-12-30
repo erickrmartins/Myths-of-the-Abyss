@@ -10,6 +10,7 @@ interface EntityHealthBarProps {
   width?: number;
   compactHeight?: boolean;
   testId?: string;
+  belowStatusesSlot?: React.ReactNode;
 }
 
 const STATUS_META: Record<StatusId, { label: string; color: string; hint: string }> = {
@@ -31,7 +32,7 @@ const STATUS_META: Record<StatusId, { label: string; color: string; hint: string
   WEAK: {
     label: 'Fraqueza',
     color: '#7A5366',
-    hint: 'Reduz dano por golpe em 20% por pilha (máx. -50%, mín. 1) durante todo o combate.',
+    hint: 'Reduz dano por golpe em 10% por pilha (máx. -40%, mín. 1) durante todo o combate.',
   },
 };
 
@@ -48,6 +49,7 @@ export function EntityHealthBar({
   width = 188,
   compactHeight = false,
   testId,
+  belowStatusesSlot,
 }: EntityHealthBarProps) {
   const [inspectedStatus, setInspectedStatus] = useState<StatusId | null>(null);
   const hpPercent = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
@@ -164,97 +166,130 @@ export function EntityHealthBar({
       </div>
 
       <div
+        data-testid={testId ? `${testId}-below-dock` : 'entity-below-dock'}
         style={{
-          display: 'flex',
-          gap: compactHeight ? 3 : 5,
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          minHeight: compactHeight ? 14 : 22,
+          position: 'relative',
+          width: '100%',
+          height: 0,
+          overflow: 'visible',
+          zIndex: 8,
         }}
       >
-        {isDotLethal && (
-          <span
-            data-testid={testId ? `${testId}-dot-lethal` : 'dot-lethal-marker'}
-            title={`Dano contínuo letal no próximo turno (${statuses.POISON} Veneno + ${statuses.BURN} Queimadura = ${dotDamage} >= ${hp} HP)`}
+        <div
+          style={{
+            position: 'absolute',
+            top: compactHeight ? 2 : 4,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: compactHeight ? Math.max(width + 38, 178) : Math.max(width + 44, 240),
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: compactHeight ? 2 : 4,
+          }}
+        >
+          <div
+            data-testid={testId ? `${testId}-status-grid` : 'entity-status-grid'}
             style={{
-              display: 'inline-flex',
+              display: 'grid',
+              gridTemplateColumns: compactHeight
+                ? 'repeat(auto-fit, minmax(56px, max-content))'
+                : 'repeat(auto-fit, minmax(76px, max-content))',
+              justifyContent: 'center',
+              justifyItems: 'center',
               alignItems: 'center',
-              gap: 3,
-              padding: '2px 7px',
-              borderRadius: 4,
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: '#f2958b',
-              background: 'rgba(66, 18, 16, 0.92)',
-              border: '1px solid #cf746d',
+              gap: compactHeight ? 3 : 5,
+              width: '100%',
             }}
           >
-            ⚠ Letal DoT (-{dotDamage})
-          </span>
-        )}
-        {(Object.entries(statuses) as [StatusId, number][])
-          .filter(([, val]) => val > 0)
-          .map(([statusId, val]) => {
-            const meta = STATUS_META[statusId];
-            const isOpen = inspectedStatus === statusId;
-            return (
-              <button
-                key={statusId}
-                type="button"
-                aria-pressed={isOpen}
-                aria-label={`${meta.label} ${val}: ${meta.hint}`}
-                title={meta.hint}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setInspectedStatus((prev) => (prev === statusId ? null : statusId));
-                }}
-                onBlur={(e) => {
-                  if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
-                    setInspectedStatus(null);
-                  }
-                }}
+            {isDotLethal && (
+              <span
+                data-testid={testId ? `${testId}-dot-lethal` : 'dot-lethal-marker'}
+                title={`Dano contínuo letal no próximo turno (${statuses.POISON} Veneno + ${statuses.BURN} Queimadura = ${dotDamage} >= ${hp} HP)`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 4,
-                  padding: '2px 7px 2px 5px',
+                  gap: 3,
+                  padding: compactHeight ? '1px 5px' : '2px 7px',
                   borderRadius: 4,
-                  fontSize: '0.72rem',
+                  fontSize: compactHeight ? '0.6rem' : '0.68rem',
                   fontWeight: 700,
-                  color: meta.color,
-                  background: isOpen ? 'rgba(24, 28, 32, 0.96)' : 'rgba(10, 12, 15, 0.9)',
-                  border: `1px solid ${meta.color}`,
+                  color: '#f2958b',
+                  background: 'rgba(66, 18, 16, 0.92)',
+                  border: '1px solid #cf746d',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <StatusIcon statusId={statusId} size={15} />
-                {meta.label} {val}
-              </button>
-            );
-          })}
-      </div>
-      {inspectedStatus && statuses[inspectedStatus] > 0 && (
-        <div
-          role="status"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            maxWidth: Math.max(width + 36, 220),
-            padding: '4px 8px',
-            borderRadius: 4,
-            background: 'rgba(8, 10, 12, 0.94)',
-            border: `1px solid ${STATUS_META[inspectedStatus].color}`,
-            color: '#e4e7e8',
-            fontSize: '0.7rem',
-            lineHeight: 1.3,
-            textAlign: 'center',
-            boxShadow: '0 6px 14px rgba(0, 0, 0, 0.9)',
-          }}
-        >
-          <strong>
-            {STATUS_META[inspectedStatus].label} {statuses[inspectedStatus]}:
-          </strong>{' '}
-          {STATUS_META[inspectedStatus].hint}
+                ⚠ Letal DoT (-{dotDamage})
+              </span>
+            )}
+            {(Object.entries(statuses) as [StatusId, number][])
+              .filter(([, val]) => val > 0)
+              .map(([statusId, val]) => {
+                const meta = STATUS_META[statusId];
+                const isOpen = inspectedStatus === statusId;
+                return (
+                  <button
+                    key={statusId}
+                    type="button"
+                    aria-pressed={isOpen}
+                    aria-label={`${meta.label} ${val}: ${meta.hint}`}
+                    title={meta.hint}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setInspectedStatus((prev) => (prev === statusId ? null : statusId));
+                    }}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
+                        setInspectedStatus(null);
+                      }
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: compactHeight ? 3 : 4,
+                      padding: compactHeight ? '1px 5px 1px 4px' : '2px 7px 2px 5px',
+                      borderRadius: 4,
+                      fontSize: compactHeight ? '0.62rem' : '0.72rem',
+                      fontWeight: 700,
+                      color: meta.color,
+                      background: isOpen ? 'rgba(24, 28, 32, 0.96)' : 'rgba(10, 12, 15, 0.9)',
+                      border: `1px solid ${meta.color}`,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <StatusIcon statusId={statusId} size={compactHeight ? 12 : 15} />
+                    {meta.label} {val}
+                  </button>
+                );
+              })}
+          </div>
+          {inspectedStatus && statuses[inspectedStatus] > 0 && (
+            <div
+              role="status"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                maxWidth: Math.max(width + 36, 220),
+                padding: '4px 8px',
+                borderRadius: 4,
+                background: 'rgba(8, 10, 12, 0.94)',
+                border: `1px solid ${STATUS_META[inspectedStatus].color}`,
+                color: '#e4e7e8',
+                fontSize: '0.7rem',
+                lineHeight: 1.3,
+                textAlign: 'center',
+                boxShadow: '0 6px 14px rgba(0, 0, 0, 0.9)',
+              }}
+            >
+              <strong>
+                {STATUS_META[inspectedStatus].label} {statuses[inspectedStatus]}:
+              </strong>{' '}
+              {STATUS_META[inspectedStatus].hint}
+            </div>
+          )}
+          {belowStatusesSlot}
         </div>
-      )}
+      </div>
     </div>
   );
 }

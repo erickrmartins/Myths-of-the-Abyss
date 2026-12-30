@@ -85,6 +85,12 @@ export interface OpeningAmbushInfo {
   highestEnemyAgility: number;
 }
 
+export interface OpeningPlayerStrikeInfo {
+  totalDamage: number;
+  enemyDamages: Record<string, number>;
+  sources: string[];
+}
+
 export interface CombatState {
   turn: number;
   activeTurnOrder: TurnOrder;
@@ -110,6 +116,7 @@ export interface CombatState {
   outcome: CombatOutcome;
   defeatedByEnemyInstanceId?: string;
   openingAmbush?: OpeningAmbushInfo;
+  openingPlayerStrike?: OpeningPlayerStrikeInfo;
   ambushActedEnemyIds?: string[];
   log: string[];
 }

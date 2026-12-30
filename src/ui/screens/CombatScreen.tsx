@@ -3,6 +3,7 @@ import {
   resolveCharacterCombatAgility,
 } from '../../core/combat/combatEngine';
 import {
+  canPlayCardWithEnergy,
   computeTotalEnemyThreat,
   previewCardDamageOnEnemy,
 } from '../../core/combat/resolveCardValue';
@@ -154,56 +155,90 @@ export function CombatScreen() {
       combat.playerStatuses.STRENGTH;
 
     const ambushKey = `${state.currentNodeId}-${combat.enemies.map((e) => e.instanceId).join(',')}`;
-    if (
+    const hasAmbush =
       combat.turn === 1 &&
-      combat.openingAmbush &&
-      (combat.openingAmbush.totalHpLost > 0 || playerStatusesSum > 0 || combat.outcome === 'DEFEAT') &&
-      ambushShownKeyRef.current !== ambushKey
-    ) {
+      Boolean(combat.openingAmbush) &&
+      (combat.openingAmbush!.totalHpLost > 0 || playerStatusesSum > 0 || combat.outcome === 'DEFEAT');
+    const hasOpeningStrike =
+      combat.turn === 1 &&
+      Boolean(combat.openingPlayerStrike) &&
+      combat.openingPlayerStrike!.totalDamage > 0;
+
+    if ((hasAmbush || hasOpeningStrike) && ambushShownKeyRef.current !== ambushKey) {
       ambushShownKeyRef.current = ambushKey;
-      const ambushPopups: FloatingPopup[] = [];
-      if (combat.openingAmbush.totalHpLost > 0) {
-        ambushPopups.push({
-          id: ++popupCounterRef.current,
-          text: `-${combat.openingAmbush.totalHpLost} HP (Emboscada!)`,
-          color: '#f2958b',
-        });
-      } else {
-        ambushPopups.push({
-          id: ++popupCounterRef.current,
-          text: 'Emboscada!',
-          color: '#d4ab73',
-        });
-      }
-      setPlayerHurt(true);
-      setStageShake(true);
-      setPlayerPopups(ambushPopups);
-      const attackersSet: Record<string, boolean> = {};
-      combat.enemies.forEach((e) => {
-        if (combat.openingAmbush?.attackers.includes(e.name)) {
-          attackersSet[e.instanceId] = true;
-        }
-      });
-      setLungingEnemyIds(attackersSet);
       secondarySfxTimerRef.current.forEach((id) => clearTimeout(id));
       secondarySfxTimerRef.current = [];
-      if (combat.outcome !== 'DEFEAT') {
-        playCombatSfx('HIT_PLAYER');
-        if (combat.hand.length > 0) {
-          secondarySfxTimerRef.current.push(setTimeout(() => playCombatSfx('DRAW_CARD'), 220));
+
+      if (hasAmbush && combat.openingAmbush) {
+        const ambushPopups: FloatingPopup[] = [];
+        if (combat.openingAmbush.totalHpLost > 0) {
+          ambushPopups.push({
+            id: ++popupCounterRef.current,
+            text: `-${combat.openingAmbush.totalHpLost} HP (Emboscada!)`,
+            color: '#f2958b',
+          });
+        } else {
+          ambushPopups.push({
+            id: ++popupCounterRef.current,
+            text: 'Emboscada!',
+            color: '#d4ab73',
+          });
         }
+        setPlayerHurt(true);
+        setStageShake(true);
+        setPlayerPopups(ambushPopups);
+        const attackersSet: Record<string, boolean> = {};
+        combat.enemies.forEach((e) => {
+          if (combat.openingAmbush?.attackers.includes(e.name)) {
+            attackersSet[e.instanceId] = true;
+          }
+        });
+        setLungingEnemyIds(attackersSet);
+        if (combat.outcome !== 'DEFEAT') {
+          playCombatSfx('HIT_PLAYER');
+        }
+      }
+
+      if (hasOpeningStrike && combat.openingPlayerStrike) {
+        const strikePopups: Record<string, FloatingPopup[]> = {};
+        const struckEnemies: Record<string, boolean> = {};
+        for (const [enemyId, dmg] of Object.entries(combat.openingPlayerStrike.enemyDamages)) {
+          if (dmg > 0) {
+            struckEnemies[enemyId] = true;
+            strikePopups[enemyId] = [
+              {
+                id: ++popupCounterRef.current,
+                text: `-${dmg} (Inicial)`,
+                color: '#e6d1a4',
+              },
+            ];
+          }
+        }
+        if (Object.keys(struckEnemies).length > 0) {
+          setHurtEnemyIds(struckEnemies);
+          setEnemyPopups(strikePopups);
+          setStageShake(true);
+          if (!hasAmbush && combat.outcome !== 'DEFEAT') {
+            playCombatSfx('ATTACK');
+          }
+        }
+      }
+
+      if (combat.outcome !== 'DEFEAT' && combat.hand.length > 0) {
+        secondarySfxTimerRef.current.push(setTimeout(() => playCombatSfx('DRAW_CARD'), 220));
       }
       if (ambushLungeTimerRef.current) clearTimeout(ambushLungeTimerRef.current);
       ambushLungeTimerRef.current = setTimeout(() => {
         setPlayerHurt(false);
+        setHurtEnemyIds({});
         setStageShake(false);
         setLungingEnemyIds({});
-      }, 320);
+      }, 360);
       if (clearPopupsTimerRef.current) clearTimeout(clearPopupsTimerRef.current);
       clearPopupsTimerRef.current = setTimeout(() => {
         setPlayerPopups([]);
         setEnemyPopups({});
-      }, 1100);
+      }, 1250);
       prevSnapshotRef.current = {
         hp: state.character.hp,
         block: combat.playerBlock,
@@ -443,7 +478,7 @@ export function CombatScreen() {
       if (event.key >= '0' && event.key <= '9') {
         const index = event.key === '0' ? 9 : Number(event.key) - 1;
         const card = combat.hand[index];
-        if (card && card.definition.cost <= combat.energy) {
+        if (card && canPlayCardWithEnergy(card.definition, combat.energy)) {
           event.preventDefault();
           handlePlayCard(card);
         }
@@ -491,10 +526,10 @@ export function CombatScreen() {
   );
   const isDefeated = combat.outcome === 'DEFEAT';
   const anyPlayableCard =
-    !isDefeated && combat.hand.some((card) => card.definition.cost <= combat.energy);
+    !isDefeated && combat.hand.some((card) => canPlayCardWithEnergy(card.definition, combat.energy));
   const midIndex = (combat.hand.length - 1) / 2;
   const handCount = combat.hand.length;
-  const handScale = viewportHeight <= 375 ? 0.5 : isCompactHeight ? 0.55 : 1;
+  const handScale = viewportHeight <= 375 ? 0.62 : isCompactHeight ? 0.67 : 1;
   const effectiveZoneWidth = handZoneWidth / handScale;
   const baseFanGap =
     handCount >= 6
@@ -511,7 +546,7 @@ export function CombatScreen() {
 
   const activePreviewCardId = previewCardId ?? selectedCardId;
   const previewCard = combat.hand.find(
-    (c) => c.instanceId === activePreviewCardId && c.definition.cost <= combat.energy
+    (c) => c.instanceId === activePreviewCardId && canPlayCardWithEnergy(c.definition, combat.energy)
   )?.definition;
   const { totalThreat, netHpLoss } = computeTotalEnemyThreat(
     combat.enemies,
@@ -622,6 +657,25 @@ export function CombatScreen() {
               ? `-${combat.openingAmbush.totalHpLost} HP`
               : 'sem perda direta de HP'}
             ).
+          </div>
+        )}
+
+      {combat.turn === 1 &&
+        combat.openingPlayerStrike &&
+        combat.openingPlayerStrike.totalDamage > 0 && (
+          <div
+            className={styles.ambushBanner}
+            data-testid="opening-player-strike-banner"
+            style={{
+              borderColor: 'rgba(158, 125, 74, 0.58)',
+              background: 'rgba(22, 18, 12, 0.88)',
+              color: '#e6d1a4',
+            }}
+          >
+            Ataque inicial (Relíquia):{' '}
+            {combat.openingPlayerStrike.sources.length > 0
+              ? combat.openingPlayerStrike.sources.join(' ')
+              : `-${combat.openingPlayerStrike.totalDamage} HP aplicados aos inimigos antes do Turno 1.`}
           </div>
         )}
 
@@ -763,7 +817,7 @@ export function CombatScreen() {
               wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
               equippedDivineIds={state.character.divineElementIds}
               divineCatalog={catalogs.divineElements}
-              size={isCompactHeight ? 84 : 200}
+              size={isCompactHeight ? 104 : 200}
               className="shadow-idle"
             />
           </div>
@@ -791,76 +845,78 @@ export function CombatScreen() {
             width={isCompactHeight ? 136 : 196}
             compactHeight={isCompactHeight}
             testId="player-stage-hp"
+            belowStatusesSlot={
+              <>
+                {totalThreat > 0 && !isDefeated && (
+                  <div
+                    data-testid="incoming-threat-preview"
+                    style={{
+                      padding: isCompactHeight ? '1px 6px' : '2px 8px',
+                      borderRadius: 3,
+                      fontSize: isCompactHeight ? '0.6rem' : '0.72rem',
+                      fontWeight: 700,
+                      background: 'rgba(10, 12, 15, 0.88)',
+                      border:
+                        netHpLoss >= state.character.hp
+                          ? '1px solid #cf746d'
+                          : netHpLoss > 0
+                          ? '1px solid rgba(163, 73, 66, 0.5)'
+                          : '1px solid rgba(118, 145, 148, 0.45)',
+                      color:
+                        netHpLoss >= state.character.hp
+                          ? '#f2958b'
+                          : netHpLoss > 0
+                          ? '#d99891'
+                          : '#9ab4b8',
+                    }}
+                    title={`Soma dos ataques inimigos neste turno (${totalThreat}) após sua Defesa (${combat.playerBlock}).`}
+                  >
+                    Ameaça: {totalThreat}
+                    {combat.playerBlock > 0
+                      ? netHpLoss > 0
+                        ? ` (→ -${netHpLoss} HP)`
+                        : ' (Defendido)'
+                      : ''}
+                    {netHpLoss >= state.character.hp ? ' • Letal' : ''}
+                  </div>
+                )}
+
+                {combat.activePowers && combat.activePowers.length > 0 && (
+                  <div
+                    data-testid="active-powers-tray"
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'center',
+                      gap: 4,
+                      maxWidth: isCompactHeight ? 196 : 236,
+                    }}
+                  >
+                    {combat.activePowers.map((power) => (
+                      <span
+                        key={power.instanceId}
+                        className="badge"
+                        data-testid={`active-power-${power.definition.id}`}
+                        title={power.definition.description}
+                        style={{
+                          fontSize: isCompactHeight ? '0.58rem' : '0.66rem',
+                          padding: '2px 6px',
+                          color: '#e6d1a4',
+                          borderColor: 'rgba(158, 125, 74, 0.58)',
+                          background: 'rgba(12, 11, 9, 0.88)',
+                          textAlign: 'left',
+                          whiteSpace: 'normal',
+                        }}
+                      >
+                        ◈ {power.definition.name}:{' '}
+                        {power.definition.description.split('Poder: ')[1] ?? power.definition.description}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            }
           />
-
-          {totalThreat > 0 && !isDefeated && (
-            <div
-              data-testid="incoming-threat-preview"
-              style={{
-                padding: isCompactHeight ? '1px 6px' : '2px 8px',
-                borderRadius: 3,
-                fontSize: isCompactHeight ? '0.64rem' : '0.72rem',
-                fontWeight: 700,
-                background: 'rgba(10, 12, 15, 0.88)',
-                border:
-                  netHpLoss >= state.character.hp
-                    ? '1px solid #cf746d'
-                    : netHpLoss > 0
-                    ? '1px solid rgba(163, 73, 66, 0.5)'
-                    : '1px solid rgba(118, 145, 148, 0.45)',
-                color:
-                  netHpLoss >= state.character.hp
-                    ? '#f2958b'
-                    : netHpLoss > 0
-                    ? '#d99891'
-                    : '#9ab4b8',
-              }}
-              title={`Soma dos ataques inimigos neste turno (${totalThreat}) após sua Defesa (${combat.playerBlock}).`}
-            >
-              Ameaça: {totalThreat}
-              {combat.playerBlock > 0
-                ? netHpLoss > 0
-                  ? ` (→ -${netHpLoss} HP)`
-                  : ' (Defendido)'
-                : ''}
-              {netHpLoss >= state.character.hp ? ' • Letal' : ''}
-            </div>
-          )}
-
-          {combat.activePowers && combat.activePowers.length > 0 && (
-            <div
-              data-testid="active-powers-tray"
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                gap: 4,
-                maxWidth: 236,
-                marginTop: 2,
-              }}
-            >
-              {combat.activePowers.map((power) => (
-                <span
-                  key={power.instanceId}
-                  className="badge"
-                  data-testid={`active-power-${power.definition.id}`}
-                  title={power.definition.description}
-                  style={{
-                    fontSize: '0.66rem',
-                    padding: '2px 6px',
-                    color: '#e6d1a4',
-                    borderColor: 'rgba(158, 125, 74, 0.58)',
-                    background: 'rgba(12, 11, 9, 0.88)',
-                    textAlign: 'left',
-                    whiteSpace: 'normal',
-                  }}
-                >
-                  ◈ {power.definition.name}:{' '}
-                  {power.definition.description.split('Poder: ')[1] ?? power.definition.description}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className={styles.enemiesRow}>
@@ -871,7 +927,8 @@ export function CombatScreen() {
                   enemy,
                   enemy.instanceId === selectedEnemyId,
                   state.character.stats,
-                  combat.playerStatuses
+                  combat.playerStatuses,
+                  combat.energy
                 )
               : null;
             return (
@@ -1070,7 +1127,7 @@ export function CombatScreen() {
                   style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
                 >
                   {combat.hand.map((cardInstance, idx) => {
-                    const canPlay = cardInstance.definition.cost <= combat.energy;
+                    const canPlay = canPlayCardWithEnergy(cardInstance.definition, combat.energy);
                     const targetsEnemy = cardInstance.definition.effects.some(
                       (ef) => ef.target === 'ENEMY'
                     );
@@ -1089,6 +1146,7 @@ export function CombatScreen() {
                           card={cardInstance.definition}
                           stats={state.character.stats}
                           statuses={combat.playerStatuses}
+                          availableEnergy={combat.energy}
                           disabled={!canPlay}
                           playable={canPlay}
                           selected={isTouchSelected}

@@ -15,6 +15,7 @@ import {
   resolveCardBaseValue,
 } from '../../src/core/combat/resolveCardValue';
 import { createEmptyStatuses } from '../../src/core/combat/statusEffects';
+import { resolveDeckCard } from '../../src/core/deck/deckService';
 import { createRng } from '../../src/core/rng/seededRng';
 import type { CharacterState, DeckCardInstance, EnemyDefinition } from '../../src/core/types';
 import {
@@ -76,14 +77,14 @@ describe('combatEngine & card scaling', () => {
     ).toBe(11);
 
     const statuses = { ...createEmptyStatuses(), STRENGTH: 2, WEAK: 1 };
-    // (11 + 2 STR = 13) with proportional WEAK 1 (-20% => floor(13 * 0.8) = 10)
+    // (11 + 2 STR = 13) with proportional WEAK 1 (-10% => floor(13 * 0.9) = 11)
     expect(
       resolveCardAttackDamage(
         CARDS.daedalus_bronze_slash.effects[0],
         stats,
         statuses
       )
-    ).toBe(10);
+    ).toBe(11);
   });
 
   it('orders Turn 1 by Agilidade: faster enemy attacks BEFORE player plays cards', () => {
@@ -238,21 +239,21 @@ describe('combatEngine & card scaling', () => {
     ctx = playCard(ctx, serpent.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
     ctx = playCard(ctx, oil.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS);
 
-    // Enemy has 40 - 5 (3+Agi 2) = 35 HP; Poison 2, Burn 8 (5+1.5*Int 2)
-    expect(ctx.combat.enemies[0].hp).toBe(35);
-    expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
-    expect(ctx.combat.enemies[0].statuses.BURN).toBe(8);
+    // Enemy has 40 - 7 (5+Agi 2) = 33 HP; Poison 3, Burn 6 (4+1*Int 2)
+    expect(ctx.combat.enemies[0].hp).toBe(33);
+    expect(ctx.combat.enemies[0].statuses.POISON).toBe(3);
+    expect(ctx.combat.enemies[0].statuses.BURN).toBe(6);
 
-    // End turn 1 -> enemy ticks Poison (2) + Burn (8) = 10 HP => 25 HP, Burn resets to 0, Poison stays 2
+    // End turn 1 -> enemy ticks Poison (3) + Burn (6) = 9 HP => 24 HP, Burn resets to 0, Poison stays 3
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
-    expect(ctx.combat.enemies[0].hp).toBe(25);
-    expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
+    expect(ctx.combat.enemies[0].hp).toBe(24);
+    expect(ctx.combat.enemies[0].statuses.POISON).toBe(3);
     expect(ctx.combat.enemies[0].statuses.BURN).toBe(0);
 
-    // End turn 2 -> enemy ticks Poison (2) again => 23 HP
+    // End turn 2 -> enemy ticks Poison (3) again => 21 HP
     ctx = endPlayerTurn(ctx, RELIC_EFFECTS);
-    expect(ctx.combat.enemies[0].hp).toBe(23);
-    expect(ctx.combat.enemies[0].statuses.POISON).toBe(2);
+    expect(ctx.combat.enemies[0].hp).toBe(21);
+    expect(ctx.combat.enemies[0].statuses.POISON).toBe(3);
   });
 
   it('caps hand size at 10 cards sending overflow draws to discardPile and resets block each turn', () => {
@@ -730,11 +731,11 @@ describe('combatEngine & card scaling', () => {
       ],
       9
     );
-    // Attacker1 deals 5x2=10; Weak-2 enemy (7 * 0.6 = 4.2 -> 4) => totalThreat=14, net=5
-    expect(threat).toEqual({ totalThreat: 14, netHpLoss: 5 });
+    // Attacker1 deals 5x2=10; Weak-2 enemy (7 * 0.8 = 5.6 -> 5) => totalThreat=15, net=6
+    expect(threat).toEqual({ totalThreat: 15, netHpLoss: 6 });
   });
 
-  it('applies proportional WEAK (-20%/stack, max -50%, min 1) without zeroing low multi-hits and caps player POISON (#71)', () => {
+  it('applies proportional WEAK (-10%/stack, max -40%, min 1) without zeroing low multi-hits and caps player POISON (#71)', () => {
     const lowStats = { strength: 0, agility: 1, intellect: 1, constitution: 1 };
     const multiHitEffect = {
       type: 'DAMAGE' as const,
@@ -753,7 +754,7 @@ describe('combatEngine & card scaling', () => {
         ...createEmptyStatuses(),
         WEAK: 4,
       })
-    ).toBe(1); // Capped at -50% with minimum 1 damage per positive hit
+    ).toBe(1); // Capped at -40% with minimum 1 damage per positive hit
 
     const heavyEffect = {
       type: 'DAMAGE' as const,
@@ -765,19 +766,19 @@ describe('combatEngine & card scaling', () => {
         ...createEmptyStatuses(),
         WEAK: 1,
       })
-    ).toBe(16); // -20%
+    ).toBe(18); // -10%
     expect(
       resolveCardAttackDamage(heavyEffect, lowStats, {
         ...createEmptyStatuses(),
         WEAK: 2,
       })
-    ).toBe(12); // -40%
+    ).toBe(16); // -20% (WEAK 2 no longer drops 4+ dmg on mid hits)
     expect(
       resolveCardAttackDamage(heavyEffect, lowStats, {
         ...createEmptyStatuses(),
         WEAK: 5,
       })
-    ).toBe(10); // Capped at -50%
+    ).toBe(12); // Capped at -40%
 
     // Player POISON caps at max(3, floor(maxHp * 0.2)), preventing runaway stacks in long Act 1-2 fights
     const smallChar = makeChar({
@@ -947,7 +948,7 @@ describe('combatEngine & card scaling', () => {
       RELIC_EFFECTS,
       { cards: CARDS }
     );
-    expect(c2.combat.enemies[0].statuses.POISON).toBe(6); // 3 + INT(2) = 5, plus Oni Stance +1 = 6
+    expect(c2.combat.enemies[0].statuses.POISON).toBe(10); // 6 + 1.5*INT(2) = 9, plus Oni Stance +1 = 10
 
     // 3. odyssey_nectar_draft: ON_SKILL_PLAYED (oncePerTurn) grants +3 Block
     let c3 = initCombat(
@@ -1042,7 +1043,7 @@ describe('combatEngine & card scaling', () => {
         stats: baseStats,
         deck: toDeck(
           CARDS.typhon_echidna_coil,
-          CARDS.starter_arcane_bolt,
+          CARDS.daedalus_oil_flask,
           CARDS.starter_strike,
           CARDS.starter_defend,
           CARDS.starter_defend
@@ -1062,7 +1063,7 @@ describe('combatEngine & card scaling', () => {
     );
     c6 = playCard(
       c6,
-      c6.combat.hand.find((c) => c.definition.id === 'starter_arcane_bolt')!.instanceId,
+      c6.combat.hand.find((c) => c.definition.id === 'daedalus_oil_flask')!.instanceId,
       c6.combat.enemies[0].instanceId,
       RELIC_EFFECTS,
       { cards: CARDS }
@@ -1336,5 +1337,90 @@ describe('combatEngine & card scaling', () => {
     expect(cGlass.combat.enemies[0].hp).toBe(hpBeforeSkill - 3);
     cGlass = endPlayerTurn(cGlass, RELIC_EFFECTS, mutCatalogs);
     expect(cGlass.combat.playerStatuses.POISON).toBe(1);
+  });
+
+  it('spends all available energy on X-cost cards, scales HITS/MULTIPLY effects, and records Turn-1 openingPlayerStrike', () => {
+    const enemy = makeDummy({ maxHp: 50, agility: 1, intents: [{ type: 'DEFEND', value: 0 }] });
+    const player = makeChar({
+      stats: { strength: 2, agility: 1, intellect: 1, constitution: 2 },
+      relics: [
+        {
+          id: 'rel-lamina',
+          effectId: 'relic_effect_ambush_damage',
+          visualId: 'visual_daedalus_gear',
+          name: RELIC_EFFECTS.relic_effect_ambush_damage.name,
+          description: RELIC_EFFECTS.relic_effect_ambush_damage.description,
+          loreText: 'Teste',
+          iconPath: './assets/relics/daedalus_gear.svg',
+          hookType: 'COMBAT_HOOK',
+        },
+      ],
+      deck: toDeck(
+        CARDS.daedalus_gear_surge,
+        CARDS.odyssey_scylla_vortex,
+        CARDS.starter_defend,
+        CARDS.starter_strike,
+        CARDS.starter_strike
+      ),
+    });
+
+    let ctx = initCombat(player, [enemy], createRng(99), RELIC_EFFECTS, {
+      isBossCombat: false,
+      isEliteCombat: false,
+      hookCatalogs: { cards: CARDS },
+    });
+
+    // Turn-1 relic Lâmina Oculta deals 8 opening damage and surfaces structured metadata for CombatScreen popups
+    expect(ctx.combat.enemies[0].hp).toBe(42);
+    expect(ctx.combat.openingPlayerStrike?.totalDamage).toBe(8);
+    expect(ctx.combat.openingPlayerStrike?.enemyDamages[ctx.combat.enemies[0].instanceId]).toBe(8);
+
+    // X-cost attack at 3 Energy: daedalus_gear_surge deals (4 + floor(2 * 1.5) = 7) = 7 dmg × 3 hits = 21 dmg (42 -> 21) & spends all 3 Energy
+    const surgeCard = ctx.combat.hand.find((c) => c.definition.id === 'daedalus_gear_surge')!;
+    const preview = previewCardDamageOnEnemy(
+      surgeCard.definition,
+      ctx.combat.enemies[0],
+      true,
+      ctx.character.stats,
+      ctx.combat.playerStatuses,
+      ctx.combat.energy
+    );
+    expect(preview.totalRawDamage).toBe(21);
+
+    ctx = playCard(ctx, surgeCard.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS, {
+      cards: CARDS,
+    });
+    expect(ctx.combat.energy).toBe(0);
+    expect(ctx.combat.enemies[0].hp).toBe(21);
+
+    // Playable at 0 Energy cleanly deals 0 effects without soft-locking
+    const vortexCard = ctx.combat.hand.find((c) => c.definition.id === 'odyssey_scylla_vortex')!;
+    ctx = playCard(ctx, vortexCard.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS, {
+      cards: CARDS,
+    });
+    expect(ctx.combat.energy).toBe(0);
+    expect(ctx.combat.playerBlock).toBe(0);
+
+    // Next turn with 3 Energy, odyssey_scylla_vortex grants (5 + CON 2*0.5 = 6) * 3 = 18 Block + 3 Weak
+    ctx = endPlayerTurn(ctx, RELIC_EFFECTS, { cards: CARDS });
+    const nextVortex =
+      ctx.combat.hand.find((c) => c.definition.id === 'odyssey_scylla_vortex') ??
+      { instanceId: 'v-forced', definition: CARDS.odyssey_scylla_vortex };
+    if (!ctx.combat.hand.some((c) => c.definition.id === 'odyssey_scylla_vortex')) {
+      ctx = { ...ctx, combat: { ...ctx.combat, hand: [nextVortex, ...ctx.combat.hand] } };
+    }
+    ctx = playCard(ctx, nextVortex.instanceId, ctx.combat.enemies[0].instanceId, RELIC_EFFECTS, {
+      cards: CARDS,
+    });
+    expect(ctx.combat.energy).toBe(0);
+    expect(ctx.combat.playerBlock).toBe(18);
+    expect(ctx.combat.enemies[0].statuses.WEAK).toBe(3);
+
+    // Upgraded X-cost card preserves costType: 'X'
+    const upgradedSurge = resolveDeckCard(
+      { uid: 'u-x', cardId: 'daedalus_gear_surge', upgraded: true },
+      CARDS
+    );
+    expect(upgradedSurge?.costType).toBe('X');
   });
 });

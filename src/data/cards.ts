@@ -1,7 +1,21 @@
 import type { CardDefinition } from '../core/types';
 
 /**
- * 4 starter cards (forming the 8-card starting deck) + 60 myth pool cards (10 per myth across 6 myths).
+ * 4 starter cards (forming the 8-card starting deck) + 66 myth pool cards
+ * (11 per myth across 6 myths, including 6 X-cost scaling cards = 70 cards total).
+ *
+ * Power curve:
+ * - Cost 1 Mito 1: 1 efeito fraco
+ * - Cost 2 Mito 1: 2 efeitos fracos
+ * - Cost 3 Mito 1: 3 efeitos fracos
+ * - Mito 2: Efeitos médios
+ * - Mito 3: Efeitos fortes
+ * - AoE (ALL_ENEMIES): 1 nível abaixo do mito atual
+ * - HEAL restrito a cartas dedicadas com Exaurir (4 no catálogo completo).
+ *
+ * TODO(ART — pendências em public/assets/cards/):
+ * - As 6 cartas de Custo X utilizam silhuetas SVG procedurais (`CardArtwork.tsx`) até receberem .jpg dedicado.
+ * - `TEMP_COMBAT_CARDS.temp_loki_illusion` ("Ilusão de Loki") segue sem arte .jpg dedicada (`./assets/cards/temp_loki_illusion.jpg`).
  */
 export const CARDS: Record<string, CardDefinition> = {
   // ===== STARTER DECK (8 cards) =====
@@ -72,7 +86,7 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     exhaust: true,
-    description: 'Recupera 3 + 0.5×Constituição de HP. Exaure.',
+    description: 'Cura 3 + 0.5×Constituição de HP. Exaure.',
     effects: [
       {
         type: 'HEAL',
@@ -84,7 +98,7 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Poção de Vida+',
-      description: 'Recupera 5 + 0.5×Constituição de HP. Exaure.',
+      description: 'Cura 5 + 0.5×Constituição de HP. Exaure.',
       effects: [
         {
           type: 'HEAL',
@@ -102,44 +116,32 @@ export const CARDS: Record<string, CardDefinition> = {
     name: 'Golpe Mágico',
     cost: 1,
     type: 'ATTACK',
-    description: 'Causa 3 + 1.5×Intelecto de dano e aplica 3 de Queimadura.',
+    description: 'Causa 5 + 1.5×Intelecto de dano.',
     effects: [
       {
         type: 'DAMAGE',
-        baseValue: 3,
+        baseValue: 5,
         scaleStat: 'intellect',
         scaleRatio: 1.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 3,
-        statusId: 'BURN',
         target: 'ENEMY',
       },
     ],
     upgrade: {
       name: 'Golpe Mágico+',
-      description: 'Causa 5 + 2×Intelecto de dano e aplica 4 de Queimadura.',
+      description: 'Causa 7 + 2×Intelecto de dano.',
       effects: [
         {
           type: 'DAMAGE',
-          baseValue: 5,
+          baseValue: 7,
           scaleStat: 'intellect',
           scaleRatio: 2,
-          target: 'ENEMY',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 4,
-          statusId: 'BURN',
           target: 'ENEMY',
         },
       ],
     },
   },
 
-  // ===== MITO 1: O LABIRINTO DE DÉDALO (10 cartas) =====
+  // ===== MITO 1A: O LABIRINTO DE DÉDALO (Minor — C1: 1 fraco, C2: 2 fracos, C3: 3 fracos, AoE: sub-fraco) =====
   daedalus_bronze_slash: {
     id: 'daedalus_bronze_slash',
     artworkPath: './assets/cards/daedalus_bronze_slash.jpg',
@@ -148,41 +150,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 30,
-    description: 'Causa 6 + 1.5×Força de dano e ganha 1.5×Força de Defesa.',
+    description: 'Causa 6 + 1.5×Força de dano.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 6,
-        scaleStat: 'strength',
-        scaleRatio: 1.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'strength',
-        scaleRatio: 1.5,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 6, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Lâmina de Bronze+',
-      description: 'Causa 8 + 2×Força de dano e ganha 2×Força de Defesa.',
+      description: 'Causa 9 + 2×Força de dano.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 8,
-          scaleStat: 'strength',
-          scaleRatio: 2,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'strength',
-          scaleRatio: 2,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 9, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
       ],
     },
   },
@@ -194,27 +170,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 30,
-    description: 'Concede 3 + 0.5×Constituição de Defesa.',
+    description: 'Concede 6 + 0.5×Constituição de Defesa.',
     effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        scaleStat: 'constitution',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
+      { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Égide do Corredor+',
-      description: 'Concede 5 + 0.5×Constituição de Defesa.',
+      description: 'Concede 8 + 0.5×Constituição de Defesa.',
       effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 5,
-          scaleStat: 'constitution',
-          scaleRatio: 0.5,
-          target: 'SELF',
-        },
+        { type: 'BLOCK', baseValue: 8, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       ],
     },
   },
@@ -225,39 +189,13 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 0,
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
-    price: 38,
-    description: 'Concede 1 + Agilidade de Defesa e compra 1 carta.',
-    effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 1,
-        scaleStat: 'agility',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 1,
-        target: 'SELF',
-      },
-    ],
+    price: 34,
+    description: 'Compra 1 carta.',
+    effects: [{ type: 'DRAW', baseValue: 1, target: 'SELF' }],
     upgrade: {
       name: 'Fio Guia+',
-      description: 'Concede 3 + Agilidade de Defesa e compra 2 cartas.',
-      effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 3,
-          scaleStat: 'agility',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 2,
-          target: 'SELF',
-        },
-      ],
+      description: 'Compra 2 cartas.',
+      effects: [{ type: 'DRAW', baseValue: 2, target: 'SELF' }],
     },
   },
   daedalus_automaton_spark: {
@@ -267,55 +205,16 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
-    price: 36,
-    exhaust: true,
-    description: 'Causa 3 + Intelecto de dano, 3 Queimadura em todos e cura 2 + Intelecto HP. Exaure.',
+    price: 34,
+    description: 'Causa 3 + Intelecto de dano em todos os inimigos.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 3,
-        scaleStat: 'intellect',
-        scaleRatio: 1,
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 3,
-        statusId: 'BURN',
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'HEAL',
-        baseValue: 2,
-        scaleStat: 'intellect',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 3, scaleStat: 'intellect', scaleRatio: 1, target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Centelha de Autômato+',
-      description: 'Causa 5 + 1.5×Intelecto de dano, 4 Queimadura em todos e cura 3 + Intelecto HP. Exaure.',
+      description: 'Causa 5 + 1.5×Intelecto de dano em todos os inimigos.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 5,
-          scaleStat: 'intellect',
-          scaleRatio: 1.5,
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 4,
-          statusId: 'BURN',
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'HEAL',
-          baseValue: 3,
-          scaleStat: 'intellect',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -326,36 +225,16 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
-    price: 42,
-    description: 'Concede +2 Força no combate e 3 de Defesa.',
+    price: 38,
+    description: 'Concede +2 Força neste combate.',
     effects: [
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 2,
-        statusId: 'STRENGTH',
-        target: 'SELF',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        target: 'SELF',
-      },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
     ],
     upgrade: {
       name: 'Brado do Touro+',
-      description: 'Concede +3 Força no combate e 5 de Defesa.',
+      description: 'Concede +3 Força neste combate.',
       effects: [
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 3,
-          statusId: 'STRENGTH',
-          target: 'SELF',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 5,
-          target: 'SELF',
-        },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'STRENGTH', target: 'SELF' },
       ],
     },
   },
@@ -363,58 +242,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'daedalus_serpent_bite',
     artworkPath: './assets/cards/daedalus_serpent_bite.jpg',
     name: 'Picada de Estátua',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
-    price: 34,
-    exhaust: true,
-    description: 'Causa 3 + Agilidade de dano, 2 Veneno e cura 1 + Força HP. Exaure.',
+    price: 36,
+    description: 'Causa 5 + Agilidade de dano e aplica 3 Veneno.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 3,
-        scaleStat: 'agility',
-        scaleRatio: 1,
-        target: 'ENEMY',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 2,
-        statusId: 'POISON',
-        target: 'ENEMY',
-      },
-      {
-        type: 'HEAL',
-        baseValue: 1,
-        scaleStat: 'strength',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Picada de Estátua+',
-      description: 'Causa 5 + 1.5×Agilidade de dano, 3 Veneno e cura 2 + Força HP. Exaure.',
+      description: 'Causa 7 + 1.5×Agilidade de dano e aplica 4 Veneno.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 5,
-          scaleStat: 'agility',
-          scaleRatio: 1.5,
-          target: 'ENEMY',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 3,
-          statusId: 'POISON',
-          target: 'ENEMY',
-        },
-        {
-          type: 'HEAL',
-          baseValue: 2,
-          scaleStat: 'strength',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 7, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 4, statusId: 'POISON', target: 'ENEMY' },
       ],
     },
   },
@@ -426,37 +268,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 28,
-    description: 'Concede 4 + Agilidade de Defesa e compra 1 carta.',
+    description: 'Concede 5 + Agilidade de Defesa.',
     effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 4,
-        scaleStat: 'agility',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 1,
-        target: 'SELF',
-      },
+      { type: 'BLOCK', baseValue: 5, scaleStat: 'agility', scaleRatio: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Salto de Engrenagem+',
-      description: 'Concede 6 + 1.5×Agilidade de Defesa e compra 1 carta.',
+      description: 'Concede 7 + 1.5×Agilidade de Defesa.',
       effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 6,
-          scaleStat: 'agility',
-          scaleRatio: 1.5,
-          target: 'SELF',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 1,
-          target: 'SELF',
-        },
+        { type: 'BLOCK', baseValue: 7, scaleStat: 'agility', scaleRatio: 1.5, target: 'SELF' },
       ],
     },
   },
@@ -464,45 +284,23 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'daedalus_heavy_halberd',
     artworkPath: './assets/cards/daedalus_heavy_halberd.jpg',
     name: 'Alabarda Cretense',
-    cost: 2,
+    cost: 3,
     type: 'ATTACK',
     mythPoolId: 'myth_daedalus',
     price: 44,
-    description: 'Causa 13 + 2.5×Força de dano e ganha 2×Força de Defesa.',
+    description: 'Causa 11 + 2×Força de dano, ganha 7 + 0.5×Constituição de Defesa e aplica 2 Fraqueza.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 13,
-        scaleStat: 'strength',
-        scaleRatio: 2.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'strength',
-        scaleRatio: 2,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 11, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 7, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Alabarda Cretense+',
-      description: 'Causa 17 + 3×Força de dano e ganha 2.5×Força de Defesa.',
+      description: 'Causa 14 + 2.5×Força de dano, ganha 9 + 0.5×Constituição de Defesa e aplica 3 Fraqueza.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 17,
-          scaleStat: 'strength',
-          scaleRatio: 3,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'strength',
-          scaleRatio: 2.5,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 14, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },
+        { type: 'BLOCK', baseValue: 9, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ENEMY' },
       ],
     },
   },
@@ -514,41 +312,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_daedalus',
     price: 32,
-    description: 'Aplica 5 + 1.5×Intelecto de Queimadura e 1 Fraqueza em todos os inimigos.',
+    description: 'Aplica 4 + Intelecto Queimadura em todos os inimigos.',
     effects: [
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 5,
-        scaleStat: 'intellect',
-        scaleRatio: 1.5,
-        statusId: 'BURN',
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'WEAK',
-        target: 'ALL_ENEMIES',
-      },
+      { type: 'APPLY_STATUS', baseValue: 4, scaleStat: 'intellect', scaleRatio: 1, statusId: 'BURN', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Ânfora Inflamável+',
-      description: 'Aplica 7 + 2×Intelecto de Queimadura e 2 Fraqueza em todos os inimigos.',
+      description: 'Aplica 6 + 1.5×Intelecto Queimadura em todos os inimigos.',
       effects: [
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 7,
-          scaleStat: 'intellect',
-          scaleRatio: 2,
-          statusId: 'BURN',
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 2,
-          statusId: 'WEAK',
-          target: 'ALL_ENEMIES',
-        },
+        { type: 'APPLY_STATUS', baseValue: 6, scaleStat: 'intellect', scaleRatio: 1.5, statusId: 'BURN', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -560,16 +332,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_daedalus',
     price: 48,
-    description:
-      'Concede 3 + Intelecto de Defesa. Fim do turno com 5+ Defesa: causa 3 + Intelecto de dano ao menor HP inimigo.',
+    description: 'Concede 4 + Intelecto de Defesa. Fim do turno com 5+ Defesa: causa 3 + Intelecto de dano ao menor HP inimigo.',
     effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        scaleStat: 'intellect',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
+      { type: 'BLOCK', baseValue: 4, scaleStat: 'intellect', scaleRatio: 1, target: 'SELF' },
     ],
     powerHooks: [
       {
@@ -586,16 +351,9 @@ export const CARDS: Record<string, CardDefinition> = {
     upgrade: {
       name: 'Foco do Artesão+',
       cost: 0,
-      description:
-        'Concede 4 + Intelecto de Defesa. Fim do turno com 5+ Defesa: causa 4 + Intelecto de dano ao menor HP inimigo.',
+      description: 'Concede 5 + Intelecto de Defesa. Fim do turno com 5+ Defesa: causa 4 + Intelecto de dano ao menor HP inimigo.',
       effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 4,
-          scaleStat: 'intellect',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
+        { type: 'BLOCK', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1, target: 'SELF' },
       ],
       powerHooks: [
         {
@@ -611,8 +369,29 @@ export const CARDS: Record<string, CardDefinition> = {
       ],
     },
   },
+  daedalus_gear_surge: {
+    id: 'daedalus_gear_surge',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Sobrecarga de Bronze',
+    cost: 0,
+    costType: 'X',
+    type: 'ATTACK',
+    mythPoolId: 'myth_daedalus',
+    price: 40,
+    description: 'Gasta toda Energia (X). Causa 4 + 1.5×Força de dano X vezes.',
+    effects: [
+      { type: 'DAMAGE', baseValue: 4, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
+    ],
+    upgrade: {
+      name: 'Sobrecarga de Bronze+',
+      description: 'Gasta toda Energia (X). Causa 6 + 1.5×Força de dano X vezes.',
+      effects: [
+        { type: 'DAMAGE', baseValue: 6, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
+      ],
+    },
+  },
 
-  // ===== MITO 2: A ODISSEIA DE ODISSEU (10 cartas) =====
+  // ===== MITO 2A: A ODISSEIA (Epic — efeitos médios, AoE nível Fraco) =====
   odyssey_trident_thrust: {
     id: 'odyssey_trident_thrust',
     artworkPath: './assets/cards/odyssey_trident_thrust.jpg',
@@ -621,41 +400,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 36,
-    description: 'Causa 6 + 2×Força de dano e ganha 2×Força de Defesa.',
+    description: 'Causa 16 + 3×Força de dano.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 6,
-        scaleStat: 'strength',
-        scaleRatio: 2,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'strength',
-        scaleRatio: 2,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 16, scaleStat: 'strength', scaleRatio: 3, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Estocada Marítima+',
-      description: 'Causa 9 + 2.5×Força de dano e ganha 2.5×Força de Defesa.',
+      description: 'Causa 21 + 3.5×Força de dano.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 9,
-          scaleStat: 'strength',
-          scaleRatio: 2.5,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'strength',
-          scaleRatio: 2.5,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 21, scaleStat: 'strength', scaleRatio: 3.5, target: 'ENEMY' },
       ],
     },
   },
@@ -667,53 +420,17 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 48,
-    description: 'Causa 7 + 2×Intelecto de dano, 1 Fraqueza em todos e 1.5×Intelecto Defesa.',
+    description: 'Causa 8 + 1.5×Intelecto de dano e aplica 2 Fraqueza em todos os inimigos.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 7,
-        scaleStat: 'intellect',
-        scaleRatio: 2,
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'WEAK',
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'intellect',
-        scaleRatio: 1.5,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 8, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Fúria da Borrasca+',
-      description: 'Causa 10 + 2.5×Intelecto de dano, 2 Fraqueza em todos e 2×Intelecto Defesa.',
+      description: 'Causa 11 + 2×Intelecto de dano e aplica 3 Fraqueza em todos os inimigos.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 10,
-          scaleStat: 'intellect',
-          scaleRatio: 2.5,
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 2,
-          statusId: 'WEAK',
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'intellect',
-          scaleRatio: 2,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 11, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -726,41 +443,15 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_odyssey',
     price: 45,
     exhaust: true,
-    description: 'Recupera 2 + 0.5×Constituição HP e ganha 2 + 0.5×Constituição de Defesa. Exaure.',
+    description: 'Cura 11 + Constituição de HP. Exaure.',
     effects: [
-      {
-        type: 'HEAL',
-        baseValue: 2,
-        scaleStat: 'constitution',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 2,
-        scaleStat: 'constitution',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
+      { type: 'HEAL', baseValue: 11, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Essência de Moly+',
-      description: 'Recupera 4 + 0.5×Constituição HP e ganha 4 + 0.5×Constituição de Defesa. Exaure.',
+      description: 'Cura 15 + Constituição de HP. Exaure.',
       effects: [
-        {
-          type: 'HEAL',
-          baseValue: 4,
-          scaleStat: 'constitution',
-          scaleRatio: 0.5,
-          target: 'SELF',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 4,
-          scaleStat: 'constitution',
-          scaleRatio: 0.5,
-          target: 'SELF',
-        },
+        { type: 'HEAL', baseValue: 15, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
       ],
     },
   },
@@ -768,41 +459,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'odyssey_siren_cadence',
     artworkPath: './assets/cards/odyssey_siren_cadence.jpg',
     name: 'Eco das Sereias',
-    cost: 1,
+    cost: 2,
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 40,
-    exhaust: true,
-    description: 'Aplica 1 de Fraqueza em todos os inimigos e compra 2 cartas. Exaure.',
+    description: 'Aplica 2 Fraqueza em todos os inimigos e compra 2 cartas.',
     effects: [
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'WEAK',
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 2,
-        target: 'SELF',
-      },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
+      { type: 'DRAW', baseValue: 2, target: 'SELF' },
     ],
     upgrade: {
       name: 'Eco das Sereias+',
-      cost: 0,
-      description: 'Aplica 2 de Fraqueza em todos os inimigos e compra 2 cartas. Exaure.',
+      description: 'Aplica 3 Fraqueza em todos os inimigos e compra 3 cartas.',
       effects: [
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 2,
-          statusId: 'WEAK',
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 2,
-          target: 'SELF',
-        },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ALL_ENEMIES' },
+        { type: 'DRAW', baseValue: 3, target: 'SELF' },
       ],
     },
   },
@@ -814,27 +485,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 44,
-    description: 'Causa 5 + 2×Agilidade de dano.',
+    description: 'Causa 16 + 3×Agilidade de dano.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 5,
-        scaleStat: 'agility',
-        scaleRatio: 2,
-        target: 'ENEMY',
-      },
+      { type: 'DAMAGE', baseValue: 16, scaleStat: 'agility', scaleRatio: 3, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Lança de Relâmpago+',
-      description: 'Causa 8 + 2.5×Agilidade de dano.',
+      description: 'Causa 21 + 3.5×Agilidade de dano.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 8,
-          scaleStat: 'agility',
-          scaleRatio: 2.5,
-          target: 'ENEMY',
-        },
+        { type: 'DAMAGE', baseValue: 21, scaleStat: 'agility', scaleRatio: 3.5, target: 'ENEMY' },
       ],
     },
   },
@@ -846,41 +505,17 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 52,
-    description: 'Causa 16 + 3×Força de dano e ganha 3×Força de Defesa.',
+    description: 'Causa 24 + 4×Força de dano e ganha 12 + 0.5×Constituição de Defesa.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 16,
-        scaleStat: 'strength',
-        scaleRatio: 3,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'strength',
-        scaleRatio: 3,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 24, scaleStat: 'strength', scaleRatio: 4, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 12, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Impacto do Ciclope+',
-      description: 'Causa 21 + 3.5×Força de dano e ganha 3.5×Força de Defesa.',
+      description: 'Causa 30 + 4.5×Força de dano e ganha 16 + 0.5×Constituição de Defesa.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 21,
-          scaleStat: 'strength',
-          scaleRatio: 3.5,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'strength',
-          scaleRatio: 3.5,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 30, scaleStat: 'strength', scaleRatio: 4.5, target: 'ENEMY' },
+        { type: 'BLOCK', baseValue: 16, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       ],
     },
   },
@@ -892,37 +527,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 38,
-    description: 'Concede 3 + 0.5×Agilidade de Defesa e compra 1 carta.',
+    description: 'Concede 16 + 1.5×Agilidade de Defesa.',
     effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        scaleStat: 'agility',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 1,
-        target: 'SELF',
-      },
+      { type: 'BLOCK', baseValue: 16, scaleStat: 'agility', scaleRatio: 1.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Névoa do Egeu+',
-      description: 'Concede 5 + Agilidade de Defesa e compra 1 carta.',
+      description: 'Concede 21 + 2×Agilidade de Defesa.',
       effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 5,
-          scaleStat: 'agility',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 1,
-          target: 'SELF',
-        },
+        { type: 'BLOCK', baseValue: 21, scaleStat: 'agility', scaleRatio: 2, target: 'SELF' },
       ],
     },
   },
@@ -934,29 +547,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_odyssey',
     price: 42,
-    description: 'Aplica 3 + Intelecto de Veneno.',
+    description: 'Aplica 6 + 1.5×Intelecto de Veneno no alvo.',
     effects: [
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 3,
-        scaleStat: 'intellect',
-        scaleRatio: 1,
-        statusId: 'POISON',
-        target: 'ENEMY',
-      },
+      { type: 'APPLY_STATUS', baseValue: 6, scaleStat: 'intellect', scaleRatio: 1.5, statusId: 'POISON', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Filtro de Eéia+',
-      description: 'Aplica 5 + 1.5×Intelecto de Veneno.',
+      description: 'Aplica 8 + 2×Intelecto de Veneno no alvo.',
       effects: [
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 5,
-          scaleStat: 'intellect',
-          scaleRatio: 1.5,
-          statusId: 'POISON',
-          target: 'ENEMY',
-        },
+        { type: 'APPLY_STATUS', baseValue: 8, scaleStat: 'intellect', scaleRatio: 2, statusId: 'POISON', target: 'ENEMY' },
       ],
     },
   },
@@ -969,13 +568,7 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_odyssey',
     price: 55,
     description: 'Compra 1 carta. Poder: 1ª Habilidade de cada turno concede +3 de Defesa.',
-    effects: [
-      {
-        type: 'DRAW',
-        baseValue: 1,
-        target: 'SELF',
-      },
-    ],
+    effects: [{ type: 'DRAW', baseValue: 1, target: 'SELF' }],
     powerHooks: [
       {
         id: 'power_odyssey_nectar_draft',
@@ -990,13 +583,7 @@ export const CARDS: Record<string, CardDefinition> = {
       name: 'Gole de Néctar+',
       cost: 0,
       description: 'Compra 1 carta. Poder: 1ª Habilidade de cada turno concede +4 de Defesa.',
-      effects: [
-        {
-          type: 'DRAW',
-          baseValue: 1,
-          target: 'SELF',
-        },
-      ],
+      effects: [{ type: 'DRAW', baseValue: 1, target: 'SELF' }],
       powerHooks: [
         {
           id: 'power_odyssey_nectar_draft_plus',
@@ -1013,53 +600,47 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'odyssey_shadow_strangle',
     artworkPath: './assets/cards/odyssey_shadow_strangle.jpg',
     name: 'Aperto de Cila',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_odyssey',
     price: 46,
-    exhaust: true,
-    description: 'Causa 3 + 1.5×Força de dano 3 vezes e cura 2 + Força HP. Exaure.',
+    description: 'Causa 5 + 1.5×Força de dano 3 vezes.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 3,
-        scaleStat: 'strength',
-        scaleRatio: 1.5,
-        target: 'ENEMY',
-        hits: 3,
-      },
-      {
-        type: 'HEAL',
-        baseValue: 2,
-        scaleStat: 'strength',
-        scaleRatio: 1,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY', hits: 3 },
     ],
     upgrade: {
       name: 'Aperto de Cila+',
-      description: 'Causa 4 + 2×Força de dano 3 vezes e cura 3 + Força HP. Exaure.',
+      description: 'Causa 6 + 2×Força de dano 3 vezes.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 4,
-          scaleStat: 'strength',
-          scaleRatio: 2,
-          target: 'ENEMY',
-          hits: 3,
-        },
-        {
-          type: 'HEAL',
-          baseValue: 3,
-          scaleStat: 'strength',
-          scaleRatio: 1,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 6, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY', hits: 3 },
+      ],
+    },
+  },
+  odyssey_scylla_vortex: {
+    id: 'odyssey_scylla_vortex',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Turbilhão de Caríbdis',
+    cost: 0,
+    costType: 'X',
+    type: 'SKILL',
+    mythPoolId: 'myth_odyssey',
+    price: 46,
+    description: 'Gasta toda Energia (X). Ganha (5 + 0.5×Constituição)×X Defesa e aplica X Fraqueza.',
+    effects: [
+      { type: 'BLOCK', baseValue: 5, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF', scaleByEnergy: 'MULTIPLY' },
+      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'WEAK', target: 'ENEMY', scaleByEnergy: 'MULTIPLY' },
+    ],
+    upgrade: {
+      name: 'Turbilhão de Caríbdis+',
+      description: 'Gasta toda Energia (X). Ganha (6 + 0.5×Constituição)×X Defesa e aplica 2×X Fraqueza.',
+      effects: [
+        { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF', scaleByEnergy: 'MULTIPLY' },
+        { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ENEMY', scaleByEnergy: 'MULTIPLY' },
       ],
     },
   },
 
-  // ===== MITO 3: RAGNARÖK (10 cartas) =====
+  // ===== MITO 3A: O RAGNARÖK (Apocalyptic — efeitos fortes, AoE nível Médio) =====
   ragnarok_surtr_cleave: {
     id: 'ragnarok_surtr_cleave',
     artworkPath: './assets/cards/ragnarok_surtr_cleave.jpg',
@@ -1068,54 +649,17 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 52,
-    exhaust: true,
-    description: 'Causa 16 + 3.5×Força de dano, 6 Queimadura e cura 5 + 1.5×Força HP. Exaure.',
+    description: 'Causa 28 + 4×Força de dano e aplica 14 Queimadura.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 16,
-        scaleStat: 'strength',
-        scaleRatio: 3.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 6,
-        statusId: 'BURN',
-        target: 'ENEMY',
-      },
-      {
-        type: 'HEAL',
-        baseValue: 5,
-        scaleStat: 'strength',
-        scaleRatio: 1.5,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 28, scaleStat: 'strength', scaleRatio: 4, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 14, statusId: 'BURN', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Corte de Muspelheim+',
-      description: 'Causa 20 + 4×Força de dano, 8 Queimadura e cura 6 + 1.5×Força HP. Exaure.',
+      description: 'Causa 36 + 4.5×Força de dano e aplica 18 Queimadura.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 20,
-          scaleStat: 'strength',
-          scaleRatio: 4,
-          target: 'ENEMY',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 8,
-          statusId: 'BURN',
-          target: 'ENEMY',
-        },
-        {
-          type: 'HEAL',
-          baseValue: 6,
-          scaleStat: 'strength',
-          scaleRatio: 1.5,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 36, scaleStat: 'strength', scaleRatio: 4.5, target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 18, statusId: 'BURN', target: 'ENEMY' },
       ],
     },
   },
@@ -1127,39 +671,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_ragnarok',
     price: 46,
-    description: 'Concede 3 + 0.5×Constituição de Defesa e aplica 1 Fraqueza em todos.',
+    description: 'Concede 22 + 1.5×Constituição de Defesa.',
     effects: [
-      {
-        type: 'BLOCK',
-        baseValue: 3,
-        scaleStat: 'constitution',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'WEAK',
-        target: 'ALL_ENEMIES',
-      },
+      { type: 'BLOCK', baseValue: 22, scaleStat: 'constitution', scaleRatio: 1.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Muralha de Fimbulvetr+',
-      description: 'Concede 5 + 0.5×Constituição de Defesa e aplica 2 Fraqueza em todos.',
+      description: 'Concede 28 + 2×Constituição de Defesa.',
       effects: [
-        {
-          type: 'BLOCK',
-          baseValue: 5,
-          scaleStat: 'constitution',
-          scaleRatio: 0.5,
-          target: 'SELF',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 2,
-          statusId: 'WEAK',
-          target: 'ALL_ENEMIES',
-        },
+        { type: 'BLOCK', baseValue: 28, scaleStat: 'constitution', scaleRatio: 2, target: 'SELF' },
       ],
     },
   },
@@ -1167,43 +687,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'ragnarok_jormungandr_fang',
     artworkPath: './assets/cards/ragnarok_jormungandr_fang.jpg',
     name: 'Presa da Serpente',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 48,
-    description: 'Causa 6 + 1.5×Agilidade de dano e aplica 5 de Veneno.',
+    description: 'Causa 12 + 2×Agilidade de dano e aplica 9 de Veneno.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 6,
-        scaleStat: 'agility',
-        scaleRatio: 1.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 5,
-        statusId: 'POISON',
-        target: 'ENEMY',
-      },
+      { type: 'DAMAGE', baseValue: 12, scaleStat: 'agility', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 9, statusId: 'POISON', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Presa da Serpente+',
-      description: 'Causa 8 + 2×Agilidade de dano e aplica 7 de Veneno.',
+      description: 'Causa 15 + 2.5×Agilidade de dano e aplica 12 de Veneno.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 8,
-          scaleStat: 'agility',
-          scaleRatio: 2,
-          target: 'ENEMY',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 7,
-          statusId: 'POISON',
-          target: 'ENEMY',
-        },
+        { type: 'DAMAGE', baseValue: 15, scaleStat: 'agility', scaleRatio: 2.5, target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 12, statusId: 'POISON', target: 'ENEMY' },
       ],
     },
   },
@@ -1215,29 +713,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 50,
-    description: 'Causa 4 + 1.5×Agilidade de dano 2 vezes.',
+    description: 'Causa 7 + 2×Agilidade de dano 2 vezes.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 4,
-        scaleStat: 'agility',
-        scaleRatio: 1.5,
-        target: 'ENEMY',
-        hits: 2,
-      },
+      { type: 'DAMAGE', baseValue: 7, scaleStat: 'agility', scaleRatio: 2, target: 'ENEMY', hits: 2 },
     ],
     upgrade: {
       name: 'Salto de Fenrir+',
-      description: 'Causa 6 + 2×Agilidade de dano 2 vezes.',
+      description: 'Causa 9 + 2.5×Agilidade de dano 2 vezes.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 6,
-          scaleStat: 'agility',
-          scaleRatio: 2,
-          target: 'ENEMY',
-          hits: 2,
-        },
+        { type: 'DAMAGE', baseValue: 9, scaleStat: 'agility', scaleRatio: 2.5, target: 'ENEMY', hits: 2 },
       ],
     },
   },
@@ -1249,53 +733,17 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 55,
-    description: 'Causa 11 + 3×Intelecto de dano, 5 Queimadura em todos e 2.5×Intelecto Defesa.',
+    description: 'Causa 11 + 2.5×Intelecto de dano e aplica 6 Queimadura em todos os inimigos.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 11,
-        scaleStat: 'intellect',
-        scaleRatio: 3,
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 5,
-        statusId: 'BURN',
-        target: 'ALL_ENEMIES',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'intellect',
-        scaleRatio: 2.5,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 11, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 6, statusId: 'BURN', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Tempestade Rúnica+',
-      description: 'Causa 14 + 3.5×Intelecto de dano, 7 Queimadura em todos e 3×Intelecto Defesa.',
+      description: 'Causa 14 + 3×Intelecto de dano e aplica 9 Queimadura em todos os inimigos.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 14,
-          scaleStat: 'intellect',
-          scaleRatio: 3.5,
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 7,
-          statusId: 'BURN',
-          target: 'ALL_ENEMIES',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'intellect',
-          scaleRatio: 3,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 14, scaleStat: 'intellect', scaleRatio: 3, target: 'ALL_ENEMIES' },
+        { type: 'APPLY_STATUS', baseValue: 9, statusId: 'BURN', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -1308,39 +756,15 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_ragnarok',
     price: 50,
     exhaust: true,
-    description: 'Recupera 2 + 0.5×Constituição HP e ganha +1 Força no combate. Exaure.',
+    description: 'Concede +3 Força neste combate. Exaure.',
     effects: [
-      {
-        type: 'HEAL',
-        baseValue: 2,
-        scaleStat: 'constitution',
-        scaleRatio: 0.5,
-        target: 'SELF',
-      },
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 1,
-        statusId: 'STRENGTH',
-        target: 'SELF',
-      },
+      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'STRENGTH', target: 'SELF' },
     ],
     upgrade: {
       name: 'Seiva de Yggdrasil+',
-      description: 'Recupera 4 + 0.5×Constituição HP e ganha +2 Força no combate. Exaure.',
+      description: 'Concede +4 Força neste combate. Exaure.',
       effects: [
-        {
-          type: 'HEAL',
-          baseValue: 4,
-          scaleStat: 'constitution',
-          scaleRatio: 0.5,
-          target: 'SELF',
-        },
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 2,
-          statusId: 'STRENGTH',
-          target: 'SELF',
-        },
+        { type: 'APPLY_STATUS', baseValue: 4, statusId: 'STRENGTH', target: 'SELF' },
       ],
     },
   },
@@ -1353,33 +777,17 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_ragnarok',
     price: 54,
     exhaust: true,
-    description: 'Ganha +1 Energia e compra 2 cartas. Exaure.',
+    description: 'Ganha +1 Energia e compra 1 carta. Exaure.',
     effects: [
-      {
-        type: 'GAIN_ENERGY',
-        baseValue: 1,
-        target: 'SELF',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 2,
-        target: 'SELF',
-      },
+      { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
+      { type: 'DRAW', baseValue: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Juramento do Draugr+',
-      description: 'Ganha +2 Energia e compra 2 cartas. Exaure.',
+      description: 'Ganha +2 Energia e compra 1 carta. Exaure.',
       effects: [
-        {
-          type: 'GAIN_ENERGY',
-          baseValue: 2,
-          target: 'SELF',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 2,
-          target: 'SELF',
-        },
+        { type: 'GAIN_ENERGY', baseValue: 2, target: 'SELF' },
+        { type: 'DRAW', baseValue: 1, target: 'SELF' },
       ],
     },
   },
@@ -1391,51 +799,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 49,
-    description: 'Causa 9 + 2.5×Intelecto de dano, 1.5×Intelecto Defesa e compra 1 carta.',
+    description: 'Causa 21 + 3.5×Intelecto de dano.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 9,
-        scaleStat: 'intellect',
-        scaleRatio: 2.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'intellect',
-        scaleRatio: 1.5,
-        target: 'SELF',
-      },
-      {
-        type: 'DRAW',
-        baseValue: 1,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 21, scaleStat: 'intellect', scaleRatio: 3.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Fenda da Bifrost+',
-      description: 'Causa 12 + 3×Intelecto de dano, 2×Intelecto Defesa e compra 1 carta.',
+      description: 'Causa 27 + 4×Intelecto de dano.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 12,
-          scaleStat: 'intellect',
-          scaleRatio: 3,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'intellect',
-          scaleRatio: 2,
-          target: 'SELF',
-        },
-        {
-          type: 'DRAW',
-          baseValue: 1,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 27, scaleStat: 'intellect', scaleRatio: 4, target: 'ENEMY' },
       ],
     },
   },
@@ -1447,15 +819,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_ragnarok',
     price: 45,
-    description:
-      'Aplica 2 Fraqueza em todos. Poder: fim do turno causa 4 de dano em inimigos com Fraqueza.',
+    description: 'Aplica 1 Fraqueza em todos. Poder: fim do turno causa 4 de dano em inimigos com Fraqueza.',
     effects: [
-      {
-        type: 'APPLY_STATUS',
-        baseValue: 2,
-        statusId: 'WEAK',
-        target: 'ALL_ENEMIES',
-      },
+      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'WEAK', target: 'ALL_ENEMIES' },
     ],
     powerHooks: [
       {
@@ -1468,15 +834,9 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Mortalha de Helheim+',
-      description:
-        'Aplica 3 Fraqueza em todos. Poder: fim do turno causa 6 de dano em inimigos com Fraqueza.',
+      description: 'Aplica 2 Fraqueza em todos. Poder: fim do turno causa 6 de dano em inimigos com Fraqueza.',
       effects: [
-        {
-          type: 'APPLY_STATUS',
-          baseValue: 3,
-          statusId: 'WEAK',
-          target: 'ALL_ENEMIES',
-        },
+        { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
       ],
       powerHooks: [
         {
@@ -1497,46 +857,41 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_ragnarok',
     price: 55,
-    description: 'Causa 19 + 3.5×Força de dano e ganha 3×Força de Defesa.',
+    description: 'Causa 36 + 4.5×Força de dano.',
     effects: [
-      {
-        type: 'DAMAGE',
-        baseValue: 19,
-        scaleStat: 'strength',
-        scaleRatio: 3.5,
-        target: 'ENEMY',
-      },
-      {
-        type: 'BLOCK',
-        baseValue: 0,
-        scaleStat: 'strength',
-        scaleRatio: 3,
-        target: 'SELF',
-      },
+      { type: 'DAMAGE', baseValue: 36, scaleStat: 'strength', scaleRatio: 4.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Golpe do Crepúsculo+',
-      description: 'Causa 24 + 4×Força de dano e ganha 3.5×Força de Defesa.',
+      description: 'Causa 45 + 5×Força de dano.',
       effects: [
-        {
-          type: 'DAMAGE',
-          baseValue: 24,
-          scaleStat: 'strength',
-          scaleRatio: 4,
-          target: 'ENEMY',
-        },
-        {
-          type: 'BLOCK',
-          baseValue: 0,
-          scaleStat: 'strength',
-          scaleRatio: 3.5,
-          target: 'SELF',
-        },
+        { type: 'DAMAGE', baseValue: 45, scaleStat: 'strength', scaleRatio: 5, target: 'ENEMY' },
+      ],
+    },
+  },
+  ragnarok_fates_unleashed: {
+    id: 'ragnarok_fates_unleashed',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Chama do Crepúsculo',
+    cost: 0,
+    costType: 'X',
+    type: 'ATTACK',
+    mythPoolId: 'myth_ragnarok',
+    price: 52,
+    description: 'Gasta toda Energia (X). Causa 5 + 1.5×Intelecto de dano em todos X vezes.',
+    effects: [
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES', scaleByEnergy: 'HITS' },
+    ],
+    upgrade: {
+      name: 'Chama do Crepúsculo+',
+      description: 'Gasta toda Energia (X). Causa 7 + 2×Intelecto de dano em todos X vezes.',
+      effects: [
+        { type: 'DAMAGE', baseValue: 7, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES', scaleByEnergy: 'HITS' },
       ],
     },
   },
 
-  // ===== MITO 4 (MENOR): SUSANOO E YAMATA NO OROCHI (10 cartas) =====
+  // ===== MITO 1B: SUSANOO E YAMATA NO OROCHI (Minor — C1: 1 fraco, C2: 2 fracos, C3: 3 fracos, AoE: sub-fraco) =====
   orochi_tempest_slash: {
     id: 'orochi_tempest_slash',
     artworkPath: './assets/cards/orochi_tempest_slash.jpg',
@@ -1545,17 +900,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 34,
-    description: 'Causa 5 + 1.5×Força de dano e ganha 1.5×Força de Defesa.',
+    description: 'Causa 6 + 1.5×Força de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 6, scaleStat: 'strength', scaleRatio: 1.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Corte Tempestuoso+',
-      description: 'Causa 7 + 2×Força de dano e ganha 2×Força de Defesa.',
+      description: 'Causa 8 + 2×Força de dano.',
       effects: [
-        { type: 'DAMAGE', baseValue: 7, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 2, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 8, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
       ],
     },
   },
@@ -1567,15 +920,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
     price: 32,
-    description: 'Concede 3 + 0.5×Constituição de Defesa.',
+    description: 'Concede 6 + 0.5×Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Cerca dos Oito Portões+',
-      description: 'Concede 5 + 0.5×Constituição de Defesa.',
+      description: 'Concede 8 + 0.5×Constituição de Defesa.',
       effects: [
-        { type: 'BLOCK', baseValue: 5, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'BLOCK', baseValue: 8, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       ],
     },
   },
@@ -1583,24 +936,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'orochi_mist_fang',
     artworkPath: './assets/cards/orochi_mist_fang.jpg',
     name: 'Presa da Névoa',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 36,
-    exhaust: true,
-    description: 'Causa 4 + Agilidade de dano, 3 Veneno e cura 1 + Força HP. Exaure.',
+    description: 'Causa 5 + Agilidade de dano e aplica 3 Veneno.',
     effects: [
-      { type: 'DAMAGE', baseValue: 4, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'agility', scaleRatio: 1, target: 'ENEMY' },
       { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ENEMY' },
-      { type: 'HEAL', baseValue: 1, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Presa da Névoa+',
-      description: 'Causa 6 + 1.5×Agilidade de dano, 4 Veneno e cura 2 + Força HP. Exaure.',
+      description: 'Causa 7 + 1.5×Agilidade de dano e aplica 4 Veneno.',
       effects: [
-        { type: 'DAMAGE', baseValue: 6, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY' },
+        { type: 'DAMAGE', baseValue: 7, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY' },
         { type: 'APPLY_STATUS', baseValue: 4, statusId: 'POISON', target: 'ENEMY' },
-        { type: 'HEAL', baseValue: 2, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
       ],
     },
   },
@@ -1611,18 +961,16 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
-    price: 38,
-    description: 'Aplica 2 Fraqueza em todos os inimigos e compra 1 carta.',
+    price: 36,
+    description: 'Aplica 1 Fraqueza em todos os inimigos.',
     effects: [
-      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
-      { type: 'DRAW', baseValue: 1, target: 'SELF' },
+      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'WEAK', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Entorpecer dos Barris+',
-      description: 'Aplica 3 Fraqueza em todos os inimigos e compra 1 carta.',
+      description: 'Aplica 2 Fraqueza em todos os inimigos.',
       effects: [
-        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ALL_ENEMIES' },
-        { type: 'DRAW', baseValue: 1, target: 'SELF' },
+        { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -1633,19 +981,16 @@ export const CARDS: Record<string, CardDefinition> = {
     cost: 1,
     type: 'SKILL',
     mythPoolId: 'myth_orochi',
-    price: 38,
-    exhaust: true,
-    description: 'Cura 2 + 0.5×Constituição de HP e concede 2 de Defesa. Exaure.',
+    price: 34,
+    description: 'Concede 6 + 0.5×Constituição de Defesa.',
     effects: [
-      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-      { type: 'BLOCK', baseValue: 2, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Amuleto do Pente+',
-      description: 'Cura 4 + 0.5×Constituição de HP e concede 4 de Defesa. Exaure.',
+      description: 'Concede 8 + 0.5×Constituição de Defesa.',
       effects: [
-        { type: 'HEAL', baseValue: 4, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-        { type: 'BLOCK', baseValue: 4, target: 'SELF' },
+        { type: 'BLOCK', baseValue: 8, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
       ],
     },
   },
@@ -1663,9 +1008,9 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Rajada de Tengu+',
-      description: 'Causa 5 + 1.5×Agilidade de dano 2 vezes.',
+      description: 'Causa 4 + 1.5×Agilidade de dano 2 vezes.',
       effects: [
-        { type: 'DAMAGE', baseValue: 5, scaleStat: 'agility', scaleRatio: 1.5, hits: 2, target: 'ENEMY' },
+        { type: 'DAMAGE', baseValue: 4, scaleStat: 'agility', scaleRatio: 1.5, hits: 2, target: 'ENEMY' },
       ],
     },
   },
@@ -1673,21 +1018,19 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'orochi_izumo_thunder',
     artworkPath: './assets/cards/orochi_izumo_thunder.jpg',
     name: 'Trovão de Izumo',
-    cost: 2,
+    cost: 1,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
-    price: 48,
-    description: 'Causa 8 + 2×Intelecto de dano em todos e ganha 1.5×Intelecto Defesa.',
+    price: 38,
+    description: 'Causa 3 + Intelecto de dano em todos os inimigos.',
     effects: [
-      { type: 'DAMAGE', baseValue: 8, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 3, scaleStat: 'intellect', scaleRatio: 1, target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Trovão de Izumo+',
-      description: 'Causa 11 + 2.5×Intelecto de dano em todos e ganha 2×Intelecto Defesa.',
+      description: 'Causa 5 + 1.5×Intelecto de dano em todos os inimigos.',
       effects: [
-        { type: 'DAMAGE', baseValue: 11, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ALL_ENEMIES' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 2, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -1716,24 +1059,23 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'orochi_kusanagi_draw',
     artworkPath: './assets/cards/orochi_kusanagi_draw.jpg',
     name: 'Desembainhar Celeste',
-    cost: 2,
+    cost: 3,
     type: 'ATTACK',
     mythPoolId: 'myth_orochi',
     price: 44,
-    exhaust: true,
-    description: 'Causa 11 + 2.5×Força de dano, 1.5×Força Defesa e cura 2 + Força HP. Exaure.',
+    description: 'Causa 11 + 2×Força de dano, ganha 7 + 0.5×Constituição de Defesa e +2 Força.',
     effects: [
-      { type: 'DAMAGE', baseValue: 11, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 1.5, target: 'SELF' },
-      { type: 'HEAL', baseValue: 2, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 11, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 7, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
     ],
     upgrade: {
       name: 'Desembainhar Celeste+',
-      description: 'Causa 14 + 3×Força de dano, 2×Força Defesa e cura 3 + Força HP. Exaure.',
+      description: 'Causa 14 + 2.5×Força de dano, ganha 9 + 0.5×Constituição de Defesa e +3 Força.',
       effects: [
-        { type: 'DAMAGE', baseValue: 14, scaleStat: 'strength', scaleRatio: 3, target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 2, target: 'SELF' },
-        { type: 'HEAL', baseValue: 3, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 14, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY' },
+        { type: 'BLOCK', baseValue: 9, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'STRENGTH', target: 'SELF' },
       ],
     },
   },
@@ -1745,11 +1087,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_orochi',
     price: 38,
-    description:
-      'Concede +1 Força e 2 Defesa. Poder: ao aplicar Veneno, aplica +1 Veneno em todos.',
+    description: 'Concede +1 Força. Poder: ao aplicar Veneno, aplica +1 Veneno em todos.',
     effects: [
       { type: 'APPLY_STATUS', baseValue: 1, statusId: 'STRENGTH', target: 'SELF' },
-      { type: 'BLOCK', baseValue: 2, target: 'SELF' },
     ],
     powerHooks: [
       {
@@ -1764,11 +1104,9 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Postura do Oni+',
-      description:
-        'Concede +2 Força e 4 Defesa. Poder: ao aplicar Veneno, aplica +2 Veneno em todos.',
+      description: 'Concede +2 Força. Poder: ao aplicar Veneno, aplica +2 Veneno em todos.',
       effects: [
         { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
-        { type: 'BLOCK', baseValue: 4, target: 'SELF' },
       ],
       powerHooks: [
         {
@@ -1783,8 +1121,29 @@ export const CARDS: Record<string, CardDefinition> = {
       ],
     },
   },
+  orochi_eightfold_lash: {
+    id: 'orochi_eightfold_lash',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Corte das Oito Marés',
+    cost: 0,
+    costType: 'X',
+    type: 'ATTACK',
+    mythPoolId: 'myth_orochi',
+    price: 40,
+    description: 'Gasta toda Energia (X). Causa 4 + 1.5×Agilidade de dano X vezes.',
+    effects: [
+      { type: 'DAMAGE', baseValue: 4, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
+    ],
+    upgrade: {
+      name: 'Corte das Oito Marés+',
+      description: 'Gasta toda Energia (X). Causa 6 + 1.5×Agilidade de dano X vezes.',
+      effects: [
+        { type: 'DAMAGE', baseValue: 6, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
+      ],
+    },
+  },
 
-  // ===== MITO 5 (ÉPICO): SIGURD E O DRAGÃO FAFNIR (10 cartas) =====
+  // ===== MITO 2B: A SAGA DOS VOLSUNGS (Epic — efeitos médios, AoE nível Fraco) =====
   volsung_gram_cleave: {
     id: 'volsung_gram_cleave',
     artworkPath: './assets/cards/volsung_gram_cleave.jpg',
@@ -1793,17 +1152,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 52,
-    description: 'Causa 17 + 3×Força de dano e ganha 3×Força de Defesa.',
+    description: 'Causa 30 + 4×Força de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 17, scaleStat: 'strength', scaleRatio: 3, target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 30, scaleStat: 'strength', scaleRatio: 4, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Fender a Bigorna+',
-      description: 'Causa 22 + 3.5×Força de dano e ganha 3.5×Força de Defesa.',
+      description: 'Causa 38 + 4.5×Força de dano.',
       effects: [
-        { type: 'DAMAGE', baseValue: 22, scaleStat: 'strength', scaleRatio: 3.5, target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3.5, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 38, scaleStat: 'strength', scaleRatio: 4.5, target: 'ENEMY' },
       ],
     },
   },
@@ -1815,17 +1172,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 46,
-    description: 'Causa 7 + 1.5×Agilidade de dano e concede 5 de Defesa.',
+    description: 'Causa 16 + 2.5×Agilidade de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 7, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 16, scaleStat: 'agility', scaleRatio: 2.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Emboscada da Vala+',
-      description: 'Causa 10 + 2×Agilidade de dano e concede 7 de Defesa.',
+      description: 'Causa 21 + 3×Agilidade de dano.',
       effects: [
-        { type: 'DAMAGE', baseValue: 10, scaleStat: 'agility', scaleRatio: 2, target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 7, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 21, scaleStat: 'agility', scaleRatio: 3, target: 'ENEMY' },
       ],
     },
   },
@@ -1837,10 +1192,8 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_volsung',
     price: 48,
-    description:
-      'Compra 2 cartas e concede +2 de Força. Poder: início dos turnos pares concede +1 Força.',
+    description: 'Concede +2 de Força. Poder: início dos turnos pares concede +1 Força.',
     effects: [
-      { type: 'DRAW', baseValue: 2, target: 'SELF' },
       { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
     ],
     powerHooks: [
@@ -1856,10 +1209,8 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Sangue do Dragão+',
-      description:
-        'Compra 2 cartas e concede +3 de Força. Poder: início de todo turno concede +1 Força.',
+      description: 'Concede +3 de Força. Poder: início de todo turno concede +1 Força.',
       effects: [
-        { type: 'DRAW', baseValue: 2, target: 'SELF' },
         { type: 'APPLY_STATUS', baseValue: 3, statusId: 'STRENGTH', target: 'SELF' },
       ],
       powerHooks: [
@@ -1882,17 +1233,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_volsung',
     price: 46,
-    description: 'Concede 3 + 0.5×Constituição de Defesa e aplica 3 de Queimadura.',
+    description: 'Concede 16 + 1.5×Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'BURN', target: 'ENEMY' },
+      { type: 'BLOCK', baseValue: 16, scaleStat: 'constitution', scaleRatio: 1.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Muro de Hindarfjall+',
-      description: 'Concede 5 + 0.5×Constituição de Defesa e aplica 5 de Queimadura.',
+      description: 'Concede 21 + 2×Constituição de Defesa.',
       effects: [
-        { type: 'BLOCK', baseValue: 5, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-        { type: 'APPLY_STATUS', baseValue: 5, statusId: 'BURN', target: 'ENEMY' },
+        { type: 'BLOCK', baseValue: 21, scaleStat: 'constitution', scaleRatio: 2, target: 'SELF' },
       ],
     },
   },
@@ -1900,23 +1249,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'volsung_andvari_venom',
     artworkPath: './assets/cards/volsung_andvari_venom.jpg',
     name: 'Peçonha de Gnitaheiðr',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 44,
-    description: 'Causa 5 + 2×Intelecto de dano, 5 Veneno e 1.5×Intelecto Defesa.',
+    description: 'Causa 10 + 2×Intelecto de dano e aplica 6 de Veneno.',
     effects: [
-      { type: 'DAMAGE', baseValue: 5, scaleStat: 'intellect', scaleRatio: 2, target: 'ENEMY' },
-      { type: 'APPLY_STATUS', baseValue: 5, statusId: 'POISON', target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 10, scaleStat: 'intellect', scaleRatio: 2, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 6, statusId: 'POISON', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Peçonha de Gnitaheiðr+',
-      description: 'Causa 7 + 2.5×Intelecto de dano, 7 Veneno e 2×Intelecto Defesa.',
+      description: 'Causa 13 + 2.5×Intelecto de dano e aplica 8 de Veneno.',
       effects: [
-        { type: 'DAMAGE', baseValue: 7, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ENEMY' },
-        { type: 'APPLY_STATUS', baseValue: 7, statusId: 'POISON', target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 2, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 13, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 8, statusId: 'POISON', target: 'ENEMY' },
       ],
     },
   },
@@ -1928,18 +1275,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 46,
-    exhaust: true,
-    description: 'Causa 5 + 2×Força de dano 2 vezes e cura 2 + Força HP. Exaure.',
+    description: 'Causa 5 + 1.5×Força de dano 2 vezes.',
     effects: [
-      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 2, hits: 2, target: 'ENEMY' },
-      { type: 'HEAL', baseValue: 2, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 5, scaleStat: 'strength', scaleRatio: 1.5, hits: 2, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Pele de Úlfhéðinn+',
-      description: 'Causa 7 + 2.5×Força de dano 2 vezes e cura 3 + Força HP. Exaure.',
+      description: 'Causa 7 + 2×Força de dano 2 vezes.',
       effects: [
-        { type: 'DAMAGE', baseValue: 7, scaleStat: 'strength', scaleRatio: 2.5, hits: 2, target: 'ENEMY' },
-        { type: 'HEAL', baseValue: 3, scaleStat: 'strength', scaleRatio: 1, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 7, scaleStat: 'strength', scaleRatio: 2, hits: 2, target: 'ENEMY' },
       ],
     },
   },
@@ -1952,17 +1296,14 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_volsung',
     price: 42,
     exhaust: true,
-    description: 'Concede +1 Energia e compra 1 carta. Exaure.',
-    effects: [
-      { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
-      { type: 'DRAW', baseValue: 1, target: 'SELF' },
-    ],
+    description: 'Ganha +1 Energia. Exaure.',
+    effects: [{ type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' }],
     upgrade: {
       name: 'Conselho do Andarilho+',
-      description: 'Concede +1 Energia e compra 2 cartas. Exaure.',
+      description: 'Ganha +1 Energia e compra 1 carta. Exaure.',
       effects: [
         { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
-        { type: 'DRAW', baseValue: 2, target: 'SELF' },
+        { type: 'DRAW', baseValue: 1, target: 'SELF' },
       ],
     },
   },
@@ -1974,17 +1315,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_volsung',
     price: 44,
-    description: 'Concede 5 + Agilidade de Defesa e aplica 2 Fraqueza.',
+    description: 'Aplica 3 Fraqueza no alvo.',
     effects: [
-      { type: 'BLOCK', baseValue: 5, scaleStat: 'agility', scaleRatio: 1, target: 'SELF' },
-      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Passo de Brynhild+',
-      description: 'Concede 7 + 1.5×Agilidade de Defesa e aplica 3 Fraqueza.',
+      description: 'Aplica 4 Fraqueza no alvo.',
       effects: [
-        { type: 'BLOCK', baseValue: 7, scaleStat: 'agility', scaleRatio: 1.5, target: 'SELF' },
-        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 4, statusId: 'WEAK', target: 'ENEMY' },
       ],
     },
   },
@@ -1997,15 +1336,15 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_volsung',
     price: 46,
     exhaust: true,
-    description: 'Cura 2 + 0.5×Constituição de HP. Exaure.',
+    description: 'Cura 11 + Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'HEAL', baseValue: 11, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Brinde Imune+',
-      description: 'Cura 5 + 0.5×Constituição de HP. Exaure.',
+      description: 'Cura 15 + Constituição de HP. Exaure.',
       effects: [
-        { type: 'HEAL', baseValue: 5, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'HEAL', baseValue: 15, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
       ],
     },
   },
@@ -2017,20 +1356,41 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_volsung',
     price: 50,
-    description: 'Causa 10 + 1.5×Intelecto de dano em todos os inimigos.',
+    description: 'Causa 8 + 1.5×Intelecto de dano em todos os inimigos.',
     effects: [
-      { type: 'DAMAGE', baseValue: 10, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
+      { type: 'DAMAGE', baseValue: 8, scaleStat: 'intellect', scaleRatio: 1.5, target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Chuva de Ouro+',
-      description: 'Causa 14 + 2×Intelecto de dano em todos os inimigos.',
+      description: 'Causa 11 + 2×Intelecto de dano em todos os inimigos.',
       effects: [
-        { type: 'DAMAGE', baseValue: 14, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
+        { type: 'DAMAGE', baseValue: 11, scaleStat: 'intellect', scaleRatio: 2, target: 'ALL_ENEMIES' },
+      ],
+    },
+  },
+  volsung_hoard_tempest: {
+    id: 'volsung_hoard_tempest',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Fúria de Gram',
+    cost: 0,
+    costType: 'X',
+    type: 'ATTACK',
+    mythPoolId: 'myth_volsung',
+    price: 48,
+    description: 'Gasta toda Energia (X). Causa 8 + 2×Força de dano X vezes.',
+    effects: [
+      { type: 'DAMAGE', baseValue: 8, scaleStat: 'strength', scaleRatio: 2, target: 'ENEMY', scaleByEnergy: 'HITS' },
+    ],
+    upgrade: {
+      name: 'Fúria de Gram+',
+      description: 'Gasta toda Energia (X). Causa 10 + 2.5×Força de dano X vezes.',
+      effects: [
+        { type: 'DAMAGE', baseValue: 10, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
       ],
     },
   },
 
-  // ===== MITO 6 (APOCALÍPTICO): TIFONOMAQUIA — A IRA DE TÍFON (10 cartas) =====
+  // ===== MITO 3B: A TIFONOMAQUIA (Apocalyptic — efeitos fortes, AoE nível Médio) =====
   typhon_etna_bolt: {
     id: 'typhon_etna_bolt',
     artworkPath: './assets/cards/typhon_etna_bolt.jpg',
@@ -2039,17 +1399,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 50,
-    description: 'Causa 8 + 1.5×Agilidade de dano e aplica 4 de Queimadura.',
+    description: 'Causa 21 + 3.5×Agilidade de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 8, scaleStat: 'agility', scaleRatio: 1.5, target: 'ENEMY' },
-      { type: 'APPLY_STATUS', baseValue: 4, statusId: 'BURN', target: 'ENEMY' },
+      { type: 'DAMAGE', baseValue: 21, scaleStat: 'agility', scaleRatio: 3.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Raio do Etna+',
-      description: 'Causa 11 + 2×Agilidade de dano e aplica 6 de Queimadura.',
+      description: 'Causa 27 + 4×Agilidade de dano.',
       effects: [
-        { type: 'DAMAGE', baseValue: 11, scaleStat: 'agility', scaleRatio: 2, target: 'ENEMY' },
-        { type: 'APPLY_STATUS', baseValue: 6, statusId: 'BURN', target: 'ENEMY' },
+        { type: 'DAMAGE', baseValue: 27, scaleStat: 'agility', scaleRatio: 4, target: 'ENEMY' },
       ],
     },
   },
@@ -2061,15 +1419,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description: 'Concede 3 + 0.5×Constituição de Defesa.',
+    description: 'Concede 22 + 1.5×Constituição de Defesa.',
     effects: [
-      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'BLOCK', baseValue: 22, scaleStat: 'constitution', scaleRatio: 1.5, target: 'SELF' },
     ],
     upgrade: {
       name: 'Crosta Vulcânica+',
-      description: 'Concede 6 + 0.5×Constituição de Defesa.',
+      description: 'Concede 28 + 2×Constituição de Defesa.',
       effects: [
-        { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'BLOCK', baseValue: 28, scaleStat: 'constitution', scaleRatio: 2, target: 'SELF' },
       ],
     },
   },
@@ -2077,24 +1435,21 @@ export const CARDS: Record<string, CardDefinition> = {
     id: 'typhon_hydra_venom',
     artworkPath: './assets/cards/typhon_hydra_venom.jpg',
     name: 'Sangue da Hidra',
-    cost: 1,
+    cost: 2,
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 48,
-    exhaust: true,
-    description: 'Causa 9 + 2.5×Intelecto de dano, 6 Veneno e cura 5 + 1.5×Intelecto HP. Exaure.',
+    description: 'Causa 14 + 2.5×Intelecto de dano e aplica 11 Veneno.',
     effects: [
-      { type: 'DAMAGE', baseValue: 9, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ENEMY' },
-      { type: 'APPLY_STATUS', baseValue: 6, statusId: 'POISON', target: 'ENEMY' },
-      { type: 'HEAL', baseValue: 5, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 14, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ENEMY' },
+      { type: 'APPLY_STATUS', baseValue: 11, statusId: 'POISON', target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Sangue da Hidra+',
-      description: 'Causa 12 + 3×Intelecto de dano, 8 Veneno e cura 6 + 1.5×Intelecto HP. Exaure.',
+      description: 'Causa 18 + 3×Intelecto de dano e aplica 14 Veneno.',
       effects: [
-        { type: 'DAMAGE', baseValue: 12, scaleStat: 'intellect', scaleRatio: 3, target: 'ENEMY' },
-        { type: 'APPLY_STATUS', baseValue: 8, statusId: 'POISON', target: 'ENEMY' },
-        { type: 'HEAL', baseValue: 6, scaleStat: 'intellect', scaleRatio: 1.5, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 18, scaleStat: 'intellect', scaleRatio: 3, target: 'ENEMY' },
+        { type: 'APPLY_STATUS', baseValue: 14, statusId: 'POISON', target: 'ENEMY' },
       ],
     },
   },
@@ -2106,19 +1461,17 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 54,
-    description: 'Causa 12 + 3×Intelecto de dano, 1 Fraqueza em todos e 2.5×Intelecto Defesa.',
+    description: 'Causa 12 + 2.5×Intelecto de dano e aplica 2 Fraqueza em todos os inimigos.',
     effects: [
-      { type: 'DAMAGE', baseValue: 12, scaleStat: 'intellect', scaleRatio: 3, target: 'ALL_ENEMIES' },
-      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'WEAK', target: 'ALL_ENEMIES' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 2.5, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 12, scaleStat: 'intellect', scaleRatio: 2.5, target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Vendaval de Tífon+',
-      description: 'Causa 16 + 3.5×Intelecto de dano, 2 Fraqueza em todos e 3×Intelecto Defesa.',
+      description: 'Causa 15 + 3×Intelecto de dano e aplica 3 Fraqueza em todos os inimigos.',
       effects: [
-        { type: 'DAMAGE', baseValue: 16, scaleStat: 'intellect', scaleRatio: 3.5, target: 'ALL_ENEMIES' },
-        { type: 'APPLY_STATUS', baseValue: 2, statusId: 'WEAK', target: 'ALL_ENEMIES' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'intellect', scaleRatio: 3, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 15, scaleStat: 'intellect', scaleRatio: 3, target: 'ALL_ENEMIES' },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'WEAK', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -2136,9 +1489,9 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Mordida Bicéfala+',
-      description: 'Causa 7 + 2×Força de dano 2 vezes.',
+      description: 'Causa 8 + 2×Força de dano 2 vezes.',
       effects: [
-        { type: 'DAMAGE', baseValue: 7, scaleStat: 'strength', scaleRatio: 2, hits: 2, target: 'ENEMY' },
+        { type: 'DAMAGE', baseValue: 8, scaleStat: 'strength', scaleRatio: 2, hits: 2, target: 'ENEMY' },
       ],
     },
   },
@@ -2150,17 +1503,15 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'ATTACK',
     mythPoolId: 'myth_typhon',
     price: 55,
-    description: 'Causa 20 + 3.5×Força de dano e ganha 3×Força de Defesa.',
+    description: 'Causa 38 + 4.5×Força de dano.',
     effects: [
-      { type: 'DAMAGE', baseValue: 20, scaleStat: 'strength', scaleRatio: 3.5, target: 'ENEMY' },
-      { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3, target: 'SELF' },
+      { type: 'DAMAGE', baseValue: 38, scaleStat: 'strength', scaleRatio: 4.5, target: 'ENEMY' },
     ],
     upgrade: {
       name: 'Queda do Olimpo+',
-      description: 'Causa 25 + 4×Força de dano e ganha 3.5×Força de Defesa.',
+      description: 'Causa 48 + 5×Força de dano.',
       effects: [
-        { type: 'DAMAGE', baseValue: 25, scaleStat: 'strength', scaleRatio: 4, target: 'ENEMY' },
-        { type: 'BLOCK', baseValue: 0, scaleStat: 'strength', scaleRatio: 3.5, target: 'SELF' },
+        { type: 'DAMAGE', baseValue: 48, scaleStat: 'strength', scaleRatio: 5, target: 'ENEMY' },
       ],
     },
   },
@@ -2172,18 +1523,12 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'SKILL',
     mythPoolId: 'myth_typhon',
     price: 46,
-    description: 'Concede 3 + 0.5×Constituição de Defesa e compra 1 carta.',
-    effects: [
-      { type: 'BLOCK', baseValue: 3, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-      { type: 'DRAW', baseValue: 1, target: 'SELF' },
-    ],
+    description: 'Compra 3 cartas.',
+    effects: [{ type: 'DRAW', baseValue: 3, target: 'SELF' }],
     upgrade: {
       name: 'Névoa da Cilícia+',
-      description: 'Concede 6 + 0.5×Constituição de Defesa e compra 1 carta.',
-      effects: [
-        { type: 'BLOCK', baseValue: 6, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
-        { type: 'DRAW', baseValue: 1, target: 'SELF' },
-      ],
+      description: 'Compra 4 cartas.',
+      effects: [{ type: 'DRAW', baseValue: 4, target: 'SELF' }],
     },
   },
   typhon_ash_surge: {
@@ -2195,17 +1540,15 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_typhon',
     price: 44,
     exhaust: true,
-    description: 'Concede +1 Energia e aplica 3 de Queimadura em todos. Exaure.',
+    description: 'Aplica 6 Queimadura em todos os inimigos. Exaure.',
     effects: [
-      { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
-      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'BURN', target: 'ALL_ENEMIES' },
+      { type: 'APPLY_STATUS', baseValue: 6, statusId: 'BURN', target: 'ALL_ENEMIES' },
     ],
     upgrade: {
       name: 'Sopro das Cinzas+',
-      description: 'Concede +1 Energia e aplica 5 de Queimadura em todos. Exaure.',
+      description: 'Aplica 9 Queimadura em todos os inimigos. Exaure.',
       effects: [
-        { type: 'GAIN_ENERGY', baseValue: 1, target: 'SELF' },
-        { type: 'APPLY_STATUS', baseValue: 5, statusId: 'BURN', target: 'ALL_ENEMIES' },
+        { type: 'APPLY_STATUS', baseValue: 9, statusId: 'BURN', target: 'ALL_ENEMIES' },
       ],
     },
   },
@@ -2217,11 +1560,9 @@ export const CARDS: Record<string, CardDefinition> = {
     type: 'POWER',
     mythPoolId: 'myth_typhon',
     price: 48,
-    description:
-      'Aplica 3 Veneno em todos e +1 Força. Poder: ao aplicar Queimadura ou Veneno, ganha +2 Defesa.',
+    description: 'Aplica 2 Veneno em todos. Poder: ao aplicar Queimadura ou Veneno, ganha +2 Defesa.',
     effects: [
-      { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ALL_ENEMIES' },
-      { type: 'APPLY_STATUS', baseValue: 1, statusId: 'STRENGTH', target: 'SELF' },
+      { type: 'APPLY_STATUS', baseValue: 2, statusId: 'POISON', target: 'ALL_ENEMIES' },
     ],
     powerHooks: [
       {
@@ -2235,11 +1576,9 @@ export const CARDS: Record<string, CardDefinition> = {
     ],
     upgrade: {
       name: 'Abraço de Equidna+',
-      description:
-        'Aplica 4 Veneno em todos e +2 Força. Poder: ao aplicar Queimadura ou Veneno, ganha +3 Defesa.',
+      description: 'Aplica 3 Veneno em todos. Poder: ao aplicar Queimadura ou Veneno, ganha +3 Defesa.',
       effects: [
-        { type: 'APPLY_STATUS', baseValue: 4, statusId: 'POISON', target: 'ALL_ENEMIES' },
-        { type: 'APPLY_STATUS', baseValue: 2, statusId: 'STRENGTH', target: 'SELF' },
+        { type: 'APPLY_STATUS', baseValue: 3, statusId: 'POISON', target: 'ALL_ENEMIES' },
       ],
       powerHooks: [
         {
@@ -2262,22 +1601,44 @@ export const CARDS: Record<string, CardDefinition> = {
     mythPoolId: 'myth_typhon',
     price: 48,
     exhaust: true,
-    description: 'Cura 2 + 0.5×Constituição de HP. Exaure.',
+    description: 'Cura 14 + Constituição de HP. Exaure.',
     effects: [
-      { type: 'HEAL', baseValue: 2, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+      { type: 'HEAL', baseValue: 14, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
     ],
     upgrade: {
       name: 'Brasa Profunda+',
-      description: 'Cura 5 + 0.5×Constituição de HP. Exaure.',
+      description: 'Cura 18 + Constituição de HP. Exaure.',
       effects: [
-        { type: 'HEAL', baseValue: 5, scaleStat: 'constitution', scaleRatio: 0.5, target: 'SELF' },
+        { type: 'HEAL', baseValue: 18, scaleStat: 'constitution', scaleRatio: 1, target: 'SELF' },
+      ],
+    },
+  },
+  typhon_abyssal_cataclysm: {
+    id: 'typhon_abyssal_cataclysm',
+    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    name: 'Erupção Titânica',
+    cost: 0,
+    costType: 'X',
+    type: 'ATTACK',
+    mythPoolId: 'myth_typhon',
+    price: 54,
+    description: 'Gasta toda Energia (X). Causa 11 + 2.5×Força de dano X vezes.',
+    effects: [
+      { type: 'DAMAGE', baseValue: 11, scaleStat: 'strength', scaleRatio: 2.5, target: 'ENEMY', scaleByEnergy: 'HITS' },
+    ],
+    upgrade: {
+      name: 'Erupção Titânica+',
+      description: 'Gasta toda Energia (X). Causa 14 + 3×Força de dano X vezes.',
+      effects: [
+        { type: 'DAMAGE', baseValue: 14, scaleStat: 'strength', scaleRatio: 3, target: 'ENEMY', scaleByEnergy: 'HITS' },
       ],
     },
   },
 };
 
 /**
- * Temporary combat-only status/curse token cards (excluded from collectible 64-card pool and Códice Abissal, #110).
+ * Temporary combat-only status/curse token cards (excluded from collectible pool and Códice Abissal, #110).
+ * TODO(ART): Carta `temp_loki_illusion` ("Ilusão") segue sem arte .jpg dedicada (`./assets/cards/temp_loki_illusion.jpg`), ver `docs/art-pending-reminder.md`.
  */
 export const TEMP_COMBAT_CARDS: Record<string, CardDefinition> = {
   temp_loki_illusion: {

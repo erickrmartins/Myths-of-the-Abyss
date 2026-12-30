@@ -47,6 +47,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'daedalus_heavy_halberd',
       'daedalus_oil_flask',
       'daedalus_echoing_focus',
+      'daedalus_gear_surge',
     ],
     hexes: [
       {
@@ -251,6 +252,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'odyssey_circe_venom',
       'odyssey_nectar_draft',
       'odyssey_shadow_strangle',
+      'odyssey_scylla_vortex',
     ],
     hexes: [
       {
@@ -449,6 +451,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'ragnarok_bifrost_flash',
       'ragnarok_helheim_shroud',
       'ragnarok_twilight_blow',
+      'ragnarok_fates_unleashed',
     ],
     hexes: [
       {
@@ -642,6 +645,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'orochi_river_drag',
       'orochi_kusanagi_draw',
       'orochi_oni_stance',
+      'orochi_eightfold_lash',
     ],
     hexes: [
       { id: 'hex-1', hexNumber: 1, lane: 1, type: 'COMBAT', label: 'Margem do Rio Hi', nextIds: ['hex-2a', 'hex-2b'], enemyIds: ['serpente_orochi'], narrativeText: 'Neblina espessa desliza sobre juncos dobrados pela correnteza.' },
@@ -696,6 +700,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'volsung_valkyrie_feint',
       'volsung_sigmund_toast',
       'volsung_hoard_sweep',
+      'volsung_hoard_tempest',
     ],
     hexes: [
       { id: 'hex-1', hexNumber: 1, lane: 1, type: 'COMBAT', label: 'Floresta de Siggeir', nextIds: ['hex-2a', 'hex-2b'], enemyIds: ['loba_siggeir'], narrativeText: 'Galhos retorcidos gemem sob o uivo distante das charnecas.' },
@@ -750,6 +755,7 @@ export const MYTHS: Record<string, MythDefinition> = {
       'typhon_ash_surge',
       'typhon_echidna_coil',
       'typhon_phoenix_ember',
+      'typhon_abyssal_cataclysm',
     ],
     hexes: [
       { id: 'hex-1', hexNumber: 1, lane: 1, type: 'COMBAT', label: 'Encosta do Etna', nextIds: ['hex-2a', 'hex-2b'], enemyIds: ['cria_equidna'], narrativeText: 'Fumaça vulcânica obscurece o céu rachado sobre a encosta.' },

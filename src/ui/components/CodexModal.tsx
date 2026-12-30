@@ -292,7 +292,7 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
                       }}
                     >
                       <div style={{ fontSize: '0.78rem', fontWeight: 700, color: seen ? '#e4e7e8' : '#6c7377' }}>
-                        {seen ? `${card.name} (${card.cost})` : '???'}
+                        {seen ? `${card.name} (${card.costType === 'X' ? 'X' : card.cost})` : '???'}
                       </div>
                       <div style={{ fontSize: '0.7rem', color: seen ? 'var(--text-bone)' : '#5d6366', marginTop: 2 }}>
                         {seen ? card.description : 'Carta ainda não descoberta.'}

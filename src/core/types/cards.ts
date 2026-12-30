@@ -16,6 +16,10 @@ export type EffectType =
 
 export type CardTarget = 'ENEMY' | 'ALL_ENEMIES' | 'SELF';
 
+export type EnergyScalingMode = 'HITS' | 'MULTIPLY';
+
+export type CardCostType = 'FIXED' | 'X';
+
 export interface CardEffect {
   type: EffectType;
   baseValue: number;
@@ -24,6 +28,7 @@ export interface CardEffect {
   statusId?: StatusId;
   target?: CardTarget;
   hits?: number;
+  scaleByEnergy?: EnergyScalingMode;
 }
 
 export type CardKind = 'ATTACK' | 'SKILL' | 'POWER';
@@ -31,6 +36,7 @@ export type CardKind = 'ATTACK' | 'SKILL' | 'POWER';
 export interface CardUpgradeDefinition {
   name?: string;
   cost?: number;
+  costType?: CardCostType;
   description?: string;
   exhaust?: boolean;
   effects?: CardEffect[];
@@ -41,6 +47,7 @@ export interface CardDefinition {
   id: string;
   name: string;
   cost: number;
+  costType?: CardCostType;
   type: CardKind;
   description: string;
   mythPoolId?: string;

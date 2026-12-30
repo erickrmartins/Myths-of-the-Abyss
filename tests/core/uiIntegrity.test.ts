@@ -456,13 +456,13 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('(Defendido)');
   });
 
-  it('documents proportional WEAK (-20%/stack max -50%) and capped player POISON in HUD tooltips and StartScreen (#71)', () => {
+  it('documents proportional WEAK (-10%/stack max -40%) and capped player POISON in HUD tooltips and StartScreen (#71)', () => {
     const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
-    expect(barSrc).toContain('20% por pilha (máx. -50%, mín. 1)');
+    expect(barSrc).toContain('10% por pilha (máx. -40%, mín. 1)');
     expect(barSrc).toContain('teto na Sombra: 20% HP máx., mín. 3');
 
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
-    expect(startSrc).toContain('Fraqueza reduz 20%/pilha (máx. -50%)');
+    expect(startSrc).toContain('Fraqueza reduz 10%/pilha (máx. -40%)');
     expect(startSrc).toContain('teto na Sombra: 20% HP máx.');
   });
 
@@ -562,5 +562,41 @@ describe('UI z-index layering invariants (#64)', () => {
         '@media (max-height: 520px)'
       );
     }
+  });
+
+  it('enforces transparent 384x384 item SVGs, downward CSS-grid status dock, eager carousel images, colored CardView roles, and art reminder docs', () => {
+    const itemDir = path.join(ROOT, 'public/assets/items');
+    const itemFiles = fs.readdirSync(itemDir).filter((f) => f.endsWith('.svg'));
+    expect(itemFiles).toHaveLength(16);
+    for (const file of itemFiles) {
+      const svg = fs.readFileSync(path.join(itemDir, file), 'utf8');
+      expect(svg, `${file} must use 384x384 transparent layer canvas`).toContain('viewBox="0 0 384 384"');
+      expect(svg, `${file} must not regress to opaque 120x120 placeholder disk`).not.toContain('viewBox="0 0 120 120"');
+    }
+
+    const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
+    expect(barSrc).toContain("display: 'grid'");
+    expect(barSrc).toContain('height: 0');
+    expect(barSrc).toContain('belowStatusesSlot');
+
+    const rouletteSrc = readSrc('src/ui/components/MythRouletteOverlay.tsx');
+    expect(rouletteSrc).toContain('loading="eager"');
+    expect(rouletteSrc).toContain('decoding="sync"');
+    expect(rouletteSrc).not.toContain('backgroundImage:');
+
+    const cardViewSrc = readSrc('src/ui/components/CardView.tsx');
+    expect(cardViewSrc).toContain('#e5877e');
+    expect(cardViewSrc).toContain('#8cc2d4');
+    expect(cardViewSrc).toContain('#84c788');
+    expect(cardViewSrc).toContain("costType === 'X'");
+
+    const combatSrc = readSrc('src/ui/screens/CombatScreen.tsx');
+    expect(combatSrc).toContain('opening-player-strike-banner');
+    expect(combatSrc).toContain('openingPlayerStrike');
+
+    const artReminder = readSrc('docs/art-pending-reminder.md');
+    expect(artReminder).toContain('temp_loki_illusion');
+    expect(artReminder).toContain('Relíquias');
+    expect(artReminder).toContain('Artefatos Divinos');
   });
 });

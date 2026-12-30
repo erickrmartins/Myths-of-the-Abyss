@@ -833,7 +833,7 @@ export function StartScreen() {
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.9rem', color: '#cfd4d6', lineHeight: 1.5 }}>
               <li>Cada turno você tem Energia para jogar cartas; as intenções dos inimigos aparecem antes da sua ação.</li>
               <li>Atributos F/A/I/C: Força e Intelecto escalam cartas, Agilidade decide quem age primeiro, Constituição define o HP máximo (C × 10).</li>
-              <li>Veneno dura o combate todo (teto na Sombra: 20% HP máx.); Queimadura age uma vez e passa. Fraqueza reduz 20%/pilha (máx. -50%). Defesa zera no início do turno.</li>
+              <li>Veneno dura o combate todo (teto na Sombra: 20% HP máx.); Queimadura age uma vez e passa. Fraqueza reduz 10%/pilha (máx. -40%). Defesa zera no início do turno.</li>
               <li>Cada mito pede pelo menos 5 batalhas antes do Chefe; com menos, o Chefe vem escoltado por 1 Elite e 1 Básico. Vitórias rápidas (até 3 turnos) recuperam até +8 HP fora de Chefes.</li>
               <li>Atalhos no combate: 1–0 jogam cartas, ←/→ trocam o alvo, E encerra o turno (Esc pausa).</li>
             </ul>

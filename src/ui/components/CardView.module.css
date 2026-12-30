@@ -14,19 +14,31 @@
 
 .cardAttack {
   filter:
-    drop-shadow(0 0 4px rgba(163, 73, 66, 0.22))
+    drop-shadow(0 0 6px rgba(205, 84, 74, 0.36))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+}
+
+.cardDefense {
+  filter:
+    drop-shadow(0 0 6px rgba(96, 152, 176, 0.36))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
+}
+
+.cardHeal {
+  filter:
+    drop-shadow(0 0 6px rgba(94, 166, 102, 0.38))
     drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
 .cardSkill {
   filter:
-    drop-shadow(0 0 4px rgba(118, 145, 148, 0.24))
+    drop-shadow(0 0 5px rgba(154, 118, 174, 0.3))
     drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
 .cardPower {
   filter:
-    drop-shadow(0 0 6px rgba(158, 125, 74, 0.34))
+    drop-shadow(0 0 7px rgba(186, 144, 74, 0.42))
     drop-shadow(0 12px 24px rgba(0, 0, 0, 0.92));
 }
 
@@ -41,24 +53,34 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: rgba(5, 6, 8, 0.86);
+  background: rgba(5, 6, 8, 0.88);
   z-index: 4;
   pointer-events: none;
 }
 
 .kindPillAttack {
-  color: #cf9c97;
-  border: 1px solid rgba(163, 73, 66, 0.45);
+  color: #e5877e;
+  border: 1px solid rgba(205, 84, 74, 0.65);
+}
+
+.kindPillDefense {
+  color: #8cc2d4;
+  border: 1px solid rgba(114, 176, 198, 0.65);
+}
+
+.kindPillHeal {
+  color: #84c788;
+  border: 1px solid rgba(112, 184, 118, 0.65);
 }
 
 .kindPillSkill {
-  color: #b4c7ca;
-  border: 1px solid rgba(118, 145, 148, 0.45);
+  color: #cab3dc;
+  border: 1px solid rgba(162, 132, 184, 0.58);
 }
 
 .kindPillPower {
-  color: #d6be96;
-  border: 1px solid rgba(158, 125, 74, 0.58);
+  color: #e3bf76;
+  border: 1px solid rgba(186, 144, 74, 0.72);
 }
 
 .upgradeBadge {
@@ -187,4 +209,21 @@
   font-weight: 700;
   color: #9e7d4a;
   margin-top: 2px;
+}
+
+@media (max-height: 520px) {
+  .name {
+    font-size: 0.72rem;
+    line-height: 1.04;
+  }
+
+  .descBody {
+    font-size: 0.71rem;
+    line-height: 1.1;
+  }
+
+  .kindPill {
+    font-size: 0.54rem;
+    padding: 1px 5px;
+  }
 }

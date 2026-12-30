@@ -1,4 +1,5 @@
 import {
+  canPlayCardWithEnergy,
   computeTotalEnemyThreat,
   previewCardDamageOnEnemy,
   resolveCardBaseValue,
@@ -125,6 +126,10 @@ function estimateCardPlayValue(
   profile: 'agressivo' | 'defensivo'
 ): number {
   const card = instance.definition;
+  if (card.costType === 'X' && combat.energy <= 0) {
+    return -999;
+  }
+  const energySpent = card.costType === 'X' ? combat.energy : undefined;
   const living = getLivingEnemies(combat);
   const { netHpLoss } = computeTotalEnemyThreat(combat.enemies, combat.playerBlock);
   const missingHp = Math.max(0, character.maxHp - character.hp);
@@ -139,7 +144,8 @@ function estimateCardPlayValue(
       enemy,
       true,
       character.stats,
-      combat.playerStatuses
+      combat.playerStatuses,
+      combat.energy
     );
     if (prev.totalHpDamage > bestDmg) bestDmg = prev.totalHpDamage;
     if (prev.totalHpDamage >= enemy.hp) canKillNow = true;
@@ -155,7 +161,7 @@ function estimateCardPlayValue(
   let energyVal = 0;
 
   for (const ef of card.effects) {
-    const val = resolveCardBaseValue(ef, character.stats);
+    const val = resolveCardBaseValue(ef, character.stats, energySpent);
     if (ef.type === 'BLOCK') blockVal += val;
     if (ef.type === 'HEAL') healVal += Math.min(missingHp, val);
     if (ef.type === 'DRAW') drawVal += val;
@@ -177,8 +183,14 @@ function estimateCardPlayValue(
       ? living.reduce(
           (sum, enemy) =>
             sum +
-            previewCardDamageOnEnemy(card, enemy, false, character.stats, combat.playerStatuses)
-              .totalHpDamage,
+            previewCardDamageOnEnemy(
+              card,
+              enemy,
+              false,
+              character.stats,
+              combat.playerStatuses,
+              combat.energy
+            ).totalHpDamage,
           0
         )
       : bestDmg;
@@ -220,7 +232,12 @@ function estimateCardPlayValue(
   if (card.effects.every((e) => e.type === 'HEAL') && missingHp === 0) {
     return -100;
   }
-  const costDiv = card.cost === 0 ? 0.5 : card.cost;
+  const costDiv =
+    card.costType === 'X'
+      ? Math.max(1, combat.energy)
+      : card.cost === 0
+      ? 0.5
+      : card.cost;
   return score / costDiv + (card.type === 'POWER' ? 6 : 0);
 }
 
@@ -259,7 +276,7 @@ export function decideCombatAction(
     }
   }
 
-  const playable = combat.hand.filter((card) => card.definition.cost <= combat.energy);
+  const playable = combat.hand.filter((card) => canPlayCardWithEnergy(card.definition, combat.energy));
   if (playable.length === 0) {
     return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
   }
@@ -381,10 +398,11 @@ function scoreCardForDeck(
   profile: 'agressivo' | 'defensivo'
 ): number {
   let base = 0;
+  const energySpent = card.costType === 'X' ? 2 : undefined;
   for (const ef of card.effects) {
-    const val = resolveCardBaseValue(ef, character.stats);
+    const val = resolveCardBaseValue(ef, character.stats, energySpent);
     if (ef.type === 'DAMAGE') {
-      base += val * (ef.hits ?? 1) * (ef.target === 'ALL_ENEMIES' ? 1.5 : 1) * (profile === 'agressivo' ? 1.6 : 1.1);
+      base += val * (ef.hits ?? 1) * (ef.scaleByEnergy === 'HITS' && energySpent ? energySpent : 1) * (ef.target === 'ALL_ENEMIES' ? 1.5 : 1) * (profile === 'agressivo' ? 1.6 : 1.1);
     }
     if (ef.type === 'BLOCK') {
       base += val * (profile === 'defensivo' ? 1.6 : 0.8);
@@ -400,7 +418,7 @@ function scoreCardForDeck(
     if (ef.type === 'GAIN_ENERGY') base += val * 8.0;
   }
   if (card.type === 'POWER') base += 6;
-  return base / Math.max(0.6, card.cost);
+  return base / (card.costType === 'X' ? 2 : Math.max(0.6, card.cost));
 }
 
 /**

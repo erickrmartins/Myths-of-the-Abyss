@@ -98,6 +98,7 @@ export function resolveDeckCard(
           ? catalogCard.name
           : `${catalogCard.name}+`),
       cost: up.cost ?? catalogCard.cost,
+      costType: up.costType ?? catalogCard.costType,
       description: up.description ?? catalogCard.description,
       exhaust: up.exhaust ?? catalogCard.exhaust,
       effects: up.effects ?? catalogCard.effects,

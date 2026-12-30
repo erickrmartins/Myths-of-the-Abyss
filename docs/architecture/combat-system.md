@@ -57,7 +57,7 @@ sequenceDiagram
 | **Veneno (`X`)** | Causa **`-X` de HP por turno** e **dura o combate todo** (na Sombra, limitado ao teto de `max(3, floor(HP máx × 0.2))` para evitar acúmulo infinito) |
 | **Queimadura (`X`)** | Causa **`-X` de HP no turno** e **passa em seguida** (expira após aplicar o dano do turno) |
 | **Força (`X`)** | Concede **`+X` de dano por golpe/ataque** (em cartas do jogador e ataques/multi-hits dos inimigos) e **dura o combate todo** |
-| **Fraqueza (`X`)** | Reduz o dano por golpe proporcionalmente em **`-20%` por pilha** (teto `-50%`, arredondado para baixo com mínimo `1` quando o dano bruto `> 0`) e **dura o combate todo** |
+| **Fraqueza (`X`)** | Reduz o dano por golpe proporcionalmente em **`-10%` por pilha** (teto `-40%`, arredondado para baixo com mínimo `1` quando o dano bruto `> 0`) e **dura o combate todo** |
 | **Intenções** | Sempre visíveis antes da ação do jogador (ataque simples, ataque múltiplo `Dano × N`, defesa ou aplicação de status) |
 | **Vitória Rápida (≤ 3 turnos)** | Ao vencer combate não-Chefe em até **3 turnos**, a Sombra recupera até **`+8 HP`** (limitado ao `HP máx.`) |
 

@@ -110,10 +110,12 @@ export function EnemyStageView({
 
   const spriteMaxHeight = compactHeight
     ? enemy.category === 'BOSS'
+      ? 112
+      : compact
       ? 92
       : enemy.category === 'ELITE'
-      ? 82
-      : 76
+      ? 106
+      : 100
     : enemy.category === 'BOSS'
     ? compact
       ? 184
@@ -127,10 +129,12 @@ export function EnemyStageView({
     : 172;
   const spriteMaxWidth = compactHeight
     ? enemy.category === 'BOSS'
-      ? 136
+      ? 156
+      : compact
+      ? 118
       : enemy.category === 'ELITE'
-      ? 116
-      : 104
+      ? 142
+      : 128
     : enemy.category === 'BOSS'
     ? compact
       ? 232
@@ -412,28 +416,28 @@ export function EnemyStageView({
         statuses={dead ? { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 } : enemy.statuses}
         width={compactHeight ? (enemy.category === 'BOSS' ? 148 : 132) : enemy.category === 'BOSS' ? 224 : 196}
         compactHeight={compactHeight}
+        belowStatusesSlot={
+          !dead && enemy.traitSummary ? (
+            <div
+              data-testid={`enemy-trait-${enemy.definitionId}`}
+              title={`${enemy.traitTitle ?? 'Traço'}: ${enemy.traitSummary}`}
+              style={{
+                maxWidth: compactHeight ? 184 : 232,
+                padding: '2px 7px',
+                borderRadius: 3,
+                fontSize: compactHeight ? '0.6rem' : '0.68rem',
+                lineHeight: 1.25,
+                textAlign: 'center',
+                color: '#d6be96',
+                background: 'rgba(12, 11, 9, 0.88)',
+                border: '1px solid rgba(158, 125, 74, 0.52)',
+              }}
+            >
+              <strong>{enemy.traitTitle}:</strong> {enemy.traitSummary}
+            </div>
+          ) : undefined
+        }
       />
-
-      {!dead && enemy.traitSummary && (
-        <div
-          data-testid={`enemy-trait-${enemy.definitionId}`}
-          title={`${enemy.traitTitle ?? 'Traço'}: ${enemy.traitSummary}`}
-          style={{
-            marginTop: 2,
-            maxWidth: 232,
-            padding: '2px 7px',
-            borderRadius: 3,
-            fontSize: '0.68rem',
-            lineHeight: 1.25,
-            textAlign: 'center',
-            color: '#d6be96',
-            background: 'rgba(12, 11, 9, 0.88)',
-            border: '1px solid rgba(158, 125, 74, 0.52)',
-          }}
-        >
-          <strong>{enemy.traitTitle}:</strong> {enemy.traitSummary}
-        </div>
-      )}
     </div>
   );
 }
