@@ -871,4 +871,16 @@ describe('storageAdapter persistence (#3)', () => {
     expect(historyUnlocked.recentRuns[0].mutationIds).toEqual(['mut_ash_essence']);
     expect(loadRunHistory().hasClearedMythWithMutation).toBe(true);
   });
+
+  it('skips localStorage re-reads and preserves identity when recordCodexDiscovery receives baseHistory with no new IDs', () => {
+    const { storage } = installMemoryStorageMock();
+    const initial = recordCodexDiscovery({ seenCardIds: ['starter_strike'] });
+    storage.getItem.mockClear();
+    storage.setItem.mockClear();
+
+    const unchanged = recordCodexDiscovery({ seenCardIds: ['starter_strike'] }, initial);
+    expect(unchanged).toBe(initial);
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
 });

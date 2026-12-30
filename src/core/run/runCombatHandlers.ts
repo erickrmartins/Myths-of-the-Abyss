@@ -21,7 +21,11 @@ import type {
   RunAction,
   RunState,
 } from '../types';
-import { buildCombatReward, buildRunSummary } from './runRewardsAndSummary';
+import {
+  buildCombatReward,
+  buildDefeatRunState,
+  buildRunSummary,
+} from './runRewardsAndSummary';
 
 function resolveEnemiesForNode(
   node: MapNode,
@@ -66,10 +70,19 @@ function resolveEnemiesForNode(
   return { enemyDefs: [picked.item], nextRng: picked.nextRng };
 }
 
-function toHookCatalogs(
+const hookCatalogsCache = new WeakMap<
+  GameCatalogs,
+  Omit<HookCatalogs, 'relicEffects'>
+>();
+
+export function toHookCatalogs(
   catalogs: GameCatalogs
 ): Omit<HookCatalogs, 'relicEffects'> {
-  return {
+  const cached = hookCatalogsCache.get(catalogs);
+  if (cached) {
+    return cached;
+  }
+  const hookCatalogs: Omit<HookCatalogs, 'relicEffects'> = {
     divineElements: catalogs.divineElements,
     enemies: catalogs.enemies,
     challengePacts: catalogs.challengePacts,
@@ -78,6 +91,8 @@ function toHookCatalogs(
     preparedOfferings: catalogs.preparedOfferings,
     mutations: catalogs.mutations,
   };
+  hookCatalogsCache.set(catalogs, hookCatalogs);
+  return hookCatalogs;
 }
 
 export function startCombatForEnemyIds(
@@ -154,17 +169,11 @@ export function handleCombatOutcome(
   }
 
   if (nextCombat.outcome === 'DEFEAT') {
-    const defeatedState: RunState = {
-      ...state,
+    return buildDefeatRunState(state, {
       character: nextChar,
       activeCombat: nextCombat,
       rng: nextRng,
-      phase: 'DEFEAT',
-    };
-    return {
-      ...defeatedState,
-      runSummary: buildRunSummary(defeatedState, false),
-    };
+    });
   }
 
   const completedMapNodes = state.currentNodeId
@@ -398,14 +407,7 @@ export function handleCombatAction(
       ) {
         return state;
       }
-      const defeatedState: RunState = {
-        ...state,
-        phase: 'DEFEAT',
-      };
-      return {
-        ...defeatedState,
-        runSummary: buildRunSummary(defeatedState, false),
-      };
+      return buildDefeatRunState(state);
     }
   }
 }

@@ -36,7 +36,7 @@ function makeRelic(effectId: keyof typeof RELIC_EFFECTS): RelicInstance {
     name: def.name,
     description: def.description,
     loreText: 'Teste',
-    iconPath: './assets/relics/daedalus_gear.svg',
+    iconPath: './assets/relics/daedalus_gear.png',
     hookType: def.hookType,
     remainingUses: def.maxUses,
   };
@@ -186,7 +186,7 @@ describe('relics complete coverage & deck reshuffle', () => {
           name: 'Fonte Sombria',
           description: '+4 Def ao curar',
           loreText: 'Teste',
-          iconPath: './assets/relics/olive_twig.svg',
+          iconPath: './assets/relics/olive_twig.png',
           hookType: 'COMBAT_HOOK',
         },
       ],

@@ -13,9 +13,7 @@ import type { CardDefinition } from '../core/types';
  * - AoE (ALL_ENEMIES): 1 nível abaixo do mito atual
  * - HEAL restrito a cartas dedicadas com Exaurir (4 no catálogo completo).
  *
- * TODO(ART — pendências em public/assets/cards/):
- * - As 6 cartas de Custo X utilizam silhuetas SVG procedurais (`CardArtwork.tsx`) até receberem .jpg dedicado.
- * - `TEMP_COMBAT_CARDS.temp_loki_illusion` ("Ilusão de Loki") segue sem arte .jpg dedicada (`./assets/cards/temp_loki_illusion.jpg`).
+ * Todas as 70 cartas do catálogo e `TEMP_COMBAT_CARDS.temp_loki_illusion` possuem arte `.jpg` dedicada em `public/assets/cards/`.
  */
 export const CARDS: Record<string, CardDefinition> = {
   // ===== STARTER DECK (8 cards) =====
@@ -371,7 +369,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   daedalus_gear_surge: {
     id: 'daedalus_gear_surge',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/daedalus_gear_surge.jpg',
     name: 'Sobrecarga de Bronze',
     cost: 0,
     costType: 'X',
@@ -618,7 +616,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   odyssey_scylla_vortex: {
     id: 'odyssey_scylla_vortex',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/odyssey_scylla_vortex.jpg',
     name: 'Turbilhão de Caríbdis',
     cost: 0,
     costType: 'X',
@@ -871,7 +869,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   ragnarok_fates_unleashed: {
     id: 'ragnarok_fates_unleashed',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/ragnarok_fates_unleashed.jpg',
     name: 'Chama do Crepúsculo',
     cost: 0,
     costType: 'X',
@@ -1123,7 +1121,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   orochi_eightfold_lash: {
     id: 'orochi_eightfold_lash',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/orochi_eightfold_lash.jpg',
     name: 'Corte das Oito Marés',
     cost: 0,
     costType: 'X',
@@ -1370,7 +1368,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   volsung_hoard_tempest: {
     id: 'volsung_hoard_tempest',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/volsung_hoard_tempest.jpg',
     name: 'Fúria de Gram',
     cost: 0,
     costType: 'X',
@@ -1615,7 +1613,7 @@ export const CARDS: Record<string, CardDefinition> = {
   },
   typhon_abyssal_cataclysm: {
     id: 'typhon_abyssal_cataclysm',
-    // TODO(ART): Aguarda ilustração .jpg dedicada (usa SVG procedural em CardArtwork).
+    artworkPath: './assets/cards/typhon_abyssal_cataclysm.jpg',
     name: 'Erupção Titânica',
     cost: 0,
     costType: 'X',
@@ -1638,11 +1636,11 @@ export const CARDS: Record<string, CardDefinition> = {
 
 /**
  * Temporary combat-only status/curse token cards (excluded from collectible pool and Códice Abissal, #110).
- * TODO(ART): Carta `temp_loki_illusion` ("Ilusão") segue sem arte .jpg dedicada (`./assets/cards/temp_loki_illusion.jpg`), ver `docs/art-pending-reminder.md`.
  */
 export const TEMP_COMBAT_CARDS: Record<string, CardDefinition> = {
   temp_loki_illusion: {
     id: 'temp_loki_illusion',
+    artworkPath: './assets/cards/temp_loki_illusion.jpg',
     name: 'Ilusão',
     cost: 1,
     type: 'SKILL',

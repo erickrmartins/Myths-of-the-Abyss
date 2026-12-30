@@ -29,6 +29,7 @@ import {
   resolveCardEnergySpent,
   resolveEnemyAttackDamage,
 } from './resolveCardValue';
+import { resolveCombatChallengePactModifiers } from '../run/challengePacts';
 import {
   applyPlayerStatusWithCaps,
   applyStatus,
@@ -38,7 +39,6 @@ import {
 
 export const BASE_MAX_ENERGY = 3;
 export const BASE_DRAW_COUNT = 5;
-export const MAX_KEY_CHARGES = 1;
 export { drawCards, MAX_HAND_SIZE };
 
 /**
@@ -84,19 +84,48 @@ export interface CombatContext {
 
 function syncBossHpThresholdBuffs(
   enemies: CombatEnemyState[],
-  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>,
-  existingLogs: readonly string[] = []
+  hookCatalogs?: Omit<HookCatalogs, 'relicEffects'>
 ): { enemies: CombatEnemyState[]; logs: string[] } {
   const enemiesMap = hookCatalogs?.enemies;
   if (!enemiesMap) {
     return { enemies, logs: [] };
   }
-  const logs: string[] = [];
-  let changed = false;
 
-  const updatedEnemies = enemies.map((enemy) => {
+  let hasThresholdEnemy = false;
+  for (let i = 0; i < enemies.length; i++) {
+    const enemy = enemies[i];
     if (enemy.hp <= 0 || enemy.maxHp <= 0) {
-      return enemy;
+      continue;
+    }
+    const def = Object.prototype.hasOwnProperty.call(enemiesMap, enemy.definitionId)
+      ? enemiesMap[enemy.definitionId]
+      : undefined;
+    const bossHooks = def?.bossHooks;
+    if (!bossHooks) {
+      continue;
+    }
+    for (let j = 0; j < bossHooks.length; j++) {
+      const ratio = bossHooks[j].hpThresholdStepRatio;
+      if (ratio !== undefined && ratio > 0) {
+        hasThresholdEnemy = true;
+        break;
+      }
+    }
+    if (hasThresholdEnemy) {
+      break;
+    }
+  }
+  if (!hasThresholdEnemy) {
+    return { enemies, logs: [] };
+  }
+
+  const logs: string[] = [];
+  let updatedEnemies: CombatEnemyState[] | null = null;
+
+  for (let i = 0; i < enemies.length; i++) {
+    const enemy = enemies[i];
+    if (enemy.hp <= 0 || enemy.maxHp <= 0) {
+      continue;
     }
     const def = Object.prototype.hasOwnProperty.call(
       enemiesMap,
@@ -104,16 +133,19 @@ function syncBossHpThresholdBuffs(
     )
       ? enemiesMap[enemy.definitionId]
       : undefined;
-    const stepHooks = (def?.bossHooks ?? []).filter(
-      (h) => h.hpThresholdStepRatio !== undefined && h.hpThresholdStepRatio > 0
-    );
-    if (stepHooks.length === 0) {
-      return enemy;
+    const bossHooks = def?.bossHooks;
+    if (!bossHooks) {
+      continue;
     }
 
     let nextEnemy = enemy;
-    for (const hook of stepHooks) {
-      const step = hook.hpThresholdStepRatio!;
+    let enemyChanged = false;
+    for (let j = 0; j < bossHooks.length; j++) {
+      const hook = bossHooks[j];
+      const step = hook.hpThresholdStepRatio;
+      if (step === undefined || step <= 0) {
+        continue;
+      }
       const triggered = [...(nextEnemy.triggeredHpThresholds ?? [])];
       let nextStatuses = nextEnemy.statuses;
       let hitNewStep = false;
@@ -134,7 +166,7 @@ function syncBossHpThresholdBuffs(
       }
 
       if (hitNewStep) {
-        changed = true;
+        enemyChanged = true;
         nextEnemy = {
           ...nextEnemy,
           statuses: nextStatuses,
@@ -142,11 +174,16 @@ function syncBossHpThresholdBuffs(
         };
       }
     }
-    return nextEnemy;
-  });
 
-  void existingLogs;
-  return changed ? { enemies: updatedEnemies, logs } : { enemies, logs: [] };
+    if (enemyChanged) {
+      if (!updatedEnemies) {
+        updatedEnemies = [...enemies];
+      }
+      updatedEnemies[i] = nextEnemy;
+    }
+  }
+
+  return updatedEnemies ? { enemies: updatedEnemies, logs } : { enemies, logs: [] };
 }
 
 function triggerKillRelics(
@@ -578,46 +615,17 @@ export function initCombat(
   }
 ): CombatContext {
   const hookCatalogs = flags.hookCatalogs;
-  const pactList = [...new Set(flags.challengePactIds ?? [])];
-  const pactsCatalog = hookCatalogs?.challengePacts;
-
-  let bossHpMultiplier = 1;
-  let bossStrengthBonus = 0;
-  let enemyAgilityBonus = 0;
-  let eliteStartBlock = 0;
-
-  if (pactsCatalog) {
-    for (const pactId of pactList) {
-      const pact = Object.prototype.hasOwnProperty.call(pactsCatalog, pactId)
-        ? pactsCatalog[pactId]
-        : undefined;
-      if (!pact) continue;
-      if (flags.isBossCombat) {
-        if (pact.bossMaxHpMultiplier) bossHpMultiplier *= pact.bossMaxHpMultiplier;
-        if (pact.bossStrengthBonus) bossStrengthBonus += pact.bossStrengthBonus;
-      }
-      if (flags.isEliteCombat && pact.eliteStartBlock) {
-        eliteStartBlock += pact.eliteStartBlock;
-      }
-      if (pact.enemyAgilityBonus) enemyAgilityBonus += pact.enemyAgilityBonus;
-    }
-  } else {
-    const pactSet = new Set(pactList);
-    if (flags.isBossCombat && pactSet.has('PACT_ESCORT')) {
-      bossHpMultiplier = 1.25;
-      bossStrengthBonus = 1;
-    }
-    if (flags.isBossCombat && pactSet.has('PACT_ABYSSAL_FURY')) {
-      bossHpMultiplier = 1.1;
-      bossStrengthBonus = 1;
-    }
-    if (flags.isEliteCombat && pactSet.has('PACT_ARMORED_ELITES')) {
-      eliteStartBlock = 8;
-    }
-    if (pactSet.has('PACT_HASTE')) {
-      enemyAgilityBonus = 1;
-    }
-  }
+  const {
+    pactList,
+    bossHpMultiplier,
+    bossStrengthBonus,
+    enemyAgilityBonus,
+    eliteStartBlock,
+  } = resolveCombatChallengePactModifiers(
+    flags.challengePactIds,
+    hookCatalogs?.challengePacts,
+    { isBossCombat: flags.isBossCombat, isEliteCombat: flags.isEliteCombat }
+  );
 
   const enemies: CombatEnemyState[] = enemyDefs.map((def, index) => {
     const scaledMaxHp =
@@ -867,6 +875,23 @@ export function initCombat(
   });
 }
 
+function resolveTargetEnemyIndex(
+  enemies: readonly CombatEnemyState[],
+  targetEnemyInstanceId: string | undefined,
+  targetAll: boolean
+): number {
+  if (targetAll) {
+    return -1;
+  }
+  const exactIdx = enemies.findIndex(
+    (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
+  );
+  if (exactIdx !== -1) {
+    return exactIdx;
+  }
+  return enemies.findIndex((e) => e.hp > 0);
+}
+
 function applySingleCardEffect(
   rawEffect: CardEffect,
   targetEnemyInstanceId: string | undefined,
@@ -892,12 +917,11 @@ function applySingleCardEffect(
       const hits = effect.hits ?? 1;
       const dmg = resolveCardAttackDamage(effect, stats, nextCombat.playerStatuses, energySpent);
       const targetAll = effect.target === 'ALL_ENEMIES';
-      let targetIdx = nextCombat.enemies.findIndex(
-        (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
+      const targetIdx = resolveTargetEnemyIndex(
+        nextCombat.enemies,
+        targetEnemyInstanceId,
+        targetAll
       );
-      if (targetIdx === -1 && !targetAll) {
-        targetIdx = nextCombat.enemies.findIndex((e) => e.hp > 0);
-      }
 
       const nextEnemies = [...nextCombat.enemies];
       let killCount = 0;
@@ -1024,12 +1048,11 @@ function applySingleCardEffect(
         };
       } else {
         const targetAll = effect.target === 'ALL_ENEMIES';
-        let targetIdx = nextCombat.enemies.findIndex(
-          (e) => e.instanceId === targetEnemyInstanceId && e.hp > 0
+        const targetIdx = resolveTargetEnemyIndex(
+          nextCombat.enemies,
+          targetEnemyInstanceId,
+          targetAll
         );
-        if (targetIdx === -1 && !targetAll) {
-          targetIdx = nextCombat.enemies.findIndex((e) => e.hp > 0);
-        }
         const nextEnemies = nextCombat.enemies.map((enemy, idx) => {
           if (enemy.hp <= 0) {
             return enemy;

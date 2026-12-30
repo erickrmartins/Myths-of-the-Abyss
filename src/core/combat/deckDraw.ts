@@ -12,25 +12,30 @@ export function drawCards(
   count: number,
   rng: RngState
 ): { combat: CombatState; rng: RngState } {
-  let drawPile = [...combat.drawPile];
-  let hand = [...combat.hand];
+  if (count <= 0) {
+    return { combat, rng };
+  }
+  let drawSource = combat.drawPile;
+  let drawCursor = 0;
+  const hand = [...combat.hand];
   let discardPile = [...combat.discardPile];
   let currentRng = rng;
   const extraLogs: string[] = [];
 
   for (let i = 0; i < count; i++) {
-    if (drawPile.length === 0) {
+    if (drawCursor >= drawSource.length) {
       if (discardPile.length === 0) {
         break;
       }
       const reshuffled = shuffle(discardPile, currentRng);
-      drawPile = reshuffled.items;
+      drawSource = reshuffled.items;
+      drawCursor = 0;
       discardPile = [];
       currentRng = reshuffled.nextRng;
       extraLogs.push('Descarte reembaralhado na pilha de compra.');
     }
 
-    const nextCard = drawPile.shift();
+    const nextCard = drawSource[drawCursor++];
     if (!nextCard) {
       break;
     }
@@ -46,7 +51,7 @@ export function drawCards(
   return {
     combat: {
       ...combat,
-      drawPile,
+      drawPile: drawSource.slice(drawCursor),
       hand,
       discardPile,
       log: extraLogs.length > 0 ? [...combat.log, ...extraLogs] : combat.log,

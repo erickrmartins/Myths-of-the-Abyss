@@ -305,6 +305,7 @@ export function EndRunScreen() {
             <img
               src={bossDef.spritePath}
               alt={bossDef.name}
+              decoding="async"
               style={{
                 display: 'block',
                 width: 'auto',
@@ -348,6 +349,7 @@ export function EndRunScreen() {
             <img
               src={defeatEnemy.spritePath}
               alt={defeatEnemy.name}
+              decoding="async"
               style={{
                 display: 'block',
                 width: 'auto',

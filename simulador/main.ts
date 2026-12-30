@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { runCampaignBenchmarks, runEnemyBenchmarks } from './benchmarks';
 import {
   buildProposedTunedCatalogs,
@@ -35,10 +36,27 @@ function main() {
   const yamataExp = runYamataHeadDropExperiment(snapshots.act1PreBoss, GAME_CATALOGS, 1000);
   const issue71 = runIssue71StatusSensitivity(snapshots, GAME_CATALOGS, 500);
 
-  console.log('5/6 Executando simulação Pós-Ajuste (After Tuning) nas mesmas seeds...');
+  const forceWithTuned = process.argv.includes('--with-tuned');
   const tunedCatalogs = buildProposedTunedCatalogs(GAME_CATALOGS);
-  const campaignsAfter = runCampaignBenchmarks(tunedCatalogs, 1000, 50000, 'NONE');
-  const enemiesAfter = runEnemyBenchmarks(tunedCatalogs, 1000, 10000);
+  const hasTunedDiff =
+    !isDeepStrictEqual(GAME_CATALOGS.enemies, tunedCatalogs.enemies) ||
+    !isDeepStrictEqual(GAME_CATALOGS.cards, tunedCatalogs.cards) ||
+    tunedCatalogs.myths !== GAME_CATALOGS.myths ||
+    tunedCatalogs.relicEffects !== GAME_CATALOGS.relicEffects ||
+    tunedCatalogs.divineElements !== GAME_CATALOGS.divineElements ||
+    tunedCatalogs.events !== GAME_CATALOGS.events ||
+    tunedCatalogs.challengePacts !== GAME_CATALOGS.challengePacts ||
+    tunedCatalogs.mutations !== GAME_CATALOGS.mutations;
+
+  let campaignsAfter = campaignsBefore;
+  let enemiesAfter = enemiesBefore;
+  if (forceWithTuned || hasTunedDiff) {
+    console.log('5/6 Executando simulação Pós-Ajuste (After Tuning) nas mesmas seeds...');
+    campaignsAfter = runCampaignBenchmarks(tunedCatalogs, 1000, 50000, 'NONE');
+    enemiesAfter = runEnemyBenchmarks(tunedCatalogs, 1000, 10000);
+  } else {
+    console.log('5/6 Catálogo tuned idêntico ao baseline; reutilizando resultados baseline (use --with-tuned para forçar).');
+  }
 
   const payload = {
     generatedAt: new Date().toISOString(),

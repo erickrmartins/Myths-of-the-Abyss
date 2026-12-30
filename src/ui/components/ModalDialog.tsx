@@ -168,7 +168,12 @@ export function ModalDialog({
         bottom: 0,
         zIndex,
         background,
-        backdropFilter: backdropBlur ? `blur(${backdropBlur}px)` : undefined,
+        backdropFilter:
+          backdropBlur &&
+          !background.includes('0.96') &&
+          !(typeof window !== 'undefined' && window.innerHeight <= 520)
+            ? `blur(${backdropBlur}px)`
+            : undefined,
         overflowY: footer ? 'hidden' : 'auto',
         overflowX: 'hidden',
         padding: footer ? '20px 20px 14px' : padding,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   resolveEnemyAttackDamage,
   type CardDamagePreview,
@@ -54,7 +54,7 @@ interface EnemyStageViewProps {
  * - 4 golden/amber corner target brackets `[ ]` on the selected enemy
  * - Unified EntityHealthBar beneath feet
  */
-export function EnemyStageView({
+export const EnemyStageView = memo(function EnemyStageView({
   enemy,
   selected,
   showTargetHint,
@@ -320,6 +320,7 @@ export function EnemyStageView({
               src={HUD_UI_ASSETS.targetBracket}
               alt=""
               aria-hidden="true"
+              decoding="async"
               style={{
                 position: 'absolute',
                 top: 4,
@@ -334,6 +335,7 @@ export function EnemyStageView({
               src={HUD_UI_ASSETS.targetBracket}
               alt=""
               aria-hidden="true"
+              decoding="async"
               style={{
                 position: 'absolute',
                 top: 4,
@@ -349,6 +351,7 @@ export function EnemyStageView({
               src={HUD_UI_ASSETS.targetBracket}
               alt=""
               aria-hidden="true"
+              decoding="async"
               style={{
                 position: 'absolute',
                 bottom: 4,
@@ -364,6 +367,7 @@ export function EnemyStageView({
               src={HUD_UI_ASSETS.targetBracket}
               alt=""
               aria-hidden="true"
+              decoding="async"
               style={{
                 position: 'absolute',
                 bottom: 4,
@@ -381,6 +385,7 @@ export function EnemyStageView({
         <img
           src={enemy.spritePath}
           alt={enemy.name}
+          decoding="async"
           style={{
             display: 'block',
             width: 'auto',
@@ -440,4 +445,4 @@ export function EnemyStageView({
       />
     </div>
   );
-}
+});

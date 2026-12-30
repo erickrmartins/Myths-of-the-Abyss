@@ -1,11 +1,12 @@
+import { resolveCharacterCombatAgility } from '../combat/combatEngine';
 import {
-  determineTurnOrder,
-  resolveCharacterCombatAgility,
-} from '../combat/combatEngine';
+  MIN_BATTLES_FOR_PURE_BOSS,
+  resolveEnemyAgilityBonus,
+  resolveMinBattlesForPureBoss,
+} from '../run/challengePacts';
 import type {
   ChallengePactId,
   CharacterState,
-  CombatEnemyState,
   EnemyDefinition,
   GameCatalogs,
   MapNode,
@@ -17,7 +18,11 @@ import type {
 import { type RngState, nextInt, pickOne, shuffle } from '../rng/seededRng';
 
 const LANES = [0, 1, 2] as const;
-export const MIN_BATTLES_FOR_PURE_BOSS = 5;
+export {
+  MIN_BATTLES_FOR_PURE_BOSS,
+  resolveEnemyAgilityBonus,
+  resolveMinBattlesForPureBoss,
+};
 
 export interface MapNodeEncounterPreview {
   enemies: Array<{
@@ -31,50 +36,6 @@ export interface MapNodeEncounterPreview {
   hasBossEscort: boolean;
   bossEscortIds: string[];
   minBattlesForPureBoss: number;
-}
-
-export function resolveMinBattlesForPureBoss(
-  challengePactIds?: readonly ChallengePactId[],
-  catalogs?: GameCatalogs
-): number {
-  let required = MIN_BATTLES_FOR_PURE_BOSS;
-  const pactsCatalog = catalogs?.challengePacts;
-  if (!pactsCatalog || !challengePactIds) {
-    return required;
-  }
-  for (const pactId of challengePactIds) {
-    const pact = Object.prototype.hasOwnProperty.call(pactsCatalog, pactId)
-      ? pactsCatalog[pactId]
-      : undefined;
-    if (pact?.minBattlesForPureBoss !== undefined) {
-      required = Math.max(required, pact.minBattlesForPureBoss);
-    }
-  }
-  return required;
-}
-
-export function resolveEnemyAgilityBonus(
-  challengePactIds?: readonly ChallengePactId[],
-  catalogs?: GameCatalogs
-): number {
-  if (!challengePactIds || challengePactIds.length === 0) {
-    return 0;
-  }
-  const pactsCatalog = catalogs?.challengePacts;
-  const uniquePacts = new Set(challengePactIds);
-  if (!pactsCatalog) {
-    return uniquePacts.has('PACT_HASTE') ? 1 : 0;
-  }
-  let bonus = 0;
-  for (const pactId of uniquePacts) {
-    const pact = Object.prototype.hasOwnProperty.call(pactsCatalog, pactId)
-      ? pactsCatalog[pactId]
-      : undefined;
-    if (pact?.enemyAgilityBonus) {
-      bonus += pact.enemyAgilityBonus;
-    }
-  }
-  return bonus;
 }
 
 /**
@@ -109,7 +70,6 @@ export function previewMapNodeEncounter(
   catalogs: GameCatalogs
 ): MapNodeEncounterPreview {
   const myth = catalogs.myths[node.mythId];
-  const agilityBonus = resolveEnemyAgilityBonus(state.challengePactIds, catalogs);
   const minBattlesForPureBoss = resolveMinBattlesForPureBoss(
     state.challengePactIds,
     catalogs
@@ -121,6 +81,25 @@ export function previewMapNodeEncounter(
       : isBoss && myth
       ? [myth.bossEnemyId]
       : [];
+  const playerAgility = resolveCharacterCombatAgility(
+    state.character,
+    catalogs.divineElements,
+    catalogs.mutations
+  );
+  if (baseEnemyIds.length === 0 && !isBoss) {
+    return {
+      enemies: [],
+      playerAgility,
+      maxEnemyAgility: 0,
+      turnOrder: 'PLAYER_FIRST',
+      enemyActsFirst: false,
+      hasBossEscort: false,
+      bossEscortIds: [],
+      minBattlesForPureBoss,
+    };
+  }
+
+  const agilityBonus = resolveEnemyAgilityBonus(state.challengePactIds, catalogs);
   const bossEscortIds = isBoss
     ? resolveBossEscortEnemyIds(
         myth,
@@ -132,38 +111,24 @@ export function previewMapNodeEncounter(
   const previewIds =
     bossEscortIds.length > 0 ? [...baseEnemyIds, ...bossEscortIds] : baseEnemyIds;
 
-  const enemies = previewIds
-    .map((id) => catalogs.enemies[id])
-    .filter((def): def is EnemyDefinition => Boolean(def))
-    .map((definition) => ({
-      definition,
-      effectiveAgility: definition.agility + agilityBonus,
-    }));
+  const enemies: MapNodeEncounterPreview['enemies'] = [];
+  let maxEnemyAgility = 0;
+  for (const id of previewIds) {
+    const definition = catalogs.enemies[id];
+    if (!definition) continue;
+    const effectiveAgility = definition.agility + agilityBonus;
+    enemies.push({ definition, effectiveAgility });
+    if (effectiveAgility > maxEnemyAgility) {
+      maxEnemyAgility = effectiveAgility;
+    }
+  }
 
-  const playerAgility = resolveCharacterCombatAgility(
-    state.character,
-    catalogs.divineElements,
-    catalogs.mutations
-  );
-  const maxEnemyAgility = enemies.reduce(
-    (max, item) => Math.max(max, item.effectiveAgility),
-    0
-  );
-  const mockCombatEnemies: CombatEnemyState[] = enemies.map((item, idx) => ({
-    instanceId: `preview-${idx}-${item.definition.id}`,
-    definitionId: item.definition.id,
-    name: item.definition.name,
-    category: item.definition.category,
-    hp: item.definition.maxHp,
-    maxHp: item.definition.maxHp,
-    agility: item.effectiveAgility,
-    block: 0,
-    spritePath: item.definition.spritePath,
-    statuses: { POISON: 0, BURN: 0, STRENGTH: 0, WEAK: 0 },
-    intents: item.definition.intents,
-    currentIntentIndex: 0,
-  }));
-  const turnOrder = determineTurnOrder(playerAgility, mockCombatEnemies);
+  const turnOrder: TurnOrder =
+    enemies.length === 0
+      ? 'PLAYER_FIRST'
+      : playerAgility >= maxEnemyAgility
+      ? 'PLAYER_FIRST'
+      : 'ENEMY_FIRST';
 
   return {
     enemies,
@@ -352,17 +317,70 @@ function buildProceduralMythMapNodes(
     }
   }
 
-  const combatTemplates = myth.hexes.filter((h) => h.type === 'COMBAT' && h.enemyIds?.length);
-  const soloTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) === 1);
-  const doubleTemplates = combatTemplates.filter((h) => (h.enemyIds?.length ?? 0) > 1);
-  const entryTemplate = myth.hexes.find((h) => h.hexNumber === 1);
-  const eliteTemplate = myth.hexes.find((h) => h.type === 'ELITE');
-  const shopTemplate = myth.hexes.find((h) => h.type === 'SHOP');
-  const eventTemplate = myth.hexes.find((h) => h.type === 'EVENT');
-  const prepTemplate =
-    myth.hexes.find((h) => h.type === 'PREPARATION' && h.hexNumber === 9) ??
-    myth.hexes.find((h) => h.type === 'PREPARATION');
-  const bossTemplate = myth.hexes.find((h) => h.type === 'BOSS');
+  type HexTemplate = MythDefinition['hexes'][number];
+  const combatTemplates: HexTemplate[] = [];
+  const soloTemplates: HexTemplate[] = [];
+  const doubleTemplates: HexTemplate[] = [];
+  let entryTemplate: HexTemplate | undefined;
+  let eliteTemplate: HexTemplate | undefined;
+  let shopTemplate: HexTemplate | undefined;
+  let eventTemplate: HexTemplate | undefined;
+  let prepHex9Template: HexTemplate | undefined;
+  let prepFallbackTemplate: HexTemplate | undefined;
+  let bossTemplate: HexTemplate | undefined;
+
+  for (const h of myth.hexes) {
+    if (!entryTemplate && h.hexNumber === 1) {
+      entryTemplate = h;
+    }
+    switch (h.type) {
+      case 'COMBAT':
+        if (h.enemyIds && h.enemyIds.length > 0) {
+          combatTemplates.push(h);
+          if (h.enemyIds.length === 1) {
+            soloTemplates.push(h);
+          } else {
+            doubleTemplates.push(h);
+          }
+        }
+        break;
+      case 'ELITE':
+        if (!eliteTemplate) eliteTemplate = h;
+        break;
+      case 'SHOP':
+        if (!shopTemplate) shopTemplate = h;
+        break;
+      case 'EVENT':
+        if (!eventTemplate) eventTemplate = h;
+        break;
+      case 'PREPARATION':
+        if (!prepHex9Template && h.hexNumber === 9) prepHex9Template = h;
+        if (!prepFallbackTemplate) prepFallbackTemplate = h;
+        break;
+      case 'BOSS':
+        if (!bossTemplate) bossTemplate = h;
+        break;
+    }
+  }
+  const prepTemplate = prepHex9Template ?? prepFallbackTemplate;
+
+  const hoistedEventPool: string[] = [...myth.eventIds];
+  if (myth.category !== 'MINOR' && catalogs?.events) {
+    const seenEventIds = new Set(hoistedEventPool);
+    for (const ev of Object.values(catalogs.events)) {
+      if (ev.isMutationEvent) {
+        if (options?.enableMutationEvents && !seenEventIds.has(ev.id)) {
+          hoistedEventPool.push(ev.id);
+          seenEventIds.add(ev.id);
+        }
+        continue;
+      }
+      if (ev.mythId === 'shared_key' && !seenEventIds.has(ev.id)) {
+        hoistedEventPool.push(ev.id);
+        seenEventIds.add(ev.id);
+      }
+    }
+  }
 
   const nodes: MapNode[] = [];
   for (let f = 1; f <= 8; f++) {
@@ -387,7 +405,7 @@ function buildProceduralMythMapNodes(
           ? [...(edges.get(f)?.get(l) ?? [])].map((nl) => `${myth.id}-f${f + 1}-l${nl}`)
           : [`${myth.id}-prep`];
 
-      let combatPick: (typeof combatTemplates)[number] | undefined;
+      let combatPick: HexTemplate | undefined;
       if (type === 'COMBAT' && floorPool.length > 0) {
         const picked = pickOne(floorPool, currentRng);
         currentRng = picked.nextRng;
@@ -407,22 +425,8 @@ function buildProceduralMythMapNodes(
 
       let rolledEventId: string | undefined;
       if (type === 'EVENT') {
-        const eventPool = [...myth.eventIds];
-        if (myth.category !== 'MINOR' && catalogs?.events) {
-          for (const ev of Object.values(catalogs.events)) {
-            if (ev.isMutationEvent) {
-              if (options?.enableMutationEvents && !eventPool.includes(ev.id)) {
-                eventPool.push(ev.id);
-              }
-              continue;
-            }
-            if (ev.mythId === 'shared_key' && !eventPool.includes(ev.id)) {
-              eventPool.push(ev.id);
-            }
-          }
-        }
-        if (eventPool.length > 0) {
-          const pickedEvent = pickOne(eventPool, currentRng);
+        if (hoistedEventPool.length > 0) {
+          const pickedEvent = pickOne(hoistedEventPool, currentRng);
           currentRng = pickedEvent.nextRng;
           rolledEventId = pickedEvent.item;
         } else {

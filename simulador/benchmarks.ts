@@ -9,7 +9,7 @@ import type {
   RelicInstance,
   RelicTrigger,
 } from '../src/core/types';
-import { simulateCampaign, simulateSingleCombat, type CampaignSimulationOutcome } from './engine';
+import { simulateCampaign, simulateSingleCombat } from './engine';
 import type { SimProfile } from './profiles';
 
 export interface EnemyAggregateStats {
@@ -237,49 +237,73 @@ export function runCampaignBenchmarks(
   const act2Snapshots: CharacterState[] = [];
 
   for (const profile of profiles) {
-    const outcomes: CampaignSimulationOutcome[] = [];
+    let wins = 0;
+    let lossesCount = 0;
+    let act1Clears = 0;
+    let act2Clears = 0;
+    let escorts = 0;
+    let sumBattlesWon = 0;
+    let sumEliteWins = 0;
+    let sumBossWins = 0;
+    let sumDeckSize = 0;
+    let sumRelics = 0;
+    let sumGoldEarned = 0;
+    let sumAmbushDamage = 0;
+    let sumCombatTurns = 0;
+    const killers = new Map<string, number>();
+    const routeMap = new Map<string, { runs: number; wins: number }>();
+    const cardAppearance = new Map<string, { runs: number; wins: number }>();
+
     for (let i = 0; i < runsPerProfile; i++) {
-      const out = simulateCampaign({
+      const o = simulateCampaign({
         seed: baseSeed + i + 1,
         profile,
         catalogs,
         openingBonus,
       });
-      outcomes.push(out);
-      if (out.actSnapshots.afterMyth1) act1Snapshots.push(out.actSnapshots.afterMyth1);
-      if (out.actSnapshots.afterMyth2) act2Snapshots.push(out.actSnapshots.afterMyth2);
-    }
+      if (o.actSnapshots.afterMyth1) act1Snapshots.push(o.actSnapshots.afterMyth1);
+      if (o.actSnapshots.afterMyth2) act2Snapshots.push(o.actSnapshots.afterMyth2);
 
-    const wins = outcomes.filter((o) => o.won).length;
-    const act1Clears = outcomes.filter((o) => o.mythsCleared >= 1).length;
-    const act2Clears = outcomes.filter((o) => o.mythsCleared >= 2).length;
-    const escorts = outcomes.filter((o) => o.bossEscortsTriggered > 0).length;
+      if (o.won) {
+        wins += 1;
+      } else {
+        lossesCount += 1;
+        const k = `${o.defeatedByName ?? 'Desconhecido'} (${o.finalMythId})`;
+        killers.set(k, (killers.get(k) ?? 0) + 1);
+      }
+      if (o.mythsCleared >= 1) act1Clears += 1;
+      if (o.mythsCleared >= 2) act2Clears += 1;
+      if (o.bossEscortsTriggered > 0) escorts += 1;
 
-    const killers = new Map<string, number>();
-    const losses = outcomes.filter((o) => !o.won);
-    for (const l of losses) {
-      const k = `${l.defeatedByName ?? 'Desconhecido'} (${l.finalMythId})`;
-      killers.set(k, (killers.get(k) ?? 0) + 1);
-    }
+      sumBattlesWon += o.totalBattlesWon;
+      sumEliteWins += o.eliteWins;
+      sumBossWins += o.bossWins;
+      sumDeckSize += o.finalDeckSize;
+      sumRelics += o.relicCount;
+      sumGoldEarned += o.goldEarned;
+      sumAmbushDamage += o.totalAmbushDamage;
+      sumCombatTurns += o.totalTurnsInCombats;
 
-    const routeMap = new Map<string, { runs: number; wins: number }>();
-    const cardAppearance = new Map<string, { runs: number; wins: number }>();
-
-    for (const o of outcomes) {
       const routeKey = o.mythOrder
         .map((id) => catalogs.myths[id]?.name.split(' ').slice(-1)[0] ?? id)
         .join(' → ');
-      const cur = routeMap.get(routeKey) ?? { runs: 0, wins: 0 };
-      cur.runs += 1;
-      if (o.won) cur.wins += 1;
-      routeMap.set(routeKey, cur);
+      let curRoute = routeMap.get(routeKey);
+      if (!curRoute) {
+        curRoute = { runs: 0, wins: 0 };
+        routeMap.set(routeKey, curRoute);
+      }
+      curRoute.runs += 1;
+      if (o.won) curRoute.wins += 1;
 
       const seenCards = new Set(o.finalDeckCardIds);
       for (const cid of seenCards) {
-        const cc = cardAppearance.get(cid) ?? { runs: 0, wins: 0 };
+        let cc = cardAppearance.get(cid);
+        if (!cc) {
+          cc = { runs: 0, wins: 0 };
+          cardAppearance.set(cid, cc);
+        }
         cc.runs += 1;
         if (o.won) cc.wins += 1;
-        cardAppearance.set(cid, cc);
       }
     }
 
@@ -298,27 +322,24 @@ export function runCampaignBenchmarks(
       }))
       .sort((a, b) => b.winRate - a.winRate);
 
-    const avg = (fn: (o: CampaignSimulationOutcome) => number) =>
-      outcomes.reduce((s, o) => s + fn(o), 0) / outcomes.length;
-
     byProfile[profile] = {
-      winRate: (wins / outcomes.length) * 100,
-      act1ClearRate: (act1Clears / outcomes.length) * 100,
-      act2ClearRate: (act2Clears / outcomes.length) * 100,
-      avgBattlesWon: avg((o) => o.totalBattlesWon),
-      avgEliteWins: avg((o) => o.eliteWins),
-      avgBossWins: avg((o) => o.bossWins),
-      escortRatePerRun: (escorts / outcomes.length) * 100,
-      avgDeckSize: avg((o) => o.finalDeckSize),
-      avgRelics: avg((o) => o.relicCount),
-      avgGoldEarned: avg((o) => o.goldEarned),
-      avgAmbushDamage: avg((o) => o.totalAmbushDamage),
-      avgCombatTurns: avg((o) => o.totalTurnsInCombats),
+      winRate: (wins / runsPerProfile) * 100,
+      act1ClearRate: (act1Clears / runsPerProfile) * 100,
+      act2ClearRate: (act2Clears / runsPerProfile) * 100,
+      avgBattlesWon: sumBattlesWon / runsPerProfile,
+      avgEliteWins: sumEliteWins / runsPerProfile,
+      avgBossWins: sumBossWins / runsPerProfile,
+      escortRatePerRun: (escorts / runsPerProfile) * 100,
+      avgDeckSize: sumDeckSize / runsPerProfile,
+      avgRelics: sumRelics / runsPerProfile,
+      avgGoldEarned: sumGoldEarned / runsPerProfile,
+      avgAmbushDamage: sumAmbushDamage / runsPerProfile,
+      avgCombatTurns: sumCombatTurns / runsPerProfile,
       topKillers: [...killers.entries()]
         .map(([killer, count]) => ({
           killer,
           count,
-          pct: losses.length > 0 ? (count / losses.length) * 100 : 0,
+          pct: lossesCount > 0 ? (count / lossesCount) * 100 : 0,
         }))
         .sort((a, b) => b.count - a.count)
         .slice(0, 12),
@@ -338,17 +359,35 @@ export function runCampaignBenchmarks(
       };
     }
     const n = arr.length;
+    let sumHp = 0;
+    let sumMaxHp = 0;
+    let sumStr = 0;
+    let sumAgi = 0;
+    let sumInt = 0;
+    let sumCon = 0;
+    let sumDeck = 0;
+    let sumRelics = 0;
+    for (const c of arr) {
+      sumHp += c.hp;
+      sumMaxHp += c.maxHp;
+      sumStr += c.stats.strength;
+      sumAgi += c.stats.agility;
+      sumInt += c.stats.intellect;
+      sumCon += c.stats.constitution;
+      sumDeck += c.deck.length;
+      sumRelics += c.relics.length;
+    }
     return {
-      hp: arr.reduce((s, c) => s + c.hp, 0) / n,
-      maxHp: arr.reduce((s, c) => s + c.maxHp, 0) / n,
+      hp: sumHp / n,
+      maxHp: sumMaxHp / n,
       stats: {
-        strength: arr.reduce((s, c) => s + c.stats.strength, 0) / n,
-        agility: arr.reduce((s, c) => s + c.stats.agility, 0) / n,
-        intellect: arr.reduce((s, c) => s + c.stats.intellect, 0) / n,
-        constitution: arr.reduce((s, c) => s + c.stats.constitution, 0) / n,
+        strength: sumStr / n,
+        agility: sumAgi / n,
+        intellect: sumInt / n,
+        constitution: sumCon / n,
       },
-      deckSize: arr.reduce((s, c) => s + c.deck.length, 0) / n,
-      relics: arr.reduce((s, c) => s + c.relics.length, 0) / n,
+      deckSize: sumDeck / n,
+      relics: sumRelics / n,
     };
   };
 

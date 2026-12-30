@@ -80,14 +80,17 @@ function isValidCardDef(card: unknown): boolean {
   );
 }
 
-function isValidDeckCardInstance(card: unknown): boolean {
+function isValidDeckCardInstance(
+  card: unknown,
+  cardsCatalog: GameCatalogs['cards'] = GAME_CATALOGS.cards
+): boolean {
   return (
     isPlainRecord(card) &&
     typeof card.uid === 'string' &&
     card.uid.length > 0 &&
     typeof card.cardId === 'string' &&
     card.cardId.length > 0 &&
-    Object.prototype.hasOwnProperty.call(GAME_CATALOGS.cards, card.cardId) &&
+    Object.prototype.hasOwnProperty.call(cardsCatalog, card.cardId) &&
     (card.upgraded === undefined || typeof card.upgraded === 'boolean')
   );
 }
@@ -115,7 +118,10 @@ function isValidRelic(relic: unknown): boolean {
  * schemaVersion compatibility, nested character fields, RNG cursor, map nodes, and
  * phase-specific non-null substates.
  */
-export function isValidSavedRun(raw: unknown): raw is RunState {
+export function isValidSavedRun(
+  raw: unknown,
+  catalogs: GameCatalogs = GAME_CATALOGS
+): raw is RunState {
   if (!isPlainRecord(raw)) return false;
   if (!isSupportedSchemaVersion(raw.schemaVersion, SAVE_SCHEMA_VERSION)) {
     return false;
@@ -143,7 +149,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     raw.preparedOfferingId !== undefined &&
     (typeof raw.preparedOfferingId !== 'string' ||
       !Object.prototype.hasOwnProperty.call(
-        GAME_CATALOGS.preparedOfferings ?? {},
+        catalogs.preparedOfferings ?? {},
         raw.preparedOfferingId
       ))
   ) {
@@ -153,7 +159,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     raw.challengePactIds !== undefined &&
     (!Array.isArray(raw.challengePactIds) ||
       !raw.challengePactIds.every((id) =>
-        isChallengePactId(id, GAME_CATALOGS.challengePacts)
+        isChallengePactId(id, catalogs.challengePacts)
       ))
   ) {
     return false;
@@ -198,7 +204,7 @@ export function isValidSavedRun(raw: unknown): raw is RunState {
     (char.keyCharges !== undefined && !isFiniteNumber(char.keyCharges, 0)) ||
     !Array.isArray(char.deck) ||
     char.deck.length === 0 ||
-    !char.deck.every(isValidDeckCardInstance)
+    !char.deck.every((entry) => isValidDeckCardInstance(entry, catalogs.cards))
   ) {
     return false;
   }
@@ -374,7 +380,7 @@ export function loadSavedRun(catalogs: GameCatalogs = GAME_CATALOGS): RunState |
   try {
     const parsed: unknown = JSON.parse(raw);
     const migrated = migrateSavedRun(parsed, catalogs);
-    return isValidSavedRun(migrated) ? migrated : null;
+    return isValidSavedRun(migrated, catalogs) ? migrated : null;
   } catch {
     return null;
   }
@@ -466,9 +472,10 @@ export function recordCompletedRun(summary: RunSummary): RunHistoryState {
  * directly into HISTORY_STORAGE_KEY without bloating saved RunState snapshots (#109).
  */
 export function recordCodexDiscovery(
-  patch: CodexDiscoveryPatch
+  patch: CodexDiscoveryPatch,
+  baseHistory?: RunHistoryState
 ): RunHistoryState {
-  const current = loadRunHistory();
+  const current = baseHistory ?? loadRunHistory();
   const next = mergeCodexDiscovery(current, patch);
   if (next === current) {
     return current;

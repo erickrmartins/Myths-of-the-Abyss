@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { rollOpeningEchoChoices } from '../../core/run/openingEchoes';
 import type {
   ChallengePactId,
@@ -6,12 +6,15 @@ import type {
   RunPhase,
 } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
-import { CodexModal } from '../components/CodexModal';
 import { ModalDialog } from '../components/ModalDialog';
 import { useGame } from '../context/GameContext';
 import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { usePwaLifecycle } from '../hooks/usePwaLifecycle';
-import { clearRevealedMyths } from './MapScreen';
+import { clearRevealedMyths } from '../state/revealedMyths';
+
+const CodexModal = lazy(() =>
+  import('../components/CodexModal').then((m) => ({ default: m.CodexModal }))
+);
 
 export type ContinueStrategy = 'RESUME_MEMORY' | 'LOAD_SAVED' | 'NONE';
 
@@ -108,13 +111,23 @@ export function StartScreen() {
   }, [echoChoices, selectedEchoId]);
 
   useEffect(() => {
-    if (!showChronicle) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowChronicle(false);
+    if (typeof Image === 'undefined') return;
+    const warmAssets = [
+      HISTORY_INTRO_IMAGE,
+      './assets/ui/limbo/map_parchment.png',
+      './assets/ui/limbo/card_frame_base.png',
+      './assets/characters/shadow.png',
+    ];
+    const imgs = warmAssets.map((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      return img;
+    });
+    return () => {
+      imgs.length = 0;
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showChronicle]);
+  }, []);
 
   const handleSelectOpeningBonus = (bonus: 'NONE' | 'GOLD' | 'AGILITY') => {
     setSelectedEchoId(undefined);
@@ -248,6 +261,7 @@ export function StartScreen() {
           <img
             src={TITLE_SCREEN_IMAGE}
             alt=""
+            decoding="async"
             style={{
               height: '100dvh',
               width: 'auto',
@@ -443,8 +457,7 @@ export function StartScreen() {
           }}
           topOffset={0}
           zIndex="var(--z-pause-modal, 65)"
-          background="rgba(5, 6, 8, 0.88)"
-          backdropBlur={4}
+          background="rgba(5, 6, 8, 0.92)"
           padding="20px"
           ariaLabelledBy="run-setup-title"
           testId="run-setup-modal"
@@ -778,6 +791,7 @@ export function StartScreen() {
             <img
               src={HISTORY_INTRO_IMAGE}
               alt="A Sombra sobe as ruínas antigas, toca a Chave brilhante e é tragada pelo portal para o Abismo."
+              decoding="async"
               style={{
                 flex: '1 1 auto',
                 minHeight: 0,
@@ -854,11 +868,13 @@ export function StartScreen() {
       )}
 
       {showChronicle && (
-        <CodexModal
-          catalogs={catalogs}
-          runHistory={runHistory}
-          onClose={() => setShowChronicle(false)}
-        />
+        <Suspense fallback={null}>
+          <CodexModal
+            catalogs={catalogs}
+            runHistory={runHistory}
+            onClose={() => setShowChronicle(false)}
+          />
+        </Suspense>
       )}
     </main>
   );

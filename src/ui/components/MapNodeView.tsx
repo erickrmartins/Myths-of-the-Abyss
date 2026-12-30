@@ -1,4 +1,8 @@
-import { previewMapNodeEncounter } from '../../core/map/mapEngine';
+import { memo } from 'react';
+import {
+  previewMapNodeEncounter,
+  type MapNodeEncounterPreview,
+} from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
 import { useGame } from '../context/GameContext';
 import { HUD_UI_ASSETS } from './GameIcons';
@@ -7,8 +11,9 @@ interface MapNodeViewProps {
   node: MapNode;
   bypassActive: boolean;
   canBypassToNode: boolean;
+  encounterPreview?: MapNodeEncounterPreview;
   readOnly?: boolean;
-  onSelect: (useBypass: boolean) => void;
+  onSelect: (nodeId: string, useBypass: boolean) => void;
   onInspect?: (node: MapNode | null) => void;
 }
 
@@ -33,7 +38,7 @@ const GLYPH_SRC: Record<MapNode['type'], string> = {
 /**
  * Renders minimalist Playdead LIMBO dry-chalk etched map node glyph icons.
  */
-export function MapTypeGlyph({
+export const MapTypeGlyph = memo(function MapTypeGlyph({
   type,
   size = 24,
 }: {
@@ -45,6 +50,7 @@ export function MapTypeGlyph({
       src={GLYPH_SRC[type]}
       alt=""
       aria-hidden="true"
+      decoding="async"
       style={{
         width: `${size}px`,
         height: `${size}px`,
@@ -52,21 +58,20 @@ export function MapTypeGlyph({
         display: 'inline-block',
         flexShrink: 0,
         pointerEvents: 'none',
-        filter:
-          'contrast(1.06) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.88))',
       }}
     />
   );
-}
+});
 
 /**
  * Box-free painted glyph node placed directly onto the parchment scroll.
  * Completed nodes show a hand-brushed dry ink circle; current available node glows clearly.
  */
-export function MapNodeView({
+export const MapNodeView = memo(function MapNodeView({
   node,
   bypassActive,
   canBypassToNode,
+  encounterPreview,
   readOnly = false,
   onSelect,
   onInspect,
@@ -79,7 +84,7 @@ export function MapNodeView({
   const isBoss = node.type === 'BOSS';
   const size = isBoss ? 60 : 38;
 
-  const preview = previewMapNodeEncounter(node, state, catalogs);
+  const preview = encounterPreview ?? previewMapNodeEncounter(node, state, catalogs);
   const {
     enemies: previewEntries,
     playerAgility,
@@ -113,7 +118,7 @@ export function MapNodeView({
     <button
       type="button"
       disabled={!clickable}
-      onClick={() => clickable && onSelect(Boolean(isAvailableBypass && !isAvailableNormal))}
+      onClick={() => clickable && onSelect(node.id, Boolean(isAvailableBypass && !isAvailableNormal))}
       onMouseEnter={() => onInspect?.(node)}
       onMouseLeave={() => onInspect?.(null)}
       onFocus={() => onInspect?.(node)}
@@ -160,6 +165,7 @@ export function MapNodeView({
             src={HUD_UI_ASSETS.mapCompletedRing}
             alt=""
             aria-hidden="true"
+            decoding="async"
             style={{
               position: 'absolute',
               width: isBoss ? 66 : 46,
@@ -247,4 +253,4 @@ export function MapNodeView({
       </span>
     </button>
   );
-}
+});

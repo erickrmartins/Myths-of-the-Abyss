@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { resolveDeckCard } from '../../core/deck/deckService';
 import { resolvePreparationHealRatio } from '../../core/events/preparationEngine';
 import { playCombatSfx, playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
+import { DeckUpgradeGrid } from '../components/DeckUpgradeGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
@@ -228,17 +228,18 @@ export function PreparationScreen() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 transform: hoveredOption === 'HEAL' ? 'scale(1.06)' : undefined,
-                filter:
+                boxShadow:
                   hoveredOption === 'HEAL'
-                    ? 'drop-shadow(0 0 12px rgba(207, 212, 214, 0.48)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
-                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
-                transition: 'transform 140ms ease, filter 140ms ease',
+                    ? '0 0 14px rgba(207, 212, 214, 0.35)'
+                    : '0 8px 18px rgba(0,0,0,0.65)',
+                transition: 'transform 140ms ease, box-shadow 140ms ease',
               }}
             >
               <img
                 src={HUD_UI_ASSETS.prepMedallionRest}
                 alt=""
                 aria-hidden="true"
+                decoding="async"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
             </div>
@@ -285,17 +286,18 @@ export function PreparationScreen() {
                 justifyContent: 'center',
                 opacity: deckTooSmall ? 0.5 : 1,
                 transform: hoveredOption === 'GACHA' && !deckTooSmall ? 'scale(1.06)' : undefined,
-                filter:
+                boxShadow:
                   hoveredOption === 'GACHA' && !deckTooSmall
-                    ? 'drop-shadow(0 0 12px rgba(207, 212, 214, 0.48)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
-                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
-                transition: 'transform 140ms ease, filter 140ms ease',
+                    ? '0 0 14px rgba(207, 212, 214, 0.35)'
+                    : '0 8px 18px rgba(0,0,0,0.65)',
+                transition: 'transform 140ms ease, box-shadow 140ms ease',
               }}
             >
               <img
                 src={HUD_UI_ASSETS.prepMedallionGacha}
                 alt=""
                 aria-hidden="true"
+                decoding="async"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
             </div>
@@ -350,11 +352,11 @@ export function PreparationScreen() {
                   hoveredOption === 'UPGRADE' && upgradableCards.length > 0
                     ? 'scale(1.06)'
                     : undefined,
-                filter:
+                boxShadow:
                   hoveredOption === 'UPGRADE' && upgradableCards.length > 0
-                    ? 'drop-shadow(0 0 14px rgba(158, 125, 74, 0.55)) drop-shadow(0 8px 18px rgba(0,0,0,0.88))'
-                    : 'drop-shadow(0 8px 18px rgba(0,0,0,0.88))',
-                transition: 'transform 140ms ease, filter 140ms ease',
+                    ? '0 0 14px rgba(158, 125, 74, 0.48)'
+                    : '0 8px 18px rgba(0,0,0,0.65)',
+                transition: 'transform 140ms ease, box-shadow 140ms ease',
               }}
             >
               <span
@@ -429,7 +431,7 @@ export function PreparationScreen() {
           pointerEvents: 'none',
         }}
       >
-        <div style={{ filter: 'drop-shadow(0 12px 24px #000)' }}>
+        <div>
           <ShadowLayeredSprite
             baseSpritePath={catalogs.races[state.character.raceId].baseSpritePath}
             wispFramePaths={catalogs.races[state.character.raceId].shadowWispFrames}
@@ -443,6 +445,7 @@ export function PreparationScreen() {
         <img
           src={HUD_UI_ASSETS.prepBrazier}
           alt="Braseiro do Santuário"
+          decoding="async"
           style={{
             width: isCompactHeight ? 96 : 'clamp(140px, 24vw, 220px)',
             height: isCompactHeight ? 96 : 'clamp(140px, 24vw, 220px)',
@@ -515,60 +518,22 @@ export function PreparationScreen() {
           }
         >
           <RibbonTitle title="Temperar na Névoa — Escolha 1 Carta (+)" />
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 18,
-              width: '100%',
-              alignItems: 'center',
+          <DeckUpgradeGrid
+            entries={upgradableCards}
+            cardsCatalog={catalogs.cards}
+            stats={state.character.stats}
+            keyPrefix="prep-upg"
+            pairTestIdPrefix="prep-upgrade-pair"
+            confirmLabel="Temperar ◆+"
+            onUpgrade={(entry) => {
+              playCombatSfx('STATUS');
+              dispatch({
+                type: 'CHOOSE_PREPARATION_UPGRADE',
+                cardUid: entry.uid,
+              });
+              setChoosingUpgradeCard(false);
             }}
-          >
-            {upgradableCards.map((entry) => {
-              const beforeCard = resolveDeckCard(entry, catalogs.cards);
-              const afterCard = resolveDeckCard(
-                { ...entry, upgraded: true },
-                catalogs.cards
-              );
-              if (!beforeCard || !afterCard) return null;
-              return (
-                <div
-                  key={`${entry.uid}-prep-upg`}
-                  data-testid={`prep-upgrade-pair-${entry.cardId}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    padding: '10px 16px',
-                    borderRadius: 6,
-                    background: 'rgba(12, 13, 16, 0.85)',
-                    border: '1px solid rgba(158, 125, 74, 0.35)',
-                  }}
-                >
-                  <CardView card={beforeCard} stats={state.character.stats} disabled />
-                  <span style={{ fontSize: '1.3rem', fontWeight: 700, color: '#9e7d4a' }}>
-                    →
-                  </span>
-                  <CardView
-                    card={afterCard}
-                    stats={state.character.stats}
-                    playable
-                    footerLabel="Temperar ◆+"
-                    onClick={() => {
-                      playCombatSfx('STATUS');
-                      dispatch({
-                        type: 'CHOOSE_PREPARATION_UPGRADE',
-                        cardUid: entry.uid,
-                      });
-                      setChoosingUpgradeCard(false);
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          />
         </ModalDialog>
       )}
     </main>

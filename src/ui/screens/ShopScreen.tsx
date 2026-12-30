@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { resolveDeckCard } from '../../core/deck/deckService';
 import {
   SHOP_CARD_UPGRADE_PRICE,
   SHOP_REROLL_PRICE,
@@ -7,6 +6,7 @@ import {
 import { playUiSfx } from '../audio/soundEngine';
 import { CardView } from '../components/CardView';
 import { DeckCardGrid } from '../components/DeckCardGrid';
+import { DeckUpgradeGrid } from '../components/DeckUpgradeGrid';
 import { CornerBannerBtn, RibbonTitle } from '../components/DiegeticUi';
 import { GoldIcon, HUD_UI_ASSETS, RerollIcon } from '../components/GameIcons';
 import { ModalDialog } from '../components/ModalDialog';
@@ -65,13 +65,13 @@ export function ShopScreen() {
           flexDirection: 'column',
           gap: 12,
           position: 'relative',
-          filter: 'drop-shadow(0 24px 48px rgba(0,0,0,0.92))',
         }}
       >
         <img
           src={HUD_UI_ASSETS.shopMerchantRug}
           alt=""
           aria-hidden="true"
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -79,7 +79,7 @@ export function ShopScreen() {
             height: '100%',
             objectFit: 'fill',
             pointerEvents: 'none',
-            filter: 'brightness(0.68) contrast(1.08)',
+            filter: 'brightness(0.68) contrast(1.08) drop-shadow(0 20px 40px rgba(0,0,0,0.9))',
             zIndex: 0,
           }}
         />
@@ -664,57 +664,19 @@ export function ShopScreen() {
           }
         >
           <RibbonTitle title={`Escolha uma Carta para Temperar (${upgradePrice} Ouro)`} />
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 18,
-              width: '100%',
-              alignItems: 'center',
+          <DeckUpgradeGrid
+            entries={upgradableCards}
+            cardsCatalog={catalogs.cards}
+            stats={state.character.stats}
+            keyPrefix="shop-upg"
+            pairTestIdPrefix="shop-upgrade-pair"
+            confirmLabel="Confirmar ◆+"
+            onUpgrade={(entry) => {
+              playUiSfx('SHOP_BUY');
+              dispatch({ type: 'UPGRADE_SHOP_CARD', cardUid: entry.uid });
+              setSelectingUpgrade(false);
             }}
-          >
-            {upgradableCards.map((entry) => {
-              const beforeCard = resolveDeckCard(entry, catalogs.cards);
-              const afterCard = resolveDeckCard(
-                { ...entry, upgraded: true },
-                catalogs.cards
-              );
-              if (!beforeCard || !afterCard) return null;
-              return (
-                <div
-                  key={`${entry.uid}-shop-upg`}
-                  data-testid={`shop-upgrade-pair-${entry.cardId}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    padding: '10px 16px',
-                    borderRadius: 6,
-                    background: 'rgba(12, 13, 16, 0.85)',
-                    border: '1px solid rgba(158, 125, 74, 0.35)',
-                  }}
-                >
-                  <CardView card={beforeCard} stats={state.character.stats} disabled />
-                  <span style={{ fontSize: '1.3rem', fontWeight: 700, color: '#9e7d4a' }}>
-                    →
-                  </span>
-                  <CardView
-                    card={afterCard}
-                    stats={state.character.stats}
-                    playable
-                    footerLabel="Confirmar ◆+"
-                    onClick={() => {
-                      playUiSfx('SHOP_BUY');
-                      dispatch({ type: 'UPGRADE_SHOP_CARD', cardUid: entry.uid });
-                      setSelectingUpgrade(false);
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          />
         </ModalDialog>
       )}
     </main>

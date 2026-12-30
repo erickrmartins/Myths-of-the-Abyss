@@ -62,9 +62,9 @@ function chooseTargetEnemy(
   combat: CombatState,
   character: CharacterState,
   profile: SimProfile,
-  rng: RngState
+  rng: RngState,
+  living: readonly CombatEnemyState[]
 ): { targetId: string | undefined; nextRng: RngState } {
-  const living = getLivingEnemies(combat);
   if (living.length === 0) return { targetId: undefined, nextRng: rng };
 
   const needsSingleTarget = card.effects.some((ef) => ef.target === 'ENEMY');
@@ -77,31 +77,11 @@ function chooseTargetEnemy(
     return { targetId: picked.item.instanceId, nextRng: picked.nextRng };
   }
 
-  if (profile === 'agressivo') {
-    const scored = living
-      .map((enemy) => {
-        const preview = previewCardDamageOnEnemy(
-          card,
-          enemy,
-          true,
-          character.stats,
-          combat.playerStatuses
-        );
-        const kills = preview.totalHpDamage >= enemy.hp ? 1000 : 0;
-        const poisonPenalty = (enemy.intents.some((i) => i.statusId === 'POISON') ? 35 : 0);
-        const ehp = enemy.hp + enemy.block;
-        return {
-          id: enemy.instanceId,
-          score: kills + poisonPenalty + getEnemyThreatValue(enemy) * 1.5 - ehp * 0.6,
-        };
-      })
-      .sort((a, b) => b.score - a.score);
-    return { targetId: scored[0].id, nextRng: rng };
-  }
+  let bestEnemy = living[0];
+  let bestScore = -Infinity;
 
-  // defensivo: prioritize eliminating highest threat or poison applier first
-  const scored = living
-    .map((enemy) => {
+  if (profile === 'agressivo') {
+    for (const enemy of living) {
       const preview = previewCardDamageOnEnemy(
         card,
         enemy,
@@ -109,47 +89,55 @@ function chooseTargetEnemy(
         character.stats,
         combat.playerStatuses
       );
-      const kills = preview.totalHpDamage >= enemy.hp ? 1200 : 0;
-      const poisonDanger = enemy.intents.some((i) => i.statusId === 'POISON') ? 60 : 0;
-      const threat = getEnemyThreatValue(enemy) * 4;
-      const ehpPenalty = (enemy.hp + enemy.block) * 0.25;
-      return { id: enemy.instanceId, score: kills + poisonDanger + threat - ehpPenalty };
-    })
-    .sort((a, b) => b.score - a.score);
-  return { targetId: scored[0].id, nextRng: rng };
+      const kills = preview.totalHpDamage >= enemy.hp ? 1000 : 0;
+      const poisonPenalty = enemy.intents.some((i) => i.statusId === 'POISON') ? 35 : 0;
+      const ehp = enemy.hp + enemy.block;
+      const score = kills + poisonPenalty + getEnemyThreatValue(enemy) * 1.5 - ehp * 0.6;
+      if (score > bestScore) {
+        bestScore = score;
+        bestEnemy = enemy;
+      }
+    }
+    return { targetId: bestEnemy.instanceId, nextRng: rng };
+  }
+
+  // defensivo: prioritize eliminating highest threat or poison applier first
+  for (const enemy of living) {
+    const preview = previewCardDamageOnEnemy(
+      card,
+      enemy,
+      true,
+      character.stats,
+      combat.playerStatuses
+    );
+    const kills = preview.totalHpDamage >= enemy.hp ? 1200 : 0;
+    const poisonDanger = enemy.intents.some((i) => i.statusId === 'POISON') ? 60 : 0;
+    const threat = getEnemyThreatValue(enemy) * 4;
+    const ehpPenalty = (enemy.hp + enemy.block) * 0.25;
+    const score = kills + poisonDanger + threat - ehpPenalty;
+    if (score > bestScore) {
+      bestScore = score;
+      bestEnemy = enemy;
+    }
+  }
+  return { targetId: bestEnemy.instanceId, nextRng: rng };
 }
 
 function estimateCardPlayValue(
   instance: CombatCardInstance,
   combat: CombatState,
   character: CharacterState,
-  profile: 'agressivo' | 'defensivo'
+  profile: 'agressivo' | 'defensivo',
+  living: readonly CombatEnemyState[],
+  netHpLoss: number
 ): number {
   const card = instance.definition;
   if (card.costType === 'X' && combat.energy <= 0) {
     return -999;
   }
   const energySpent = card.costType === 'X' ? combat.energy : undefined;
-  const living = getLivingEnemies(combat);
-  const { netHpLoss } = computeTotalEnemyThreat(combat.enemies, combat.playerBlock);
   const missingHp = Math.max(0, character.maxHp - character.hp);
   let score = 0;
-
-  // Estimate best single target damage for card scoring
-  let bestDmg = 0;
-  let canKillNow = false;
-  for (const enemy of living) {
-    const prev = previewCardDamageOnEnemy(
-      card,
-      enemy,
-      true,
-      character.stats,
-      combat.playerStatuses,
-      combat.energy
-    );
-    if (prev.totalHpDamage > bestDmg) bestDmg = prev.totalHpDamage;
-    if (prev.totalHpDamage >= enemy.hp) canKillNow = true;
-  }
 
   let blockVal = 0;
   let healVal = 0;
@@ -159,41 +147,70 @@ function estimateCardPlayValue(
   let strVal = 0;
   let drawVal = 0;
   let energyVal = 0;
+  let hasSingleDamage = false;
+  let hasAoeDamage = false;
+  let allHeal = true;
 
   for (const ef of card.effects) {
+    if (ef.type !== 'HEAL') allHeal = false;
+    if (ef.type === 'DAMAGE') {
+      if (ef.target === 'ALL_ENEMIES') hasAoeDamage = true;
+      else if (ef.target === 'ENEMY') hasSingleDamage = true;
+      continue;
+    }
     const val = resolveCardBaseValue(ef, character.stats, energySpent);
     if (ef.type === 'BLOCK') blockVal += val;
-    if (ef.type === 'HEAL') healVal += Math.min(missingHp, val);
-    if (ef.type === 'DRAW') drawVal += val;
-    if (ef.type === 'GAIN_ENERGY') energyVal += val;
-    if (ef.type === 'APPLY_STATUS') {
+    else if (ef.type === 'HEAL') healVal += Math.min(missingHp, val);
+    else if (ef.type === 'DRAW') drawVal += val;
+    else if (ef.type === 'GAIN_ENERGY') energyVal += val;
+    else if (ef.type === 'APPLY_STATUS') {
       const mult = ef.target === 'ALL_ENEMIES' ? living.length : 1;
       if (ef.statusId === 'WEAK') weakVal += val * mult;
-      if (ef.statusId === 'BURN') burnVal += val * mult;
-      if (ef.statusId === 'POISON') poisonVal += val * mult;
-      if (ef.statusId === 'STRENGTH') strVal += val;
+      else if (ef.statusId === 'BURN') burnVal += val * mult;
+      else if (ef.statusId === 'POISON') poisonVal += val * mult;
+      else if (ef.statusId === 'STRENGTH') strVal += val;
     }
   }
 
-  const aoeMult = card.effects.some((e) => e.type === 'DAMAGE' && e.target === 'ALL_ENEMIES')
-    ? Math.max(1, living.length)
-    : 1;
-  const totalDamageImpact =
-    card.effects.some((e) => e.type === 'DAMAGE' && e.target === 'ALL_ENEMIES')
-      ? living.reduce(
-          (sum, enemy) =>
-            sum +
-            previewCardDamageOnEnemy(
-              card,
-              enemy,
-              false,
-              character.stats,
-              combat.playerStatuses,
-              combat.energy
-            ).totalHpDamage,
-          0
-        )
-      : bestDmg;
+  // Cost efficiency normalization (prefer 0-cost cantrips early, penalize wasted heal-only at full HP)
+  if (allHeal && missingHp === 0) {
+    return -100;
+  }
+
+  let bestDmg = 0;
+  let aoeDmgSum = 0;
+  let canKillNow = false;
+  if (hasAoeDamage || hasSingleDamage) {
+    for (const enemy of living) {
+      const prev = previewCardDamageOnEnemy(
+        card,
+        enemy,
+        true,
+        character.stats,
+        combat.playerStatuses,
+        combat.energy
+      );
+      if (prev.totalHpDamage > bestDmg) bestDmg = prev.totalHpDamage;
+      if (prev.totalHpDamage >= enemy.hp) canKillNow = true;
+      if (hasAoeDamage) {
+        if (!hasSingleDamage) {
+          aoeDmgSum += prev.totalHpDamage;
+        } else {
+          aoeDmgSum += previewCardDamageOnEnemy(
+            card,
+            enemy,
+            false,
+            character.stats,
+            combat.playerStatuses,
+            combat.energy
+          ).totalHpDamage;
+        }
+      }
+    }
+  }
+
+  const aoeMult = hasAoeDamage ? Math.max(1, living.length) : 1;
+  const totalDamageImpact = hasAoeDamage ? aoeDmgSum : bestDmg;
 
   const isLethalThreat = netHpLoss >= character.hp && living.length > 0;
   const effectiveBlockNeeded = Math.max(0, netHpLoss);
@@ -228,10 +245,6 @@ function estimateCardPlayValue(
     score += energyVal * 13 + drawVal * 5.0;
   }
 
-  // Cost efficiency normalization (prefer 0-cost cantrips early, penalize wasted heal-only at full HP)
-  if (card.effects.every((e) => e.type === 'HEAL') && missingHp === 0) {
-    return -100;
-  }
   const costDiv =
     card.costType === 'X'
       ? Math.max(1, combat.energy)
@@ -255,9 +268,36 @@ export function decideCombatAction(
     return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
   }
 
+  if (profile === 'aleatorio') {
+    const playable = combat.hand.filter((card) =>
+      canPlayCardWithEnergy(card.definition, combat.energy)
+    );
+    if (playable.length === 0) {
+      return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
+    }
+    const pickedCard = pickUniform(playable, rng);
+    const targetRes = chooseTargetEnemy(
+      pickedCard.item.definition,
+      combat,
+      character,
+      profile,
+      pickedCard.nextRng,
+      living
+    );
+    return {
+      action: {
+        type: 'PLAY_CARD',
+        cardInstanceId: pickedCard.item.instanceId,
+        targetEnemyInstanceId: targetRes.targetId,
+      },
+      nextRng: targetRes.nextRng,
+    };
+  }
+
+  const { netHpLoss } = computeTotalEnemyThreat(living, combat.playerBlock);
+
   // Ancestral Key signature mechanic (#104): tactical emergency valve (1 charge per Myth)
-  if ((character.keyCharges ?? 1) > 0 && profile !== 'aleatorio') {
-    const { netHpLoss } = computeTotalEnemyThreat(combat.enemies, combat.playerBlock);
+  if ((character.keyCharges ?? 1) > 0) {
     const debuffStacks =
       (combat.playerStatuses.POISON ?? 0) +
       (combat.playerStatuses.BURN ?? 0) +
@@ -281,29 +321,10 @@ export function decideCombatAction(
     return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
   }
 
-  if (profile === 'aleatorio') {
-    const pickedCard = pickUniform(playable, rng);
-    const targetRes = chooseTargetEnemy(
-      pickedCard.item.definition,
-      combat,
-      character,
-      profile,
-      pickedCard.nextRng
-    );
-    return {
-      action: {
-        type: 'PLAY_CARD',
-        cardInstanceId: pickedCard.item.instanceId,
-        targetEnemyInstanceId: targetRes.targetId,
-      },
-      nextRng: targetRes.nextRng,
-    };
-  }
-
   let best = playable[0];
   let bestScore = -Infinity;
   for (const card of playable) {
-    const sc = estimateCardPlayValue(card, combat, character, profile);
+    const sc = estimateCardPlayValue(card, combat, character, profile, living, netHpLoss);
     if (sc > bestScore) {
       bestScore = sc;
       best = card;
@@ -315,7 +336,7 @@ export function decideCombatAction(
     return { action: { type: 'END_PLAYER_TURN' }, nextRng: rng };
   }
 
-  const targetRes = chooseTargetEnemy(best.definition, combat, character, profile, rng);
+  const targetRes = chooseTargetEnemy(best.definition, combat, character, profile, rng, living);
   return {
     action: {
       type: 'PLAY_CARD',
@@ -326,8 +347,13 @@ export function decideCombatAction(
   };
 }
 
-function maxCombatsRemainingFrom(nodeId: string, nodes: readonly MapNode[]): number {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+function createMaxCombatsRemainingResolver(
+  nodes: readonly MapNode[]
+): (nodeId: string) => number {
+  const byId = new Map<string, MapNode>();
+  for (const n of nodes) {
+    byId.set(n.id, n);
+  }
   const memo = new Map<string, number>();
 
   const dfs = (id: string): number => {
@@ -336,13 +362,17 @@ function maxCombatsRemainingFrom(nodeId: string, nodes: readonly MapNode[]): num
     const node = byId.get(id);
     if (!node || node.type === 'BOSS') return 0;
     const selfCount = node.type === 'COMBAT' || node.type === 'ELITE' ? 1 : 0;
-    const bestChild = node.nextNodeIds.reduce((max, nid) => Math.max(max, dfs(nid)), 0);
+    let bestChild = 0;
+    for (const nid of node.nextNodeIds) {
+      const childVal = dfs(nid);
+      if (childVal > bestChild) bestChild = childVal;
+    }
     const ans = selfCount + bestChild;
     memo.set(id, ans);
     return ans;
   };
 
-  return dfs(nodeId);
+  return dfs;
 }
 
 /**
@@ -363,13 +393,20 @@ export function chooseNextMapNode(
     return { nodeId: picked.item.id, nextRng: picked.nextRng };
   }
 
+  if (reachable.length === 1) {
+    return { nodeId: reachable[0].id, nextRng: rng };
+  }
+
   // Prefer nodes keeping >= 5 total battles reachable before the Boss
+  const maxCombatsRemainingFrom = createMaxCombatsRemainingResolver(state.currentMapNodes);
   const safeQuotaNodes = reachable.filter(
-    (n) => state.battlesInCurrentMyth + maxCombatsRemainingFrom(n.id, state.currentMapNodes) >= 5
+    (n) => state.battlesInCurrentMyth + maxCombatsRemainingFrom(n.id) >= 5
   );
   const pool = safeQuotaNodes.length > 0 ? safeQuotaNodes : reachable;
 
-  const scored = pool.map((node) => {
+  let bestNode = pool[0];
+  let bestScore = -Infinity;
+  for (const node of pool) {
     let score = 0;
     if (profile === 'agressivo') {
       if (node.type === 'ELITE') score += state.character.hp >= state.character.maxHp * 0.55 ? 24 : 2;
@@ -386,10 +423,12 @@ export function chooseNextMapNode(
         score += state.character.hp >= state.character.maxHp * 0.8 && state.character.deck.length >= 9 ? 20 : -5;
       }
     }
-    return { id: node.id, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  return { nodeId: scored[0].id, nextRng: rng };
+    if (score > bestScore) {
+      bestScore = score;
+      bestNode = node;
+    }
+  }
+  return { nodeId: bestNode.id, nextRng: rng };
 }
 
 function scoreCardForDeck(
@@ -419,6 +458,31 @@ function scoreCardForDeck(
   }
   if (card.type === 'POWER') base += 6;
   return base / (card.costType === 'X' ? 2 : Math.max(0.6, card.cost));
+}
+
+function pickBestUpgradeCandidate(
+  character: CharacterState,
+  catalogs: GameCatalogs,
+  profile: 'agressivo' | 'defensivo'
+): { entry: CharacterState['deck'][number]; index: number } | null {
+  let bestEntry: CharacterState['deck'][number] | null = null;
+  let bestIndex = -1;
+  let bestScore = -Infinity;
+
+  for (let index = 0; index < character.deck.length; index++) {
+    const entry = character.deck[index];
+    if (entry.upgraded) continue;
+    const def = catalogs.cards[entry.cardId];
+    if (!def?.upgrade) continue;
+    const score = scoreCardForDeck(def, character, profile);
+    if (score > bestScore) {
+      bestScore = score;
+      bestEntry = entry;
+      bestIndex = index;
+    }
+  }
+
+  return bestEntry ? { entry: bestEntry, index: bestIndex } : null;
 }
 
 /**
@@ -506,17 +570,8 @@ export function decideNonCombatAction(
         return { action: { type: 'CHOOSE_PREPARATION_HEAL' }, nextRng: rng };
       }
       // Prefer Temperar na Névoa (+) (#105) on high-impact non-upgraded cards when HP is healthy
-      const upgradeCandidates = state.character.deck
-        .map((entry, index) => {
-          if (entry.upgraded) return null;
-          const def = catalogs.cards[entry.cardId];
-          if (!def?.upgrade) return null;
-          return { entry, index, score: scoreCardForDeck(def, state.character, profile) };
-        })
-        .filter((x): x is { entry: (typeof state.character.deck)[number]; index: number; score: number } => Boolean(x))
-        .sort((a, b) => b.score - a.score);
-      if (upgradeCandidates.length > 0) {
-        const bestUp = upgradeCandidates[0];
+      const bestUp = pickBestUpgradeCandidate(state.character, catalogs, profile);
+      if (bestUp) {
         return {
           action: {
             type: 'CHOOSE_PREPARATION_UPGRADE',
@@ -601,15 +656,7 @@ export function decideNonCombatAction(
         !shop.cardUpgraded &&
         state.character.gold >= upgradePrice
       ) {
-        const upgradeCandidate = state.character.deck
-          .map((entry, index) => {
-            if (entry.upgraded) return null;
-            const def = catalogs.cards[entry.cardId];
-            if (!def?.upgrade) return null;
-            return { entry, index, s: scoreCardForDeck(def, state.character, profile) };
-          })
-          .filter((x): x is { entry: (typeof state.character.deck)[number]; index: number; s: number } => Boolean(x))
-          .sort((a, b) => b.s - a.s)[0];
+        const upgradeCandidate = pickBestUpgradeCandidate(state.character, catalogs, profile);
         if (upgradeCandidate) {
           return {
             action: {

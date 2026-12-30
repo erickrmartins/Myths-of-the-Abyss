@@ -117,17 +117,7 @@ export function resolveDeckCard(
   return undefined;
 }
 
-/**
- * Resolves all DeckCardInstance entries in order against the catalog.
- */
-export function resolveDeckDefinitions(
-  deck: readonly (DeckCardInstance | CardDefinition)[],
-  cardsCatalog: Readonly<Record<string, CardDefinition>>
-): CardDefinition[] {
-  return deck
-    .map((entry) => resolveDeckCard(entry, cardsCatalog))
-    .filter((card): card is CardDefinition => Boolean(card));
-}
+export type DeckCardTarget = number | { uid?: string; deckIndex?: number };
 
 /**
  * Builds deterministic starter DeckCardInstance[] with sequential per-run UIDs.
@@ -157,8 +147,13 @@ export function createStarterDeck(
  */
 export function findDeckCardTarget(
   deck: readonly DeckCardInstance[],
-  target: { uid?: string; deckIndex?: number }
+  target: DeckCardTarget
 ): number {
+  if (typeof target === 'number') {
+    return Number.isInteger(target) && target >= 0 && target < deck.length
+      ? target
+      : -1;
+  }
   if (target.uid !== undefined) {
     const idx = deck.findIndex((entry) => entry.uid === target.uid);
     if (idx !== -1) {
@@ -203,7 +198,7 @@ export function addCardToDeck(
  */
 export function removeCardFromDeck(
   deck: readonly DeckCardInstance[],
-  target: { uid?: string; deckIndex?: number }
+  target: DeckCardTarget
 ): { deck: DeckCardInstance[]; removed: DeckCardInstance; removedIndex: number } | null {
   if (deck.length <= 1) {
     return null;
@@ -225,7 +220,7 @@ export function removeCardFromDeck(
  */
 export function upgradeCardInDeck(
   deck: readonly DeckCardInstance[],
-  target: { uid?: string; deckIndex?: number }
+  target: DeckCardTarget
 ): { deck: DeckCardInstance[]; upgradedIndex: number } | null {
   const idx = findDeckCardTarget(deck, target);
   if (idx === -1 || deck[idx].upgraded) {
@@ -244,7 +239,7 @@ export function upgradeCardInDeck(
  */
 export function transmuteCardInDeck(
   deck: readonly DeckCardInstance[],
-  target: { uid?: string; deckIndex?: number },
+  target: DeckCardTarget,
   replacementCardId: string,
   nextCardUid?: number
 ): {

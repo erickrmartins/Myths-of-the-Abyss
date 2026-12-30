@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { resolveDeckCard } from '../../core/deck/deckService';
 import type { CardDefinition, DeckCardInstance, Stats } from '../../core/types';
 import { CardView } from './CardView';
@@ -13,7 +14,7 @@ interface DeckCardGridProps {
 /**
  * Shared responsive 5-column card grid used inside deck purge/sacrifice/upgrade modals (#49, #117).
  */
-export function DeckCardGrid({
+export const DeckCardGrid = memo(function DeckCardGrid({
   cards,
   cardsCatalog,
   stats,
@@ -47,4 +48,4 @@ export function DeckCardGrid({
       })}
     </div>
   );
-}
+});

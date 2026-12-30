@@ -3,12 +3,16 @@ import {
   resolveDeckCard,
   transmuteCardInDeck,
   upgradeCardInDeck,
+  type DeckCardTarget,
 } from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import { pickOne } from '../rng/seededRng';
+import {
+  BASE_PREPARATION_HEAL_RATIO,
+  resolvePreparationHealRatio,
+} from '../run/challengePacts';
 import type {
   CardDefinition,
-  ChallengePactId,
   CharacterState,
   GameCatalogs,
   GachaFeedback,
@@ -16,31 +20,10 @@ import type {
   UpgradeFeedback,
 } from '../types';
 
-export const PREPARATION_HEAL_RATIO = 0.25;
+export const PREPARATION_HEAL_RATIO = BASE_PREPARATION_HEAL_RATIO;
 export const PREPARATION_GACHA_NOTHING_CHANCE = 0;
 
-/**
- * Resolves effective Hex 9 rest heal ratio factoring active Challenge Pacts (#121 PACT_FRUGAL_SHRINE).
- */
-export function resolvePreparationHealRatio(
-  challengePactIds?: readonly ChallengePactId[],
-  catalogs?: Pick<GameCatalogs, 'challengePacts'>
-): number {
-  const pactCatalog = catalogs?.challengePacts;
-  let ratio = PREPARATION_HEAL_RATIO;
-  for (const id of challengePactIds ?? []) {
-    const pact =
-      pactCatalog && Object.prototype.hasOwnProperty.call(pactCatalog, id)
-        ? pactCatalog[id]
-        : undefined;
-    if (pact?.preparationHealRatio !== undefined) {
-      ratio = Math.min(ratio, pact.preparationHealRatio);
-    } else if (!pactCatalog && id === 'PACT_FRUGAL_SHRINE') {
-      ratio = Math.min(ratio, 0.15);
-    }
-  }
-  return ratio;
-}
+export { resolvePreparationHealRatio };
 
 /**
  * Restores a fraction of maxHp (default 25%, or reduced by active Challenge Pacts) rounded up, capped at maxHp.
@@ -67,7 +50,7 @@ export function applyPreparationHeal(
  */
 export function applyPreparationGacha(
   character: CharacterState,
-  discardTarget: number | { uid?: string; deckIndex?: number },
+  discardTarget: DeckCardTarget,
   myth: MythDefinition,
   catalogs: GameCatalogs,
   rng: RngState,
@@ -78,11 +61,7 @@ export function applyPreparationGacha(
   nextRng: RngState;
   nextCardUid: number;
 } | null {
-  const targetObj =
-    typeof discardTarget === 'number'
-      ? { deckIndex: discardTarget }
-      : discardTarget;
-  const discardIdx = findDeckCardTarget(character.deck, targetObj);
+  const discardIdx = findDeckCardTarget(character.deck, discardTarget);
   if (character.deck.length <= 1 || discardIdx === -1) {
     return null;
   }
@@ -131,15 +110,13 @@ export function applyPreparationGacha(
  */
 export function applyPreparationUpgrade(
   character: CharacterState,
-  cardTarget: number | { uid?: string; deckIndex?: number },
+  cardTarget: DeckCardTarget,
   catalogs: GameCatalogs
 ): {
   character: CharacterState;
   feedback: UpgradeFeedback;
 } | null {
-  const targetObj =
-    typeof cardTarget === 'number' ? { deckIndex: cardTarget } : cardTarget;
-  const idx = findDeckCardTarget(character.deck, targetObj);
+  const idx = findDeckCardTarget(character.deck, cardTarget);
   if (idx === -1 || character.deck[idx].upgraded) {
     return null;
   }
@@ -147,7 +124,7 @@ export function applyPreparationUpgrade(
     { ...character.deck[idx], upgraded: false },
     catalogs.cards
   );
-  const upgradedRes = upgradeCardInDeck(character.deck, targetObj);
+  const upgradedRes = upgradeCardInDeck(character.deck, idx);
   if (!upgradedRes) {
     return null;
   }
