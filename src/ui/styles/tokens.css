@@ -36,6 +36,7 @@
   --z-overlay-peek: 55;
   --z-pause-modal: 65;
   --z-roulette-modal: 80;
+  --z-toast: 95;
 
   /* Typography */
   --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;

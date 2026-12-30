@@ -246,20 +246,6 @@ export function RewardScreen() {
         </section>
       )}
 
-      {/* Bottom Tip matching Slay the Spire */}
-      {!draftingCards && (
-        <p
-          style={{
-            marginTop: 18,
-            fontSize: '0.84rem',
-            color: 'var(--text-bone)',
-            textAlign: 'center',
-          }}
-        >
-          Dica: Cada mito garante ao menos 5 batalhas, 1 evento, 1 loja e o santuário antes do Chefe.
-        </p>
-      )}
-
       {/* Bottom-right Continue / Skip Rewards arrow banner matching Slay the Spire */}
       {!draftingCards && (
         <div style={{ position: 'fixed', bottom: isCompactHeight ? 10 : 22, right: 0, zIndex: 20 }}>

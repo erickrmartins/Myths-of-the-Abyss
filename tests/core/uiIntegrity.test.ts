@@ -303,13 +303,13 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(eventSrc).toContain('state.character.deck.length <= 1');
   });
 
-  it('guards saved runs with overwrite confirmation and exposes accessible How to Play modal on StartScreen (#9)', () => {
+  it('guards saved runs with overwrite confirmation and exposes accessible Dicionário do Abismo on StartScreen (#9)', () => {
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
     expect(startSrc).toContain('confirm-overwrite-panel');
     expect(startSrc).toContain('confirm-new-run-btn');
     expect(startSrc).toContain('cancel-new-run-btn');
-    expect(startSrc).toContain('how-to-play-btn');
-    expect(startSrc).toContain('how-to-play-modal');
+    expect(startSrc).toContain('open-dictionary-btn');
+    expect(startSrc).toContain('AbyssalDictionaryModal');
     expect(startSrc).toContain('ModalDialog');
   });
 
@@ -456,14 +456,15 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(readSrc('src/ui/screens/CombatScreen.tsx')).toContain('(Defendido)');
   });
 
-  it('documents proportional WEAK (-10%/stack max -40%) and capped player POISON in HUD tooltips and StartScreen (#71)', () => {
+  it('documents proportional WEAK (-10%/stack max -40%) and capped player POISON in HUD tooltips and Dicionário (#71)', () => {
     const barSrc = readSrc('src/ui/components/EntityHealthBar.tsx');
     expect(barSrc).toContain('10% por pilha (máx. -40%, mín. 1)');
     expect(barSrc).toContain('teto na Sombra: 20% HP máx., mín. 3');
 
-    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
-    expect(startSrc).toContain('Fraqueza reduz 10%/pilha (máx. -40%)');
-    expect(startSrc).toContain('teto na Sombra: 20% HP máx.');
+    const dictData = readSrc('src/data/abyssalDictionary.ts');
+    expect(dictData).toContain('10% por pilha');
+    expect(dictData).toContain('-40%');
+    expect(dictData).toContain('20% do HP máx.');
   });
 
   it('displays history-1 prologue overlay on New Journey before dispatching START_RUN', () => {
@@ -505,10 +506,10 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(prepSrc).not.toContain('mas o vazio nada devolveu');
   });
 
-  it('exposes Códice Abissal 3-tab modal with intent reveal gating and forbidden-term compliance (#109)', () => {
+  it('exposes Códice Abissal inside Dicionário do Abismo with intent reveal gating and forbidden-term compliance (#109)', () => {
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
-    expect(startSrc).toContain('Códice Abissal');
-    expect(startSrc).toContain('CodexModal');
+    expect(startSrc).toContain('Dicionário do Abismo');
+    expect(startSrc).toContain('AbyssalDictionaryModal');
 
     const codexSrc = readSrc('src/ui/components/CodexModal.tsx');
     expect(codexSrc).toContain('Códice Abissal');
@@ -517,7 +518,45 @@ describe('UI z-index layering invariants (#64)', () => {
     expect(codexSrc).toContain('Crônica de Jornadas');
     expect(codexSrc).toContain('Derrote 1× esta criatura para revelar seu ciclo de intenções.');
     expect(codexSrc).toContain('Defesa:');
-    expect(codexSrc).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado)\b/);
+
+    for (const rel of [
+      'src/ui/components/CodexModal.tsx',
+      'src/ui/components/AbyssalDictionaryModal.tsx',
+      'src/data/abyssalDictionary.ts',
+    ]) {
+      expect(readSrc(rel)).not.toMatch(/\b(Grimório|grimório|Bloqueio|bloqueio|Bloqueado|bloqueado)\b/);
+    }
+  });
+
+  it('wires Dicionário do Abismo mid-run via HudBar and GlobalModals while keeping RewardScreen free of repetitive tips', () => {
+    expect(readSrc('src/ui/components/HudBar.tsx')).toContain('hud-dictionary-btn');
+    expect(readSrc('src/ui/components/GlobalModals.tsx')).toContain('AbyssalDictionaryModal');
+    expect(readSrc('src/ui/components/GlobalModals.tsx')).toContain('pause-open-dictionary-btn');
+    expect(readSrc('src/ui/components/AbyssalDictionaryModal.tsx')).toContain('dictionary-search-input');
+    expect(readSrc('src/ui/components/AbyssalDictionaryModal.module.css')).toContain('@media (max-height: 520px)');
+    expect(readSrc('src/ui/screens/RewardScreen.tsx')).not.toContain('Dica: Cada mito garante ao menos 5 batalhas');
+  });
+
+  it('moves customizable Aleatória Seed input inside Nova Jornada setup and stacks Toastr achievement notifications above overlays', () => {
+    const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
+    expect(startSrc).not.toContain('Seed Personalizada');
+    expect(startSrc).toContain('data-testid="run-setup-seed-input"');
+    expect(startSrc).toContain('placeholder="Aleatória"');
+    expect(startSrc).toContain('customSeed: hasCustomSeed');
+
+    const tokens = readSrc('src/ui/styles/tokens.css');
+    const roulette = Number(tokens.match(/--z-roulette-modal:\s*(\d+);/)?.[1] ?? -1);
+    const toast = Number(tokens.match(/--z-toast:\s*(\d+);/)?.[1] ?? -1);
+    expect(toast).toBeGreaterThan(roulette);
+
+    const toastCss = readSrc('src/ui/components/AchievementToastBanner.module.css');
+    expect(toastCss).toContain('--z-toast');
+    expect(toastCss).toContain('@keyframes toastrSlideIn');
+    expect(toastCss).toContain('@media (max-height: 520px)');
+
+    const toastSrc = readSrc('src/ui/components/AchievementToastBanner.tsx');
+    expect(toastSrc).toContain('achievement-toast-stack');
+    expect(toastSrc).toContain('achievement-toast');
   });
 
   it('configures Android landscape-only PWA manifest, offline precache icons, and touch/portrait guards', () => {

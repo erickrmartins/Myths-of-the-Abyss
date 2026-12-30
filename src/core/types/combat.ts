@@ -1,4 +1,5 @@
 import type { CardDefinition, DeckCardInstance, StatusId } from './cards';
+import type { CombatMetaStats } from './meta';
 import type { PassiveHookDescriptor, RelicInstance } from './relics';
 import type { Stats } from './stats';
 
@@ -118,5 +119,6 @@ export interface CombatState {
   openingAmbush?: OpeningAmbushInfo;
   openingPlayerStrike?: OpeningPlayerStrikeInfo;
   ambushActedEnemyIds?: string[];
+  combatStats?: CombatMetaStats;
   log: string[];
 }

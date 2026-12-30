@@ -49,6 +49,9 @@ export function handleShopAction(
       ...state,
       shopState: null,
       currentMapNodes: nextMapNodes,
+      metaTracker: state.metaTracker
+        ? { ...state.metaTracker, shopVisitPurchases: 0 }
+        : state.metaTracker,
       phase: 'MAP',
     };
   }
@@ -56,6 +59,17 @@ export function handleShopAction(
   if (!state.shopState) {
     return state;
   }
+
+  const bumpShopPurchase = (next: RunState): RunState =>
+    next.metaTracker
+      ? {
+          ...next,
+          metaTracker: {
+            ...next.metaTracker,
+            shopVisitPurchases: next.metaTracker.shopVisitPurchases + 1,
+          },
+        }
+      : next;
 
   switch (action.type) {
     case 'BUY_SHOP_CARD': {
@@ -66,12 +80,12 @@ export function handleShopAction(
         state.nextCardUid
       );
       return res
-        ? {
+        ? bumpShopPurchase({
             ...state,
             character: res.character,
             shopState: res.shopState,
             nextCardUid: res.nextCardUid,
-          }
+          })
         : state;
     }
     case 'BUY_SHOP_RELIC': {
@@ -82,12 +96,12 @@ export function handleShopAction(
         state.usedRelicEffectIds
       );
       return res
-        ? {
+        ? bumpShopPurchase({
             ...state,
             character: res.character,
             shopState: res.shopState,
             usedRelicEffectIds: res.usedRelicEffectIds,
-          }
+          })
         : state;
     }
     case 'BUY_SHOP_OFFERING': {
@@ -97,12 +111,12 @@ export function handleShopAction(
         action.offerId
       );
       return res
-        ? {
+        ? bumpShopPurchase({
             ...state,
             character: res.character,
             shopState: res.shopState,
             preparedOfferingId: res.preparedOfferingId,
-          }
+          })
         : state;
     }
     case 'REMOVE_SHOP_CARD': {
@@ -111,7 +125,11 @@ export function handleShopAction(
         deckIndex: action.deckIndex,
       });
       return res
-        ? { ...state, character: res.character, shopState: res.shopState }
+        ? bumpShopPurchase({
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+          })
         : state;
     }
     case 'UPGRADE_SHOP_CARD': {
@@ -120,7 +138,11 @@ export function handleShopAction(
         deckIndex: action.deckIndex,
       });
       return res
-        ? { ...state, character: res.character, shopState: res.shopState }
+        ? bumpShopPurchase({
+            ...state,
+            character: res.character,
+            shopState: res.shopState,
+          })
         : state;
     }
     case 'REROLL_SHOP': {
@@ -222,6 +244,9 @@ export function handlePreparationAction(
         character: gacha.character,
         nextCardUid: gacha.nextCardUid,
         rng: gacha.nextRng,
+        metaTracker: state.metaTracker
+          ? { ...state.metaTracker, usedPreparationAltarOrUpgrade: true }
+          : state.metaTracker,
         preparationState: {
           ...state.preparationState,
           gachaUsed: true,
@@ -249,6 +274,9 @@ export function handlePreparationAction(
       return {
         ...state,
         character: upgraded.character,
+        metaTracker: state.metaTracker
+          ? { ...state.metaTracker, usedPreparationAltarOrUpgrade: true }
+          : state.metaTracker,
         preparationState: {
           ...state.preparationState,
           upgradeUsed: true,
@@ -321,6 +349,9 @@ export function handleEventAction(
         rng: res.nextRng,
         usedRelicEffectIds: res.usedRelicEffectIds,
         goldEarned: state.goldEarned + res.goldEarnedDelta,
+        metaTracker: state.metaTracker
+          ? { ...state.metaTracker, eventsResolved: state.metaTracker.eventsResolved + 1 }
+          : state.metaTracker,
         eventState: {
           ...state.eventState,
           selectedChoiceId: choice.id,
@@ -336,6 +367,9 @@ export function handleEventAction(
       rng: res.nextRng,
       usedRelicEffectIds: res.usedRelicEffectIds,
       goldEarned: state.goldEarned + res.goldEarnedDelta,
+      metaTracker: state.metaTracker
+        ? { ...state.metaTracker, eventsResolved: state.metaTracker.eventsResolved + 1 }
+        : state.metaTracker,
       modifierIds: res.addedModifierId
         ? [...state.modifierIds, res.addedModifierId]
         : state.modifierIds,

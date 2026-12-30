@@ -9,7 +9,13 @@ import type {
   PreparedOfferingDefinition,
   ShopState,
 } from './events';
+import type { DictionaryCatalog } from './dictionary';
 import type { MapNode, MythDefinition } from './map';
+import type {
+  AchievementDefinition,
+  MetaStatUpgradeDefinition,
+  RunMetaTracker,
+} from './meta';
 import type {
   DivineElementDefinition,
   PassiveHookDescriptor,
@@ -119,6 +125,9 @@ export interface RunState {
   preparedOfferingId?: string;
   challengePactIds?: ChallengePactId[];
   allowMutationEvents?: boolean;
+  metaStatBonuses?: Partial<Stats>;
+  runToken?: string;
+  metaTracker?: RunMetaTracker;
   runSummary: RunSummary | null;
 }
 
@@ -151,6 +160,9 @@ export interface GameCatalogs {
   mutations?: Record<string, AbyssalMutationDefinition>;
   modifiers?: Record<string, ModifierDefinition>;
   openingEchoes?: Record<string, OpeningEchoDefinition>;
+  achievements?: Record<string, AchievementDefinition>;
+  metaUpgrades?: Record<string, MetaStatUpgradeDefinition>;
+  dictionary?: DictionaryCatalog;
 }
 
 export type RunAction =
@@ -158,11 +170,14 @@ export type RunAction =
       type: 'START_RUN';
       raceId?: string;
       seed?: number;
+      customSeed?: boolean;
       openingBonus?: 'NONE' | 'GOLD' | 'AGILITY';
       openingEchoId?: string;
       challengePactIds?: ChallengePactId[];
       mutationIds?: string[];
       enableMutationEvents?: boolean;
+      metaStatBonuses?: Partial<Stats>;
+      runToken?: string;
     }
   | { type: 'LOAD_SAVED_RUN'; savedState: RunState }
   | { type: 'SELECT_MAP_NODE'; nodeId: string; useBypass?: boolean }

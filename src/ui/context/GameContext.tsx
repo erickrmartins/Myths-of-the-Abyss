@@ -8,18 +8,40 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { collectTransitionDomainEvents } from '../../core/meta/eventTracker';
+import { resolveActiveMetaStatBonuses } from '../../core/meta/metaEngine';
 import { createInitialRunState, runReducer } from '../../core/run/runReducer';
-import type { GameCatalogs, RunAction, RunPhase, RunState } from '../../core/types';
-import { GAME_CATALOGS } from '../../data';
+import type {
+  AchievementDefinition,
+  DictionarySectionId,
+  GameCatalogs,
+  GameDomainEvent,
+  MetaProgressionState,
+  RunAction,
+  RunEndMetaRewardBreakdown,
+  RunPhase,
+  RunState,
+  StatKey,
+  Stats,
+} from '../../core/types';
+import { ACHIEVEMENTS_BY_ID, GAME_CATALOGS } from '../../data';
+import { playUiSfx } from '../audio/soundEngine';
 import {
+  applyEventsToPersistedMeta,
   clearSavedRun,
+  exportSaveArchiveJson,
+  finalizePersistedRunMetaRewards,
+  importSaveArchiveJson,
   loadRunHistory,
   loadSavedRun,
+  purchasePersistedMetaUpgrade,
   recordCodexDiscovery,
   recordCompletedRun,
+  refundPersistedMetaUpgrades,
   type CodexDiscoveryPatch,
   type RunHistoryState,
   syncRunPersistence,
+  togglePersistedMetaAttribute,
 } from '../hooks/storageAdapter';
 
 export type GlobalOverlay =
@@ -28,7 +50,8 @@ export type GlobalOverlay =
   | 'DRAW'
   | 'DISCARD'
   | 'MAP_PEEK'
-  | 'PAUSE';
+  | 'PAUSE'
+  | 'DICTIONARY';
 
 interface GameContextValue {
   state: RunState;
@@ -36,8 +59,22 @@ interface GameContextValue {
   dispatch: React.Dispatch<RunAction>;
   savedRun: RunState | null;
   runHistory: RunHistoryState;
+  meta: MetaProgressionState;
+  activeMetaBonuses: Stats;
+  purchaseMetaUpgrade: (stat: StatKey) => boolean;
+  refundMetaUpgrades: () => number;
+  toggleMetaAttribute: (stat: StatKey) => void;
+  achievementToasts: AchievementDefinition[];
+  dismissAchievementToast: (achievementId: string) => void;
+  lastRunRewardBreakdown: RunEndMetaRewardBreakdown | null;
+  runUnlockedAchievementIds: string[];
+  exportSaveArchive: () => string;
+  importSaveArchive: (rawJson: string) => boolean;
   activeOverlay: GlobalOverlay;
+  dictionarySection: DictionarySectionId;
+  dictionaryFocusId?: string;
   openOverlay: (overlay: Exclude<GlobalOverlay, 'NONE'>) => void;
+  openDictionary: (section?: DictionarySectionId, focusId?: string) => void;
   closeOverlay: () => void;
   pausedToStart: boolean;
   saveAndReturnToMenu: () => void;
@@ -56,8 +93,39 @@ const PERSISTABLE_RUN_PHASES: ReadonlySet<RunPhase> = new Set<RunPhase>([
   'EVENT',
 ]);
 
-function reducerWithCatalogs(state: RunState, action: RunAction): RunState {
-  return runReducer(state, action, GAME_CATALOGS);
+interface RunEnvelope {
+  run: RunState;
+  pendingEvents: GameDomainEvent[];
+}
+
+type EnvelopeAction =
+  | RunAction
+  | { type: '__DRAIN_META_EVENTS'; upToIndex: number };
+
+function envelopeReducer(
+  envelope: RunEnvelope,
+  action: EnvelopeAction
+): RunEnvelope {
+  if (action.type === '__DRAIN_META_EVENTS') {
+    return {
+      ...envelope,
+      pendingEvents: envelope.pendingEvents.slice(action.upToIndex),
+    };
+  }
+  const nextRun = runReducer(envelope.run, action, GAME_CATALOGS);
+  const events = collectTransitionDomainEvents(
+    envelope.run,
+    action,
+    nextRun,
+    GAME_CATALOGS
+  );
+  return {
+    run: nextRun,
+    pendingEvents:
+      events.length > 0
+        ? [...envelope.pendingEvents, ...events]
+        : envelope.pendingEvents,
+  };
 }
 
 interface CodexSetsCache {
@@ -67,6 +135,8 @@ interface CodexSetsCache {
   cards: Set<string>;
   relics: Set<string>;
   divines: Set<string>;
+  visitedMyths: Set<string>;
+  seenEvents: Set<string>;
   hasMutWin: boolean;
 }
 
@@ -78,6 +148,8 @@ function createCodexSetsCache(history: RunHistoryState): CodexSetsCache {
     cards: new Set(history.seenCardIds),
     relics: new Set(history.seenRelicVisualIds),
     divines: new Set(history.seenDivineElementIds),
+    visitedMyths: new Set(history.visitedMythIds ?? []),
+    seenEvents: new Set(history.seenEventIds ?? []),
     hasMutWin: Boolean(history.hasClearedMythWithMutation),
   };
 }
@@ -101,15 +173,29 @@ function pushNewUnique(
  * global HUD overlays (Deck/Draw/Discard/Map/Pause), and localStorage checkpoints.
  */
 export function GameProvider({ children }: { children: React.ReactNode }) {
-  const [state, rawDispatch] = useReducer(
-    reducerWithCatalogs,
+  const [envelope, rawEnvelopeDispatch] = useReducer(
+    envelopeReducer,
     GAME_CATALOGS,
-    (cats) => createInitialRunState(cats, 'shadow', 1)
+    (cats) => ({
+      run: createInitialRunState(cats, 'shadow', 1),
+      pendingEvents: [],
+    })
   );
+  const state = envelope.run;
   const [savedRun, setSavedRun] = useState<RunState | null>(() => loadSavedRun(GAME_CATALOGS));
   const [runHistory, setRunHistory] = useState<RunHistoryState>(() => loadRunHistory());
   const [activeOverlay, setActiveOverlay] = useState<GlobalOverlay>('NONE');
+  const [dictionarySection, setDictionarySection] =
+    useState<DictionarySectionId>('HOW_TO_PLAY');
+  const [dictionaryFocusId, setDictionaryFocusId] = useState<string | undefined>(
+    undefined
+  );
   const [pausedToStart, setPausedToStart] = useState(false);
+  const [achievementToasts, setAchievementToasts] = useState<AchievementDefinition[]>([]);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+  const [runUnlockedAchievementIds, setRunUnlockedAchievementIds] = useState<string[]>([]);
+  const [lastRunRewardBreakdown, setLastRunRewardBreakdown] =
+    useState<RunEndMetaRewardBreakdown | null>(null);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -122,22 +208,119 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const recordedSummaryRef = useRef<RunState['runSummary']>(null);
   const prevPhaseRef = useRef<RunState['phase']>(state.phase);
   const combatEnemyIdsRef = useRef<string[]>([]);
+  const runUnlockedRef = useRef<string[]>([]);
+  const runAchCoinsRef = useRef<number>(0);
 
   const dispatch: React.Dispatch<RunAction> = useCallback((action) => {
     if (action.type === 'START_RUN') {
       setPausedToStart(false);
       setActiveOverlay('NONE');
       setSavedRun(null);
+      runUnlockedRef.current = [];
+      runAchCoinsRef.current = 0;
+      setRunUnlockedAchievementIds([]);
+      setLastRunRewardBreakdown(null);
+      const activeBonuses =
+        action.metaStatBonuses ??
+        resolveActiveMetaStatBonuses(
+          runHistoryRef.current.meta,
+          GAME_CATALOGS.metaUpgrades
+        );
+      rawEnvelopeDispatch({
+        ...action,
+        metaStatBonuses: activeBonuses,
+        runToken:
+          action.runToken ??
+          `run_${action.seed ?? 1}_${Date.now().toString(36)}_${Math.random()
+            .toString(36)
+            .slice(2, 6)}`,
+      });
+      return;
     } else if (action.type === 'LOAD_SAVED_RUN') {
       setPausedToStart(false);
       setActiveOverlay('NONE');
+      runUnlockedRef.current = [];
+      runAchCoinsRef.current = 0;
+      setRunUnlockedAchievementIds([]);
+      setLastRunRewardBreakdown(null);
     } else if (action.type === 'EXIT_END_RUN') {
       setPausedToStart(false);
       setActiveOverlay('NONE');
       clearSavedRun();
       setSavedRun(null);
+      setLastRunRewardBreakdown(null);
     }
-    rawDispatch(action);
+    rawEnvelopeDispatch(action);
+  }, []);
+
+  useEffect(() => {
+    if (envelope.pendingEvents.length === 0) {
+      return;
+    }
+    const eventsToProcess = envelope.pendingEvents;
+    const patchedEvents = eventsToProcess.map((ev) =>
+      ev.type === 'RUN_COMPLETED' && ev.victory
+        ? {
+            ...ev,
+            wonMythIdsCount: new Set([
+              ...runHistoryRef.current.wonMythIds,
+              ...state.mythOrder,
+            ]).size,
+          }
+        : ev
+    );
+    const achCatalog = GAME_CATALOGS.achievements ?? ACHIEVEMENTS_BY_ID;
+    const applied = applyEventsToPersistedMeta(
+      patchedEvents,
+      runHistoryRef.current,
+      achCatalog
+    );
+    if (applied.history !== runHistoryRef.current) {
+      runHistoryRef.current = applied.history;
+      setRunHistory(applied.history);
+    }
+    if (applied.newlyUnlockedIds.length > 0) {
+      const mergedRunIds = Array.from(
+        new Set([...runUnlockedRef.current, ...applied.newlyUnlockedIds])
+      );
+      runUnlockedRef.current = mergedRunIds;
+      setRunUnlockedAchievementIds(mergedRunIds);
+      runAchCoinsRef.current += applied.coinsGranted;
+
+      const defs = applied.newlyUnlockedIds
+        .map((id) => achCatalog[id])
+        .filter((d): d is AchievementDefinition => Boolean(d));
+      if (defs.length > 0) {
+        playUiSfx('DIVINE_CHOOSE');
+        setAchievementToasts((curr) => {
+          const existing = new Set(curr.map((c) => c.id));
+          return [...curr, ...defs.filter((d) => !existing.has(d.id))];
+        });
+        for (const def of defs) {
+          if (!toastTimersRef.current.has(def.id) && typeof window !== 'undefined') {
+            const timerId = window.setTimeout(() => {
+              toastTimersRef.current.delete(def.id);
+              setAchievementToasts((curr) => curr.filter((a) => a.id !== def.id));
+            }, 5200);
+            toastTimersRef.current.set(def.id, timerId);
+          }
+        }
+      }
+    }
+    rawEnvelopeDispatch({
+      type: '__DRAIN_META_EVENTS',
+      upToIndex: eventsToProcess.length,
+    });
+  }, [envelope.pendingEvents, state.mythOrder]);
+
+  useEffect(() => {
+    const timersMap = toastTimersRef.current;
+    return () => {
+      for (const timerId of timersMap.values()) {
+        window.clearTimeout(timerId);
+      }
+      timersMap.clear();
+    };
   }, []);
 
   useEffect(() => {
@@ -161,13 +344,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (
       (state.phase === 'VICTORY' || state.phase === 'DEFEAT') &&
       state.runSummary &&
-      recordedSummaryRef.current !== state.runSummary
+      recordedSummaryRef.current !== state.runSummary &&
+      envelope.pendingEvents.length === 0
     ) {
       recordedSummaryRef.current = state.runSummary;
       const recorded = recordCompletedRun(state.runSummary);
-      runHistoryRef.current = recorded;
-      codexCacheRef.current = createCodexSetsCache(recorded);
-      setRunHistory(recorded);
+      const finalized = finalizePersistedRunMetaRewards(state.runSummary, {
+        runState: state,
+        baseHistory: recorded,
+        catalogs: GAME_CATALOGS,
+        recentPendingUnlockIds: runUnlockedRef.current,
+        recentPendingAchievementCoins: runAchCoinsRef.current,
+      });
+      const finalHistory = finalized.history;
+      runHistoryRef.current = finalHistory;
+      codexCacheRef.current = createCodexSetsCache(finalHistory);
+      setRunHistory(finalHistory);
+      if (finalized.breakdown) {
+        setLastRunRewardBreakdown(finalized.breakdown);
+      }
     }
 
     if (state.phase === 'START') {
@@ -277,6 +472,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const newVisitedMyths: string[] = [];
+    const currentMythId = state.mythOrder[state.currentMythIndex];
+    if (currentMythId && !cache.visitedMyths.has(currentMythId)) {
+      cache.visitedMyths.add(currentMythId);
+      newVisitedMyths.push(currentMythId);
+    }
+
+    const newSeenEvents: string[] = [];
+    const activeEventId = state.eventState?.event.id;
+    if (activeEventId && !cache.seenEvents.has(activeEventId)) {
+      cache.seenEvents.add(activeEventId);
+      newSeenEvents.push(activeEventId);
+    }
+
     const clearedMythWithMutation =
       !cache.hasMutWin && state.bossWins > 0 && state.character.mutationIds.length > 0;
     if (clearedMythWithMutation) {
@@ -289,6 +498,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       newCards.length === 0 &&
       newRelics.length === 0 &&
       newDivines.length === 0 &&
+      newVisitedMyths.length === 0 &&
+      newSeenEvents.length === 0 &&
       !clearedMythWithMutation
     ) {
       return;
@@ -300,6 +511,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       seenCardIds: newCards,
       seenRelicVisualIds: newRelics,
       seenDivineElementIds: newDivines,
+      visitedMythIds: newVisitedMyths,
+      seenEventIds: newSeenEvents,
       hasClearedMythWithMutation: clearedMythWithMutation,
     };
     const nextHistory = recordCodexDiscovery(patch, currentHistory);
@@ -313,6 +526,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const openOverlay = useCallback((overlay: Exclude<GlobalOverlay, 'NONE'>) => {
     setActiveOverlay(overlay);
   }, []);
+
+  const openDictionary = useCallback(
+    (section: DictionarySectionId = 'HOW_TO_PLAY', focusId?: string) => {
+      setDictionarySection(section);
+      setDictionaryFocusId(focusId);
+      setActiveOverlay('DICTIONARY');
+    },
+    []
+  );
 
   const closeOverlay = useCallback(() => {
     setActiveOverlay('NONE');
@@ -336,7 +558,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (savedRunRef.current) {
-      rawDispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRunRef.current });
+      rawEnvelopeDispatch({ type: 'LOAD_SAVED_RUN', savedState: savedRunRef.current });
     }
   }, []);
 
@@ -345,8 +567,69 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setPausedToStart(false);
     clearSavedRun();
     setSavedRun(null);
-    rawDispatch({ type: 'EXIT_END_RUN' });
+    rawEnvelopeDispatch({ type: 'EXIT_END_RUN' });
   }, []);
+
+  const purchaseMetaUpgrade = useCallback((stat: StatKey): boolean => {
+    const res = purchasePersistedMetaUpgrade(stat, GAME_CATALOGS, runHistoryRef.current);
+    if (res.purchased) {
+      runHistoryRef.current = res.history;
+      setRunHistory(res.history);
+    }
+    return res.purchased;
+  }, []);
+
+  const refundMetaUpgrades = useCallback((): number => {
+    const res = refundPersistedMetaUpgrades(GAME_CATALOGS, runHistoryRef.current);
+    if (res.refundedCoins > 0) {
+      runHistoryRef.current = res.history;
+      setRunHistory(res.history);
+    }
+    return res.refundedCoins;
+  }, []);
+
+  const toggleMetaAttribute = useCallback((stat: StatKey): void => {
+    const next = togglePersistedMetaAttribute(stat, runHistoryRef.current);
+    if (next !== runHistoryRef.current) {
+      runHistoryRef.current = next;
+      setRunHistory(next);
+    }
+  }, []);
+
+  const dismissAchievementToast = useCallback((achievementId: string) => {
+    const existingTimer = toastTimersRef.current.get(achievementId);
+    if (existingTimer !== undefined && typeof window !== 'undefined') {
+      window.clearTimeout(existingTimer);
+      toastTimersRef.current.delete(achievementId);
+    }
+    setAchievementToasts((curr) => curr.filter((a) => a.id !== achievementId));
+  }, []);
+
+  const exportSaveArchive = useCallback(
+    () => exportSaveArchiveJson(GAME_CATALOGS),
+    []
+  );
+
+  const importSaveArchive = useCallback((rawJson: string): boolean => {
+    const res = importSaveArchiveJson(rawJson, GAME_CATALOGS);
+    if (!res) {
+      return false;
+    }
+    runHistoryRef.current = res.history;
+    codexCacheRef.current = createCodexSetsCache(res.history);
+    setRunHistory(res.history);
+    setSavedRun(res.savedRun);
+    return true;
+  }, []);
+
+  const activeMetaBonuses = useMemo(
+    () =>
+      resolveActiveMetaStatBonuses(
+        runHistory.meta,
+        GAME_CATALOGS.metaUpgrades
+      ),
+    [runHistory.meta]
+  );
 
   const contextValue = useMemo<GameContextValue>(
     () => ({
@@ -355,8 +638,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       dispatch,
       savedRun,
       runHistory,
+      meta: runHistory.meta,
+      activeMetaBonuses,
+      purchaseMetaUpgrade,
+      refundMetaUpgrades,
+      toggleMetaAttribute,
+      achievementToasts,
+      dismissAchievementToast,
+      lastRunRewardBreakdown,
+      runUnlockedAchievementIds,
+      exportSaveArchive,
+      importSaveArchive,
       activeOverlay,
+      dictionarySection,
+      dictionaryFocusId,
       openOverlay,
+      openDictionary,
       closeOverlay,
       pausedToStart,
       saveAndReturnToMenu,
@@ -368,8 +665,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       dispatch,
       savedRun,
       runHistory,
+      activeMetaBonuses,
+      purchaseMetaUpgrade,
+      refundMetaUpgrades,
+      toggleMetaAttribute,
+      achievementToasts,
+      dismissAchievementToast,
+      lastRunRewardBreakdown,
+      runUnlockedAchievementIds,
+      exportSaveArchive,
+      importSaveArchive,
       activeOverlay,
+      dictionarySection,
+      dictionaryFocusId,
       openOverlay,
+      openDictionary,
       closeOverlay,
       pausedToStart,
       saveAndReturnToMenu,

@@ -4,4 +4,6 @@ export * from './relics';
 export * from './combat';
 export * from './map';
 export * from './events';
+export * from './meta';
+export * from './dictionary';
 export * from './run';

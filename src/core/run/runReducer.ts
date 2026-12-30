@@ -14,7 +14,9 @@ import type {
   ChallengePactId,
   GameCatalogs,
   RunAction,
+  RunMetaTracker,
   RunState,
+  Stats,
 } from '../types';
 import { enterCombatMapNode, handleCombatAction } from './runCombatHandlers';
 import {
@@ -25,6 +27,38 @@ import {
 } from './runNonCombatHandlers';
 import { applyOpeningEcho } from './openingEchoes';
 import { handleRewardAction, selectMythOrder } from './runRewardsAndSummary';
+
+function createEmptyRunMetaTracker(
+  runToken: string,
+  customSeedOrModifier = false
+): RunMetaTracker {
+  return {
+    runToken,
+    customSeedOrModifier,
+    actionSeq: 0,
+    eventsResolved: 0,
+    keysUsedModes: [],
+    statusesUsedThisRun: [],
+    shopVisitPurchases: 0,
+    usedPreparationAltarOrUpgrade: false,
+    usedMapBypass: false,
+    currentBossHadEscort: false,
+    bossCategoriesCleared: [],
+  };
+}
+
+function normalizeMetaStatBonuses(raw?: Partial<Stats>): Stats {
+  const clamp = (val: unknown): number =>
+    typeof val === 'number' && Number.isFinite(val)
+      ? Math.max(0, Math.min(3, Math.floor(val)))
+      : 0;
+  return {
+    strength: clamp(raw?.strength),
+    agility: clamp(raw?.agility),
+    intellect: clamp(raw?.intellect),
+    constitution: clamp(raw?.constitution),
+  };
+}
 
 /**
  * Creates the idle initial RunState on the START screen.
@@ -92,10 +126,50 @@ export function runReducer(
   action: RunAction,
   catalogs: GameCatalogs
 ): RunState {
+  const next = applyRunAction(state, action, catalogs);
+  if (
+    next === state ||
+    action.type === 'START_RUN' ||
+    action.type === 'LOAD_SAVED_RUN' ||
+    action.type === 'EXIT_END_RUN'
+  ) {
+    return next;
+  }
+  const currTracker =
+    next.metaTracker ??
+    createEmptyRunMetaTracker(next.runToken ?? `run_${next.seed}_${next.character.raceId}`);
+  return {
+    ...next,
+    metaTracker: {
+      ...currTracker,
+      actionSeq: currTracker.actionSeq + 1,
+    },
+  };
+}
+
+function applyRunAction(
+  state: RunState,
+  action: RunAction,
+  catalogs: GameCatalogs
+): RunState {
   switch (action.type) {
     case 'START_RUN': {
       const seed = action.seed ?? 1;
+      const runToken = action.runToken ?? `run_${seed}_${Date.now().toString(36)}`;
+      const metaBonuses = normalizeMetaStatBonuses(action.metaStatBonuses);
       const base = createInitialRunState(catalogs, action.raceId ?? 'shadow', seed);
+      const baseWithMeta = {
+        ...base.character,
+        stats: {
+          strength: base.character.stats.strength + metaBonuses.strength,
+          agility: base.character.stats.agility + metaBonuses.agility,
+          intellect: base.character.stats.intellect + metaBonuses.intellect,
+          constitution:
+            base.character.stats.constitution + metaBonuses.constitution,
+        },
+        maxHp: base.character.maxHp + metaBonuses.constitution * 10,
+        hp: base.character.hp + metaBonuses.constitution * 10,
+      };
       const enableMutationEvents = Boolean(action.enableMutationEvents);
       const selected = selectMythOrder(catalogs, base.rng);
       const firstMyth = catalogs.myths[selected.mythOrder[0]];
@@ -112,18 +186,18 @@ export function runReducer(
           : undefined;
       const bonus = action.openingBonus ?? 'NONE';
       const characterWithBonus = validEchoId
-        ? base.character
+        ? baseWithMeta
         : bonus === 'GOLD'
-        ? { ...base.character, gold: base.character.gold + 75 }
+        ? { ...baseWithMeta, gold: baseWithMeta.gold + 75 }
         : bonus === 'AGILITY'
         ? {
-            ...base.character,
+            ...baseWithMeta,
             stats: {
-              ...base.character.stats,
-              agility: base.character.stats.agility + 1,
+              ...baseWithMeta.stats,
+              agility: baseWithMeta.stats.agility + 1,
             },
           }
-        : base.character;
+        : baseWithMeta;
 
       const echoApplied = applyOpeningEcho(
         characterWithBonus,
@@ -161,8 +235,19 @@ export function runReducer(
         )
       ).slice(0, 2);
 
+      const isModifiedOrCustom = Boolean(
+        action.customSeed ||
+          validEchoId ||
+          bonus !== 'NONE' ||
+          validPacts.length > 0 ||
+          validMutations.length > 0
+      );
+
       return {
         ...base,
+        runToken,
+        metaStatBonuses: metaBonuses,
+        metaTracker: createEmptyRunMetaTracker(runToken, isModifiedOrCustom),
         character: {
           ...echoApplied.character,
           mutationIds: validMutations,
@@ -198,6 +283,7 @@ export function runReducer(
 
       let nextChar = state.character;
       let nextNodes = state.currentMapNodes;
+      let nextMetaTracker = state.metaTracker;
       if (useBypass) {
         nextChar = consumeMapBypassUse(nextChar);
         nextNodes = nextNodes.map((n) =>
@@ -205,6 +291,9 @@ export function runReducer(
             ? { ...n, bypassed: true, unlocked: false }
             : n
         );
+        if (nextMetaTracker) {
+          nextMetaTracker = { ...nextMetaTracker, usedMapBypass: true };
+        }
       }
 
       const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
@@ -213,6 +302,7 @@ export function runReducer(
         character: nextChar,
         currentMapNodes: nextNodes,
         currentNodeId: targetNode.id,
+        metaTracker: nextMetaTracker,
       };
 
       switch (targetNode.type) {
@@ -245,6 +335,9 @@ export function runReducer(
             ...enteredState,
             rng: shop.nextRng,
             shopState: shop.shopState,
+            metaTracker: enteredState.metaTracker
+              ? { ...enteredState.metaTracker, shopVisitPurchases: 0 }
+              : enteredState.metaTracker,
             phase: 'SHOP',
           };
         }

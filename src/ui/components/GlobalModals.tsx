@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   getMasterVolume,
   isEffectivelyMuted,
@@ -13,6 +13,12 @@ import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { CornerBannerBtn } from './DiegeticUi';
 import { ModalDialog } from './ModalDialog';
 
+const AbyssalDictionaryModal = lazy(() =>
+  import('./AbyssalDictionaryModal').then((m) => ({
+    default: m.AbyssalDictionaryModal,
+  }))
+);
+
 /**
  * Global non-combat overlays accessible from the top HUD bar:
  * - MAP_PEEK: Slay-the-Spire translucent map parchment overlay with bottom-left Voltar ribbon.
@@ -22,8 +28,19 @@ export function GlobalModals() {
   const { isCompactHeight } = useMobileEnvironment();
   const {
     state,
+    catalogs,
+    runHistory,
+    meta,
     activeOverlay,
+    dictionarySection,
+    dictionaryFocusId,
+    openDictionary,
     closeOverlay,
+    purchaseMetaUpgrade,
+    refundMetaUpgrades,
+    toggleMetaAttribute,
+    exportSaveArchive,
+    importSaveArchive,
     saveAndReturnToMenu,
     abandonCurrentRun,
   } = useGame();
@@ -38,8 +55,32 @@ export function GlobalModals() {
     });
   }, []);
 
-  if (activeOverlay !== 'MAP_PEEK' && activeOverlay !== 'PAUSE') {
+  if (
+    activeOverlay !== 'MAP_PEEK' &&
+    activeOverlay !== 'PAUSE' &&
+    activeOverlay !== 'DICTIONARY'
+  ) {
     return null;
+  }
+
+  if (activeOverlay === 'DICTIONARY') {
+    return (
+      <Suspense fallback={null}>
+        <AbyssalDictionaryModal
+          catalogs={catalogs}
+          runHistory={runHistory}
+          meta={meta}
+          initialSection={dictionarySection}
+          initialFocusId={dictionaryFocusId}
+          onPurchaseMetaUpgrade={purchaseMetaUpgrade}
+          onRefundMetaUpgrades={refundMetaUpgrades}
+          onToggleMetaAttribute={toggleMetaAttribute}
+          onExportSave={exportSaveArchive}
+          onImportSave={importSaveArchive}
+          onClose={closeOverlay}
+        />
+      </Suspense>
+    );
   }
 
   if (activeOverlay === 'MAP_PEEK') {
@@ -151,6 +192,19 @@ export function GlobalModals() {
           data-testid="pause-resume-btn"
         >
           Retomar Partida
+        </button>
+
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            playUiSfx('CLICK');
+            setConfirmAbandon(false);
+            openDictionary('HOW_TO_PLAY');
+          }}
+          data-testid="pause-open-dictionary-btn"
+        >
+          Dicionário do Abismo
         </button>
 
         <button

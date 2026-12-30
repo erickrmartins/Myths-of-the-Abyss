@@ -6,6 +6,7 @@ import type {
   CharacterState,
   CombatCardInstance,
   CombatEnemyState,
+  CombatMetaStats,
   CombatState,
   DivineElementDefinition,
   EnemyDefinition,
@@ -597,6 +598,121 @@ function beginPlayerTurn(
   return { character: nextChar, combat: nextCombat, rng: nextRng };
 }
 
+function createEmptyCombatMetaStats(): CombatMetaStats {
+  return {
+    totalDamageDealt: 0,
+    maxSingleCardDamage: 0,
+    maxBlockReached: 0,
+    maxStrengthReached: 0,
+    maxXCostSpent: 0,
+    maxPowersActive: 0,
+    statusesAppliedToEnemies: createEmptyStatuses(),
+    statusesUsedInCombat: [],
+    playerHpLost: 0,
+    ambushBlockedCleanly: false,
+    fafnirHadRichShield: false,
+    fafnirShieldBroken: false,
+    totalHealingDone: 0,
+  };
+}
+
+function mergeCombatMetaStats(
+  prevCombat: CombatState,
+  prevCharHp: number,
+  nextChar: CharacterState,
+  nextCombat: CombatState,
+  options?: {
+    trackEnemyStatusesIncrease?: boolean;
+    singleCardDamageCheck?: boolean;
+    xCostSpent?: number;
+    ambushBlockedCleanly?: boolean;
+    fafnirHadRichShield?: boolean;
+  }
+): CombatState {
+  const prev = prevCombat.combatStats ?? createEmptyCombatMetaStats();
+  const nextStatusesApplied: Record<StatusId, number> = {
+    ...prev.statusesAppliedToEnemies,
+  };
+  const usedSet = new Set<StatusId>(prev.statusesUsedInCombat);
+
+  let enemyHpLost = 0;
+  let enemyTotalLostWithBlock = 0;
+
+  for (let i = 0; i < nextCombat.enemies.length; i++) {
+    const prevE = prevCombat.enemies[i];
+    const nextE = nextCombat.enemies[i];
+    if (!prevE || !nextE) continue;
+    const hpDrop = Math.max(0, prevE.hp - nextE.hp);
+    const blockDrop = Math.max(0, prevE.block - nextE.block);
+    enemyHpLost += hpDrop;
+    enemyTotalLostWithBlock += hpDrop + blockDrop;
+
+    if (options?.trackEnemyStatusesIncrease) {
+      for (const sid of ['POISON', 'BURN', 'WEAK'] as const) {
+        const gained = Math.max(
+          0,
+          (nextE.statuses[sid] ?? 0) - (prevE.statuses[sid] ?? 0)
+        );
+        if (gained > 0) {
+          nextStatusesApplied[sid] = (nextStatusesApplied[sid] ?? 0) + gained;
+          usedSet.add(sid);
+        }
+      }
+    }
+  }
+
+  const strengthActive =
+    nextChar.stats.strength + (nextCombat.playerStatuses.STRENGTH ?? 0);
+  if ((nextCombat.playerStatuses.STRENGTH ?? 0) > 0) {
+    usedSet.add('STRENGTH');
+  }
+
+  const hpLostPlayer = Math.max(0, prevCharHp - nextChar.hp);
+  const healedPlayer = Math.max(0, nextChar.hp - prevCharHp);
+
+  const fafnir = nextCombat.enemies.find((e) => e.definitionId === 'fafnir');
+  const hadRichFafnir =
+    options?.fafnirHadRichShield !== undefined
+      ? options.fafnirHadRichShield
+      : prev.fafnirHadRichShield;
+  const fafnirBrokenNow =
+    prev.fafnirShieldBroken ||
+    Boolean(
+      hadRichFafnir &&
+        fafnir &&
+        fafnir.block <= 0 &&
+        !fafnir.retainBlockUntilBroken
+    );
+
+  return {
+    ...nextCombat,
+    combatStats: {
+      totalDamageDealt: prev.totalDamageDealt + enemyHpLost,
+      maxSingleCardDamage: options?.singleCardDamageCheck
+        ? Math.max(prev.maxSingleCardDamage, enemyTotalLostWithBlock)
+        : prev.maxSingleCardDamage,
+      maxBlockReached: Math.max(prev.maxBlockReached, nextCombat.playerBlock),
+      maxStrengthReached: Math.max(prev.maxStrengthReached, strengthActive),
+      maxXCostSpent:
+        options?.xCostSpent !== undefined
+          ? Math.max(prev.maxXCostSpent, options.xCostSpent)
+          : prev.maxXCostSpent,
+      maxPowersActive: Math.max(
+        prev.maxPowersActive,
+        nextCombat.activePowers?.length ?? 0
+      ),
+      statusesAppliedToEnemies: nextStatusesApplied,
+      statusesUsedInCombat: Array.from(usedSet),
+      playerHpLost: prev.playerHpLost + hpLostPlayer,
+      ambushBlockedCleanly:
+        prev.ambushBlockedCleanly || Boolean(options?.ambushBlockedCleanly),
+      fafnirHadRichShield: hadRichFafnir,
+      fafnirShieldBroken: fafnirBrokenNow,
+      totalHealingDone: prev.totalHealingDone + healedPlayer,
+    },
+  };
+}
+
 /**
  * Starts a combat encounter, shuffles the deck deterministically, fires ON_COMBAT_START relics,
  * resolves Turn 1 Agilidade initiative, and prepares the player's first playable state.
@@ -703,10 +819,15 @@ export function initCombat(
     log: ['Combate iniciado!'],
   };
 
+  const preHooksCombat = {
+    ...nextCombat,
+    combatStats: createEmptyCombatMetaStats(),
+  };
+
   let nextChar = character;
   let nextRng = shuffled.nextRng;
 
-  const drawn = drawCards(nextCombat, BASE_DRAW_COUNT, nextRng);
+  const drawn = drawCards(preHooksCombat, BASE_DRAW_COUNT, nextRng);
   nextCombat = drawn.combat;
   nextRng = drawn.rng;
 
@@ -722,6 +843,15 @@ export function initCombat(
   nextChar = startHook.character;
   nextCombat = startHook.combat;
   nextRng = startHook.rng ?? nextRng;
+
+  const fafnirRichShieldActive =
+    nextChar.gold >= 100 &&
+    nextCombat.enemies.some(
+      (e) =>
+        e.definitionId === 'fafnir' &&
+        Boolean(e.retainBlockUntilBroken) &&
+        e.block >= 100
+    );
 
   const openingEnemyDamages: Record<string, number> = {};
   let totalOpeningEnemyDamage = 0;
@@ -773,7 +903,17 @@ export function initCombat(
   nextRng = initOutcomeRes.rng ?? nextRng;
 
   if (nextCombat.outcome !== 'ONGOING') {
-    return { character: nextChar, combat: nextCombat, rng: nextRng };
+    const trackedDone = mergeCombatMetaStats(
+      preHooksCombat,
+      character.hp,
+      nextChar,
+      nextCombat,
+      {
+        trackEnemyStatusesIncrease: true,
+        fafnirHadRichShield: fafnirRichShieldActive,
+      }
+    );
+    return { character: nextChar, combat: trackedDone, rng: nextRng };
   }
 
   const effectiveAgility = resolveCharacterCombatAgility(
@@ -856,23 +996,65 @@ export function initCombat(
     nextCombat = ambushFinal.combat;
     nextRng = ambushFinal.rng ?? nextRng;
     if (nextCombat.outcome !== 'ONGOING') {
-      return { character: nextChar, combat: nextCombat, rng: nextRng };
+      const trackedAmbushEnd = mergeCombatMetaStats(
+        preHooksCombat,
+        character.hp,
+        nextChar,
+        nextCombat,
+        {
+          trackEnemyStatusesIncrease: true,
+          ambushBlockedCleanly:
+            Boolean(nextCombat.openingAmbush?.attackers.length) &&
+            (nextCombat.openingAmbush?.totalHpLost ?? 1) === 0,
+          fafnirHadRichShield: fafnirRichShieldActive,
+        }
+      );
+      return { character: nextChar, combat: trackedAmbushEnd, rng: nextRng };
     }
-    return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+    const turnOneCtx = beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
       isFirstTurnStartOfCombat: true,
       preserveOpeningEnergy: true,
       drawNeeded: false,
       preEnemyStatuses: statusesBeforeAmbush,
       hookCatalogs,
     });
+    return {
+      ...turnOneCtx,
+      combat: mergeCombatMetaStats(
+        preHooksCombat,
+        character.hp,
+        turnOneCtx.character,
+        turnOneCtx.combat,
+        {
+          trackEnemyStatusesIncrease: true,
+          ambushBlockedCleanly:
+            Boolean(nextCombat.openingAmbush?.attackers.length) &&
+            (nextCombat.openingAmbush?.totalHpLost ?? 1) === 0,
+          fafnirHadRichShield: fafnirRichShieldActive,
+        }
+      ),
+    };
   }
 
-  return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+  const firstTurnCtx = beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
     isFirstTurnStartOfCombat: true,
     preserveOpeningEnergy: true,
     drawNeeded: false,
     hookCatalogs,
   });
+  return {
+    ...firstTurnCtx,
+    combat: mergeCombatMetaStats(
+      preHooksCombat,
+      character.hp,
+      firstTurnCtx.character,
+      firstTurnCtx.combat,
+      {
+        trackEnemyStatusesIncrease: true,
+        fafnirHadRichShield: fafnirRichShieldActive,
+      }
+    ),
+  };
 }
 
 function resolveTargetEnemyIndex(
@@ -1242,7 +1424,19 @@ export function playCard(
   nextCombat = finalRes.combat;
   nextRng = finalRes.rng ?? nextRng;
 
-  return { character: nextChar, combat: nextCombat, rng: nextRng };
+  const trackedCombat = mergeCombatMetaStats(
+    ctx.combat,
+    ctx.character.hp,
+    nextChar,
+    nextCombat,
+    {
+      trackEnemyStatusesIncrease: true,
+      singleCardDamageCheck: true,
+      xCostSpent: isXCost ? energySpent : undefined,
+    }
+  );
+
+  return { character: nextChar, combat: trackedCombat, rng: nextRng };
 }
 
 function runUnactedAmbushEnemiesPhase(
@@ -1319,7 +1513,11 @@ export function endPlayerTurn(
     nextCombat = enemyOutcome.combat;
     nextRng = enemyOutcome.rng ?? nextRng;
     if (nextCombat.outcome !== 'ONGOING') {
-      return { character: nextChar, combat: nextCombat, rng: nextRng };
+      return {
+        character: nextChar,
+        combat: mergeCombatMetaStats(ctx.combat, ctx.character.hp, nextChar, nextCombat),
+        rng: nextRng,
+      };
     }
   }
 
@@ -1360,7 +1558,11 @@ export function endPlayerTurn(
     nextCombat = catchupOutcome.combat;
     nextRng = catchupOutcome.rng ?? nextRng;
     if (nextCombat.outcome !== 'ONGOING') {
-      return { character: nextChar, combat: nextCombat, rng: nextRng };
+      return {
+        character: nextChar,
+        combat: mergeCombatMetaStats(ctx.combat, ctx.character.hp, nextChar, nextCombat),
+        rng: nextRng,
+      };
     }
   }
 
@@ -1402,7 +1604,11 @@ export function endPlayerTurn(
     nextCombat = enemyTurnOutcome.combat;
     nextRng = enemyTurnOutcome.rng ?? nextRng;
     if (nextCombat.outcome !== 'ONGOING') {
-      return { character: nextChar, combat: nextCombat, rng: nextRng };
+      return {
+        character: nextChar,
+        combat: mergeCombatMetaStats(ctx.combat, ctx.character.hp, nextChar, nextCombat),
+        rng: nextRng,
+      };
     }
   }
 
@@ -1429,16 +1635,29 @@ export function endPlayerTurn(
   nextCombat = endHookOutcome.combat;
   nextRng = endHookOutcome.rng ?? nextRng;
   if (nextCombat.outcome !== 'ONGOING') {
-    return { character: nextChar, combat: nextCombat, rng: nextRng };
+    return {
+      character: nextChar,
+      combat: mergeCombatMetaStats(ctx.combat, ctx.character.hp, nextChar, nextCombat),
+      rng: nextRng,
+    };
   }
 
-  return beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
+  const nextTurnRes = beginPlayerTurn(nextChar, nextCombat, nextRng, relicEffects, {
     isFirstTurnStartOfCombat: false,
     preserveOpeningEnergy: false,
     drawNeeded: true,
     preEnemyStatuses: preEnemyStatusesForTurn,
     hookCatalogs,
   });
+  return {
+    ...nextTurnRes,
+    combat: mergeCombatMetaStats(
+      ctx.combat,
+      ctx.character.hp,
+      nextTurnRes.character,
+      nextTurnRes.combat
+    ),
+  };
 }
 
 /**
@@ -1512,7 +1731,12 @@ export function useAncestralKey(
   );
   return {
     character: finalRes.character,
-    combat: finalRes.combat,
+    combat: mergeCombatMetaStats(
+      ctx.combat,
+      ctx.character.hp,
+      finalRes.character,
+      finalRes.combat
+    ),
     rng: finalRes.rng ?? nextRng,
   };
 }

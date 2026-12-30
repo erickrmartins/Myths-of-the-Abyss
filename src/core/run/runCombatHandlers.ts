@@ -145,6 +145,29 @@ export function startCombatForEnemyIds(
   };
 }
 
+function mergeMetaTrackerStatuses(
+  tracker: RunState['metaTracker'],
+  combat: NonNullable<RunState['activeCombat']>
+): RunState['metaTracker'] {
+  if (!tracker) {
+    return tracker;
+  }
+  const combatStatuses = combat.combatStats?.statusesUsedInCombat ?? [];
+  if (combatStatuses.length === 0) {
+    return tracker;
+  }
+  const merged = Array.from(
+    new Set([...tracker.statusesUsedThisRun, ...combatStatuses])
+  );
+  if (merged.length === tracker.statusesUsedThisRun.length) {
+    return tracker;
+  }
+  return {
+    ...tracker,
+    statusesUsedThisRun: merged,
+  };
+}
+
 export function handleCombatOutcome(
   state: RunState,
   nextChar: CharacterState,
@@ -152,11 +175,14 @@ export function handleCombatOutcome(
   nextRng: RngState,
   catalogs: GameCatalogs
 ): RunState {
+  const syncedTracker = mergeMetaTrackerStatuses(state.metaTracker, nextCombat);
+
   if (nextCombat.outcome === 'ONGOING') {
     if (
       nextChar === state.character &&
       nextCombat === state.activeCombat &&
-      nextRng === state.rng
+      nextRng === state.rng &&
+      syncedTracker === state.metaTracker
     ) {
       return state;
     }
@@ -165,6 +191,7 @@ export function handleCombatOutcome(
       character: nextChar,
       activeCombat: nextCombat,
       rng: nextRng,
+      metaTracker: syncedTracker,
     };
   }
 
@@ -173,6 +200,9 @@ export function handleCombatOutcome(
       character: nextChar,
       activeCombat: nextCombat,
       rng: nextRng,
+      metaTracker: syncedTracker
+        ? { ...syncedTracker, lastCombatStats: nextCombat.combatStats }
+        : syncedTracker,
     });
   }
 
@@ -188,6 +218,17 @@ export function handleCombatOutcome(
   const nextMythBattles = state.battlesInCurrentMyth + 1;
   const nextEliteWins = state.eliteWins + (nextCombat.isEliteCombat ? 1 : 0);
   const nextBossWins = state.bossWins + (nextCombat.isBossCombat ? 1 : 0);
+  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
+  const finishedTracker = syncedTracker
+    ? {
+        ...syncedTracker,
+        lastCombatStats: nextCombat.combatStats,
+        bossCategoriesCleared:
+          nextCombat.isBossCombat && currentMyth
+            ? [...syncedTracker.bossCategoriesCleared, currentMyth.category]
+            : syncedTracker.bossCategoriesCleared,
+      }
+    : syncedTracker;
 
   if (isFinalMythBoss) {
     const victoriousState: RunState = {
@@ -200,6 +241,7 @@ export function handleCombatOutcome(
       eliteWins: nextEliteWins,
       bossWins: nextBossWins,
       rng: nextRng,
+      metaTracker: finishedTracker,
       phase: 'VICTORY',
     };
     return {
@@ -215,7 +257,6 @@ export function handleCombatOutcome(
   const resolvedChar =
     fastWinHeal > 0 ? { ...nextChar, hp: nextChar.hp + fastWinHeal } : nextChar;
 
-  const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const builtReward = buildCombatReward(
     currentMyth,
     resolvedChar,
@@ -238,6 +279,7 @@ export function handleCombatOutcome(
     bossWins: nextBossWins,
     pendingReward: builtReward.reward,
     rng: builtReward.nextRng,
+    metaTracker: finishedTracker,
     phase: 'REWARD',
   };
 }
@@ -273,9 +315,19 @@ export function enterCombatMapNode(
   if (bossEscortIds.length > 0) {
     enemyIds = [...enemyIds, ...bossEscortIds];
   }
+  const combatStateWithEscortFlag = combatState.metaTracker
+    ? {
+        ...combatState,
+        metaTracker: {
+          ...combatState.metaTracker,
+          currentBossHadEscort: bossEscortIds.length > 0,
+          lastCombatStats: undefined,
+        },
+      }
+    : combatState;
 
   const startedCombat = startCombatForEnemyIds(
-    combatState,
+    combatStateWithEscortFlag,
     enemyIds,
     targetNode.type === 'ELITE',
     targetNode.type === 'BOSS',
@@ -362,8 +414,20 @@ export function handleCombatAction(
         catalogs.relicEffects,
         toHookCatalogs(catalogs)
       );
+      const nextState =
+        state.metaTracker && res.combat !== state.activeCombat
+          ? {
+              ...state,
+              metaTracker: {
+                ...state.metaTracker,
+                keysUsedModes: state.metaTracker.keysUsedModes.includes(action.mode)
+                  ? state.metaTracker.keysUsedModes
+                  : [...state.metaTracker.keysUsedModes, action.mode],
+              },
+            }
+          : state;
       return handleCombatOutcome(
-        state,
+        nextState,
         res.character,
         res.combat,
         res.rng,

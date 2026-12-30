@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { rollOpeningEchoChoices } from '../../core/run/openingEchoes';
 import type {
   ChallengePactId,
+  DictionarySectionId,
   OpeningEchoDefinition,
   RunPhase,
 } from '../../core/types';
@@ -12,8 +13,10 @@ import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { usePwaLifecycle } from '../hooks/usePwaLifecycle';
 import { clearRevealedMyths } from '../state/revealedMyths';
 
-const CodexModal = lazy(() =>
-  import('../components/CodexModal').then((m) => ({ default: m.CodexModal }))
+const AbyssalDictionaryModal = lazy(() =>
+  import('../components/AbyssalDictionaryModal').then((m) => ({
+    default: m.AbyssalDictionaryModal,
+  }))
 );
 
 export type ContinueStrategy = 'RESUME_MEMORY' | 'LOAD_SAVED' | 'NONE';
@@ -56,6 +59,13 @@ export function StartScreen() {
     dispatch,
     savedRun,
     runHistory,
+    meta,
+    activeMetaBonuses,
+    purchaseMetaUpgrade,
+    refundMetaUpgrades,
+    toggleMetaAttribute,
+    exportSaveArchive,
+    importSaveArchive,
     pausedToStart,
     resumeFromMenu,
   } = useGame();
@@ -63,15 +73,29 @@ export function StartScreen() {
   const { installable, promptInstall } = usePwaLifecycle();
   const [seedInput, setSeedInput] = useState('');
   const [fallbackSeed] = useState(() => Date.now());
-  const [showSeed, setShowSeed] = useState(false);
-  const [showChronicle, setShowChronicle] = useState(false);
+  const [dictionarySection, setDictionarySection] =
+    useState<DictionarySectionId | null>(null);
+  const allAchievements = useMemo(
+    () => Object.values(catalogs.achievements ?? {}),
+    [catalogs.achievements]
+  );
+  const unlockedAchievementsCount = useMemo(
+    () =>
+      allAchievements.filter((a) => Boolean(meta.achievements[a.id]?.unlocked))
+        .length,
+    [allAchievements, meta.achievements]
+  );
+  const hasActiveMetaBonus =
+    activeMetaBonuses.strength > 0 ||
+    activeMetaBonuses.agility > 0 ||
+    activeMetaBonuses.intellect > 0 ||
+    activeMetaBonuses.constitution > 0;
   const [openingBonus, setOpeningBonus] = useState<'NONE' | 'GOLD' | 'AGILITY'>('NONE');
   const [selectedEchoId, setSelectedEchoId] = useState<string | undefined>(undefined);
   const [selectedPacts, setSelectedPacts] = useState<ChallengePactId[]>([]);
   const [selectedMutations, setSelectedMutations] = useState<string[]>([]);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [showRunSetup, setShowRunSetup] = useState(false);
-  const [showHowTo, setShowHowTo] = useState(false);
   const [showHistoryIntro, setShowHistoryIntro] = useState(false);
   const historyOpenedAtRef = useRef(0);
 
@@ -194,6 +218,7 @@ export function StartScreen() {
       type: 'START_RUN',
       raceId: 'shadow',
       seed: effectiveSeed,
+      customSeed: hasCustomSeed,
       openingBonus: activeEcho ? 'NONE' : openingBonus,
       openingEchoId: activeEcho?.id,
       challengePactIds: runHistory.victories > 0 ? selectedPacts : [],
@@ -366,40 +391,29 @@ export function StartScreen() {
             type="button"
             onClick={() => {
               playUiSfx('CLICK');
-              setShowHowTo(true);
+              setDictionarySection('HOW_TO_PLAY');
             }}
-            data-testid="how-to-play-btn"
-            style={menuItemStyle}
-          >
-            Como Jogar
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowSeed((prev) => !prev)}
-            style={menuItemStyle}
-          >
-            Seed Personalizada{' '}
-            {hasCustomSeed ? `(${parsedSeed})` : trimmedSeed ? '(Aleatória)' : ''}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              playUiSfx('CLICK');
-              setShowChronicle(true);
-            }}
-            data-testid="open-chronicle-btn"
+            data-testid="open-dictionary-btn"
             style={{
               ...menuItemStyle,
-              fontSize: isCompactHeight ? '0.94rem' : '1.12rem',
-              color: '#c8ccce',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 2,
+              color: '#e6d1a4',
             }}
           >
-            Códice Abissal{' '}
-            {runHistory.victories > 0 || runHistory.defeats > 0
-              ? `(${runHistory.victories}V · ${runHistory.wonMythIds.length}/${Object.keys(catalogs.myths).length} Mitos)`
-              : `(${runHistory.encounteredEnemyIds.length}/${Object.keys(catalogs.enemies).length} Criaturas)`}
+            <span>Dicionário do Abismo</span>
+            <span
+              style={{
+                fontSize: isCompactHeight ? '0.68rem' : '0.76rem',
+                fontWeight: 500,
+                color: '#aeb4b6',
+                letterSpacing: '0.02em',
+              }}
+            >
+              Guia · Altar ({meta.abyssalCoins}◆) · Conquistas ({unlockedAchievementsCount}/{allAchievements.length}) · Códice ({runHistory.encounteredEnemyIds.length}/{Object.keys(catalogs.enemies).length})
+            </span>
           </button>
 
           {installable && (
@@ -418,29 +432,6 @@ export function StartScreen() {
             >
               Instalar App no Celular
             </button>
-          )}
-
-          {showSeed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0 6px 6px' }}>
-              <label htmlFor="seed-input" style={{ fontSize: '0.84rem', color: 'var(--text-bone)' }}>
-                Seed:
-              </label>
-              <input
-                id="seed-input"
-                type="number"
-                placeholder="Aleatória"
-                value={seedInput}
-                onChange={(e) => setSeedInput(e.target.value)}
-                style={{
-                  width: 140,
-                  padding: '5px 10px',
-                  borderRadius: 4,
-                  border: '1px solid var(--muted-moss)',
-                  background: 'rgba(15, 19, 22, 0.88)',
-                  color: '#fff',
-                }}
-              />
-            </div>
           )}
 
           <span style={{ marginTop: 12, fontSize: '0.78rem', color: 'rgba(207, 212, 214, 0.6)' }}>
@@ -473,7 +464,7 @@ export function StartScreen() {
               padding: '22px 24px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <div>
                 <h2 id="run-setup-title" style={{ margin: 0, fontSize: '1.18rem', color: '#e4e7e8' }}>
                   Modificadores e Mutações da Jornada
@@ -482,13 +473,49 @@ export function StartScreen() {
                   Ajuste bônus iniciais, ecos e pactos opcionais antes de entrar no Abismo.
                 </p>
               </div>
-              <span
-                className="badge"
-                style={{ fontSize: '0.72rem', flexShrink: 0 }}
-                title="Seed atual da travessia"
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  gap: 3,
+                  flexShrink: 0,
+                }}
               >
-                Seed {hasCustomSeed ? parsedSeed : 'Aleatória'}
-              </span>
+                <label
+                  htmlFor="run-setup-seed-input"
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    color: '#9ea4a7',
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Seed
+                </label>
+                <input
+                  id="run-setup-seed-input"
+                  type="number"
+                  placeholder="Aleatória"
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
+                  data-testid="run-setup-seed-input"
+                  title="Seed da travessia (deixe vazio para Aleatória)"
+                  style={{
+                    width: 132,
+                    padding: '5px 10px',
+                    borderRadius: 4,
+                    fontSize: '0.8rem',
+                    textAlign: 'center',
+                    border: hasCustomSeed
+                      ? '1px solid rgba(158, 125, 74, 0.78)'
+                      : '1px solid rgba(207, 212, 214, 0.28)',
+                    background: 'rgba(11, 14, 18, 0.92)',
+                    color: '#edf0f1',
+                  }}
+                />
+              </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -718,37 +745,58 @@ export function StartScreen() {
                       );
                     })}
                 </div>
-                <span>
-                  {runHistory.victories === 0
-                    ? 'Pactos e Mutações Abissais liberam após concluir sua primeira travessia completa.'
-                    : runHistory.hasClearedMythWithMutation
-                    ? '✓ Eventos Abissais de Mutação (Atos 2–3, catálogo exclusivo) liberados para esta travessia.'
-                    : 'Conclua ao menos 1 Mito carregando uma Mutação Pós-Vitória para liberar Eventos Abissais exclusivos nos Atos 2–3.'}
-                </span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>
+                    {runHistory.victories === 0
+                      ? 'Libera após 1 vitória.'
+                      : runHistory.hasClearedMythWithMutation
+                      ? '✓ Eventos de Mutação (Atos 2–3) liberados.'
+                      : 'Vença 1 Mito com Mutação para liberar Eventos nos Atos 2–3.'}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      playUiSfx('CLICK');
+                      setShowRunSetup(false);
+                      setDictionarySection('PROGRESSION');
+                    }}
+                    style={{ fontSize: '0.68rem', padding: '2px 8px' }}
+                  >
+                    Ver regras →
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  playUiSfx('CLICK');
-                  setShowRunSetup(false);
-                }}
-                data-testid="cancel-run-setup-btn"
-              >
-                Voltar
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                data-autofocus
-                onClick={handleConfirmRunSetup}
-                data-testid="confirm-run-setup-btn"
-              >
-                Iniciar Travessia →
-              </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+              <span style={{ fontSize: '0.72rem', color: hasActiveMetaBonus ? '#9e7d4a' : '#7b8285' }}>
+                {hasActiveMetaBonus
+                  ? `Altar das Cinzas ativo: F+${activeMetaBonuses.strength} · A+${activeMetaBonuses.agility} · I+${activeMetaBonuses.intellect} · C+${activeMetaBonuses.constitution}`
+                  : 'Atributos iniciais: padrão (1/1/1/1)'}
+              </span>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    playUiSfx('CLICK');
+                    setShowRunSetup(false);
+                  }}
+                  data-testid="cancel-run-setup-btn"
+                >
+                  Voltar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  data-autofocus
+                  onClick={handleConfirmRunSetup}
+                  data-testid="confirm-run-setup-btn"
+                >
+                  Iniciar Travessia →
+                </button>
+              </div>
             </div>
           </div>
         </ModalDialog>
@@ -829,50 +877,19 @@ export function StartScreen() {
         </ModalDialog>
       )}
 
-      {showHowTo && (
-        <ModalDialog
-          onClose={() => setShowHowTo(false)}
-          topOffset={0}
-          zIndex="var(--z-pause-modal, 65)"
-          background="rgba(5, 6, 8, 0.9)"
-          padding="20px"
-          ariaLabelledBy="howto-title"
-          testId="how-to-play-modal"
-          contentStyle={{ margin: 'auto 0', maxWidth: 560, alignItems: 'center' }}
-        >
-          <div className="panel" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 id="howto-title" style={{ fontSize: '1.15rem', color: '#e4e7e8' }}>
-              Como Jogar
-            </h2>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.9rem', color: '#cfd4d6', lineHeight: 1.5 }}>
-              <li>Cada turno você tem Energia para jogar cartas; as intenções dos inimigos aparecem antes da sua ação.</li>
-              <li>Atributos F/A/I/C: Força e Intelecto escalam cartas, Agilidade decide quem age primeiro, Constituição define o HP máximo (C × 10).</li>
-              <li>Veneno dura o combate todo (teto na Sombra: 20% HP máx.); Queimadura age uma vez e passa. Fraqueza reduz 10%/pilha (máx. -40%). Defesa zera no início do turno.</li>
-              <li>Cada mito pede pelo menos 5 batalhas antes do Chefe; com menos, o Chefe vem escoltado por 1 Elite e 1 Básico. Vitórias rápidas (até 3 turnos) recuperam até +8 HP fora de Chefes.</li>
-              <li>Atalhos no combate: 1–0 jogam cartas, ←/→ trocam o alvo, E encerra o turno (Esc pausa).</li>
-            </ul>
-            <button
-              type="button"
-              className="btn-secondary"
-              data-autofocus
-              onClick={() => {
-                playUiSfx('CLICK');
-                setShowHowTo(false);
-              }}
-              data-testid="close-how-to-btn"
-            >
-              Fechar
-            </button>
-          </div>
-        </ModalDialog>
-      )}
-
-      {showChronicle && (
+      {dictionarySection && (
         <Suspense fallback={null}>
-          <CodexModal
+          <AbyssalDictionaryModal
             catalogs={catalogs}
             runHistory={runHistory}
-            onClose={() => setShowChronicle(false)}
+            meta={meta}
+            initialSection={dictionarySection}
+            onPurchaseMetaUpgrade={purchaseMetaUpgrade}
+            onRefundMetaUpgrades={refundMetaUpgrades}
+            onToggleMetaAttribute={toggleMetaAttribute}
+            onExportSave={exportSaveArchive}
+            onImportSave={importSaveArchive}
+            onClose={() => setDictionarySection(null)}
           />
         </Suspense>
       )}

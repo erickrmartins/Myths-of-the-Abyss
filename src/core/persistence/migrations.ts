@@ -3,19 +3,31 @@ import {
   isDeckCardInstance,
   migrateLegacyDeckEntry,
 } from '../deck/deckService';
+import {
+  createEmptyMetaCounters,
+  createEmptyMetaProgressionState,
+} from '../meta/metaEngine';
+import type {
+  AchievementProgressEntry,
+  MetaCumulativeCounters,
+  MetaProgressionState,
+} from '../types/meta';
 import type { RelicInstance } from '../types/relics';
 import type {
   ChallengePactDefinition,
   ChallengePactId,
   GameCatalogs,
+  RunState,
 } from '../types/run';
+import type { StatKey, Stats } from '../types/stats';
 
 /**
  * Schema version constants for client-side persistence payloads (#115).
  * Payloads omitting `schemaVersion` are treated as legacy `v1`.
  */
-export const SAVE_SCHEMA_VERSION = 3;
-export const HISTORY_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 4;
+export const HISTORY_SCHEMA_VERSION = 3;
+export const ARCHIVE_SCHEMA_VERSION = 1;
 
 export const MAX_RECENT_RUNS = 8;
 
@@ -68,6 +80,9 @@ export interface RunHistoryState {
   seenCardIds: string[];
   seenRelicVisualIds: string[];
   seenDivineElementIds: string[];
+  visitedMythIds: string[];
+  seenEventIds: string[];
+  meta: MetaProgressionState;
 }
 
 export interface CodexDiscoveryPatch {
@@ -76,6 +91,8 @@ export interface CodexDiscoveryPatch {
   seenCardIds?: readonly string[];
   seenRelicVisualIds?: readonly string[];
   seenDivineElementIds?: readonly string[];
+  visitedMythIds?: readonly string[];
+  seenEventIds?: readonly string[];
   hasClearedMythWithMutation?: boolean;
 }
 
@@ -95,6 +112,9 @@ export function createEmptyRunHistory(): RunHistoryState {
     seenCardIds: [],
     seenRelicVisualIds: [],
     seenDivineElementIds: [],
+    visitedMythIds: [],
+    seenEventIds: [],
+    meta: createEmptyMetaProgressionState(),
   };
 }
 
@@ -167,6 +187,14 @@ export function mergeCodexDiscovery(
     history.seenDivineElementIds,
     patch.seenDivineElementIds
   );
+  const visitedMythIds = mergeList(
+    history.visitedMythIds ?? [],
+    patch.visitedMythIds
+  );
+  const seenEventIds = mergeList(
+    history.seenEventIds ?? [],
+    patch.seenEventIds
+  );
   const nextMutationCleared =
     Boolean(history.hasClearedMythWithMutation) ||
     Boolean(patch.hasClearedMythWithMutation);
@@ -186,6 +214,8 @@ export function mergeCodexDiscovery(
     seenCardIds,
     seenRelicVisualIds,
     seenDivineElementIds,
+    visitedMythIds,
+    seenEventIds,
   };
 }
 
@@ -591,6 +621,23 @@ export function migrateSavedRun(
       )
     : rest.challengePactIds ?? [];
 
+  const sanitizedMetaBonuses = isPlainRecord(rest.metaStatBonuses)
+    ? (() => {
+        const clean: Partial<Stats> = {};
+        for (const k of ['strength', 'agility', 'intellect', 'constitution'] as const) {
+          const val = rest.metaStatBonuses[k];
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            clean[k] = Math.max(0, Math.min(3, Math.floor(val)));
+          }
+        }
+        return clean;
+      })()
+    : rest.metaStatBonuses;
+
+  const sanitizedMetaTracker = isPlainRecord(rest.metaTracker)
+    ? cloneSafeRecord(rest.metaTracker)
+    : rest.metaTracker;
+
   return {
     ...rest,
     rng: isPlainRecord(rest.rng) ? cloneSafeRecord(rest.rng) : rest.rng,
@@ -611,6 +658,15 @@ export function migrateSavedRun(
     preparationState,
     eventState,
     divineChoices,
+    ...(sanitizedMetaBonuses !== undefined
+      ? { metaStatBonuses: sanitizedMetaBonuses }
+      : {}),
+    ...(typeof rest.runToken === 'string' && rest.runToken.length > 0
+      ? { runToken: rest.runToken }
+      : {}),
+    ...(sanitizedMetaTracker !== undefined
+      ? { metaTracker: sanitizedMetaTracker }
+      : {}),
     runSummary: rest.runSummary ?? null,
   };
 }
@@ -662,8 +718,161 @@ function sanitizeRunHistoryEntry(rawEntry: unknown): RunHistoryEntry | null {
   };
 }
 
+function sanitizeNonNegInt(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0
+    ? Math.floor(raw)
+    : 0;
+}
+
+function sanitizeMetaStatLevels(raw: unknown): Stats {
+  const rec = isPlainRecord(raw) ? raw : {};
+  const clamp = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? Math.max(0, Math.min(3, Math.floor(v)))
+      : 0;
+  return {
+    strength: clamp(rec.strength),
+    agility: clamp(rec.agility),
+    intellect: clamp(rec.intellect),
+    constitution: clamp(rec.constitution),
+  };
+}
+
+function sanitizeDisabledAttributes(raw: unknown): Partial<Record<StatKey, boolean>> {
+  if (!isPlainRecord(raw)) {
+    return {};
+  }
+  const out: Partial<Record<StatKey, boolean>> = {};
+  for (const key of ['strength', 'agility', 'intellect', 'constitution'] as const) {
+    if (raw[key] === true) {
+      out[key] = true;
+    }
+  }
+  return out;
+}
+
+function sanitizeMetaCounters(raw: unknown): MetaCumulativeCounters {
+  const empty = createEmptyMetaCounters();
+  if (!isPlainRecord(raw)) {
+    return empty;
+  }
+  return {
+    runsStarted: sanitizeNonNegInt(raw.runsStarted),
+    battlesWon: sanitizeNonNegInt(raw.battlesWon),
+    enemiesDefeated: sanitizeNonNegInt(raw.enemiesDefeated),
+    elitesDefeated: sanitizeNonNegInt(raw.elitesDefeated),
+    bossesDefeated: sanitizeNonNegInt(raw.bossesDefeated),
+    quickVictories: sanitizeNonNegInt(raw.quickVictories),
+    weakApplied: sanitizeNonNegInt(raw.weakApplied),
+    poisonApplied: sanitizeNonNegInt(raw.poisonApplied),
+    burnApplied: sanitizeNonNegInt(raw.burnApplied),
+    healedTotal: sanitizeNonNegInt(raw.healedTotal),
+    eventsResolved: sanitizeNonNegInt(raw.eventsResolved),
+    damageDealt: sanitizeNonNegInt(raw.damageDealt),
+  };
+}
+
+function sanitizeAchievementsMap(
+  raw: unknown
+): Record<string, AchievementProgressEntry> {
+  if (!isPlainRecord(raw)) {
+    return {};
+  }
+  const out: Record<string, AchievementProgressEntry> = {};
+  for (const key of Object.keys(raw)) {
+    if (FORBIDDEN_RECORD_KEYS.has(key) || !key) continue;
+    const entry = raw[key];
+    if (!isPlainRecord(entry)) continue;
+    const unlocked = Boolean(entry.unlocked);
+    const entryObj: AchievementProgressEntry = {
+      progress: sanitizeNonNegInt(entry.progress),
+      unlocked,
+      rewardClaimed: Boolean(entry.rewardClaimed ?? unlocked),
+    };
+    if (typeof entry.unlockedAt === 'number' && Number.isFinite(entry.unlockedAt)) {
+      entryObj.unlockedAt = Math.floor(entry.unlockedAt);
+    }
+    out[key] = entryObj;
+  }
+  return out;
+}
+
+function seedLegacyAchievements(
+  victories: number,
+  defeats: number,
+  wonMythIds: readonly string[],
+  defeatedEnemyIds: readonly string[]
+): Record<string, AchievementProgressEntry> {
+  const seeded: Record<string, AchievementProgressEntry> = {};
+  const mark = (id: string, target = 1) => {
+    seeded[id] = { progress: target, unlocked: true, rewardClaimed: true };
+  };
+  if (victories > 0 || defeats > 0) mark('ach_first_step');
+  if (victories > 0) mark('ach_first_victory');
+  if (defeats > 0) mark('ach_first_death');
+  if (wonMythIds.length > 0) {
+    seeded.ach_all_6_myths = {
+      progress: Math.min(6, wonMythIds.length),
+      unlocked: wonMythIds.length >= 6,
+      rewardClaimed: wonMythIds.length >= 6,
+    };
+  }
+  const bossMap: Record<string, string> = {
+    minotauro: 'ach_boss_minotauro',
+    yamata_no_orochi: 'ach_boss_orochi',
+    cila: 'ach_boss_cila',
+    fafnir: 'ach_boss_fafnir',
+    loki: 'ach_boss_loki',
+    tifon: 'ach_boss_tifon',
+  };
+  let anyBoss = false;
+  for (const enemyId of defeatedEnemyIds) {
+    const achId = bossMap[enemyId];
+    if (achId) {
+      mark(achId);
+      anyBoss = true;
+    }
+  }
+  if (anyBoss) mark('ach_first_boss');
+  return seeded;
+}
+
+function sanitizeMetaProgressionState(
+  rawMeta: unknown,
+  legacyContext: {
+    victories: number;
+    defeats: number;
+    wonMythIds: readonly string[];
+    defeatedEnemyIds: readonly string[];
+  }
+): MetaProgressionState {
+  if (!isPlainRecord(rawMeta)) {
+    const base = createEmptyMetaProgressionState();
+    const seededAchievements = seedLegacyAchievements(
+      legacyContext.victories,
+      legacyContext.defeats,
+      legacyContext.wonMythIds,
+      legacyContext.defeatedEnemyIds
+    );
+    return {
+      ...base,
+      achievements: seededAchievements,
+    };
+  }
+  return {
+    abyssalCoins: sanitizeNonNegInt(rawMeta.abyssalCoins),
+    lifetimeCoinsEarned: sanitizeNonNegInt(rawMeta.lifetimeCoinsEarned),
+    attributeLevels: sanitizeMetaStatLevels(rawMeta.attributeLevels),
+    disabledAttributes: sanitizeDisabledAttributes(rawMeta.disabledAttributes),
+    achievements: sanitizeAchievementsMap(rawMeta.achievements),
+    counters: sanitizeMetaCounters(rawMeta.counters),
+    processedRunTokens: sanitizeSafeIdList(rawMeta.processedRunTokens).slice(-64),
+    processedActionKeys: sanitizeSafeIdList(rawMeta.processedActionKeys).slice(-250),
+  };
+}
+
 /**
- * Pure deterministic migration pipeline for RunHistoryState (`v1 -> v2`).
+ * Pure deterministic migration pipeline for RunHistoryState (`v1 -> v2 -> v3`).
  * Rejects future/invalid schema versions, sanitizes and filters every history field
  * and recentRuns entry, caps history to 8 runs, and strips `schemaVersion`.
  */
@@ -699,6 +908,8 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
     return createEmptyRunHistory();
   }
 
+  const victories = Math.floor(raw.victories);
+  const defeats = Math.floor(raw.defeats);
   const clearedMythIds = Array.from(
     new Set(
       (raw.clearedMythIds ?? []).filter(
@@ -717,18 +928,95 @@ export function migrateRunHistory(raw: unknown): RunHistoryState {
     .map(sanitizeRunHistoryEntry)
     .filter((entry): entry is RunHistoryEntry => entry !== null)
     .slice(0, MAX_RECENT_RUNS);
+  const defeatedEnemyIds = sanitizeSafeIdList(raw.defeatedEnemyIds);
 
   return {
-    victories: Math.floor(raw.victories),
-    defeats: Math.floor(raw.defeats),
+    victories,
+    defeats,
     clearedMythIds,
     wonMythIds,
     hasClearedMythWithMutation: Boolean(raw.hasClearedMythWithMutation),
     recentRuns,
     encounteredEnemyIds: sanitizeSafeIdList(raw.encounteredEnemyIds),
-    defeatedEnemyIds: sanitizeSafeIdList(raw.defeatedEnemyIds),
+    defeatedEnemyIds,
     seenCardIds: sanitizeSafeIdList(raw.seenCardIds),
     seenRelicVisualIds: sanitizeSafeIdList(raw.seenRelicVisualIds),
     seenDivineElementIds: sanitizeSafeIdList(raw.seenDivineElementIds),
+    visitedMythIds: sanitizeSafeIdList(raw.visitedMythIds),
+    seenEventIds: sanitizeSafeIdList(raw.seenEventIds),
+    meta: sanitizeMetaProgressionState(raw.meta, {
+      victories,
+      defeats,
+      wonMythIds,
+      defeatedEnemyIds,
+    }),
   };
+}
+
+export interface SaveArchivePayload {
+  archiveVersion: number;
+  exportedAt: string;
+  history: RunHistoryState & { schemaVersion: number };
+  savedRun: (RunState & { schemaVersion: number }) | null;
+}
+
+/**
+ * Pure JSON export helper bundling persistent meta/history progression and optional active checkpoint.
+ */
+export function serializeSaveArchive(
+  history: RunHistoryState,
+  savedRun: RunState | null,
+  exportedAt = new Date().toISOString()
+): string {
+  const payload: SaveArchivePayload = {
+    archiveVersion: ARCHIVE_SCHEMA_VERSION,
+    exportedAt,
+    history: {
+      ...history,
+      schemaVersion: HISTORY_SCHEMA_VERSION,
+    },
+    savedRun: savedRun
+      ? {
+          ...savedRun,
+          schemaVersion: SAVE_SCHEMA_VERSION,
+        }
+      : null,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * Pure validator & migrator for imported JSON save backups.
+ */
+export function parseAndMigrateSaveArchive(
+  rawJson: string,
+  catalogs: GameCatalogs
+): { history: RunHistoryState; savedRun: unknown | null } | null {
+  try {
+    const parsed: unknown = JSON.parse(rawJson);
+    if (!isPlainRecord(parsed)) {
+      return null;
+    }
+    if (
+      parsed.archiveVersion !== ARCHIVE_SCHEMA_VERSION ||
+      !isPlainRecord(parsed.history)
+    ) {
+      return null;
+    }
+    if (
+      !isSupportedSchemaVersion(parsed.history.schemaVersion, HISTORY_SCHEMA_VERSION) ||
+      !isFiniteNumber(parsed.history.victories, 0) ||
+      !isFiniteNumber(parsed.history.defeats, 0)
+    ) {
+      return null;
+    }
+    const history = migrateRunHistory(parsed.history);
+    const savedRun =
+      parsed.savedRun !== undefined && parsed.savedRun !== null
+        ? migrateSavedRun(parsed.savedRun, catalogs)
+        : null;
+    return { history, savedRun };
+  } catch {
+    return null;
+  }
 }
