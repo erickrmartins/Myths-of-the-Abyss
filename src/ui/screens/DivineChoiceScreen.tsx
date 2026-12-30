@@ -141,7 +141,6 @@ export function DivineChoiceScreen() {
             alignItems: 'center',
             gap: 8,
             flexShrink: 0,
-            filter: 'drop-shadow(0 12px 24px #000)',
           }}
         >
           <ShadowLayeredSprite

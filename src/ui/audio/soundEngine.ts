@@ -187,10 +187,6 @@ export function setMasterVolume(volume: number): void {
   notifySettingsListeners();
 }
 
-export function resetAudioMuteCacheForTests(): void {
-  resetAudioStateForTests();
-}
-
 export function resetAudioStateForTests(): void {
   cachedMuted = null;
   cachedVolume = null;
@@ -200,12 +196,16 @@ export function resetAudioStateForTests(): void {
   currentBgmPath = null;
   clearBgmFadeTimer();
   if (bgmAudio) {
-    try {
-      bgmAudio.pause();
-    } catch {
-      // Ignore mocked cleanup failures
-    }
+    releaseAudioElement(bgmAudio);
     bgmAudio = null;
+  }
+  for (const active of activeOneShots.values()) {
+    releaseAudioElement(active);
+  }
+  for (const pool of samplePool.values()) {
+    for (const ch of pool) {
+      releaseAudioElement(ch);
+    }
   }
   sharedAudioCtx = null;
   samplePool.clear();
@@ -291,6 +291,25 @@ function pauseCurrentBgm(): void {
   }
 }
 
+function releaseAudioElement(audio: HTMLAudioElement | null | undefined): void {
+  if (!audio) return;
+  try {
+    audio.pause();
+  } catch {
+    // Ignore mocked cleanup failures
+  }
+  try {
+    if (typeof audio.removeAttribute === 'function') {
+      audio.removeAttribute('src');
+    }
+    if (typeof audio.load === 'function') {
+      audio.load();
+    }
+  } catch {
+    // Ignore media release errors in test mocks/headless envs
+  }
+}
+
 function createAudioElement(src: string, loop = false): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') {
     return null;
@@ -322,11 +341,7 @@ function startBgmElement(path: string): void {
 
   const prevAudio = bgmAudio;
   if (prevAudio) {
-    try {
-      prevAudio.pause();
-    } catch {
-      // Ignore pause failures
-    }
+    releaseAudioElement(prevAudio);
   }
 
   const nextAudio = createAudioElement(path, true);
@@ -369,6 +384,9 @@ export function syncBgmTrack(trackPath: string | null): void {
   desiredBgmPath = trackPath;
   if (!trackPath) {
     pauseCurrentBgm();
+    if (bgmAudio) {
+      releaseAudioElement(bgmAudio);
+    }
     currentBgmPath = null;
     bgmAudio = null;
     return;
@@ -395,11 +413,11 @@ export function stopOneShotSample(key: AudioAssetKey): void {
   const active = activeOneShots.get(key);
   if (!active) return;
   try {
-    active.pause();
     active.currentTime = 0;
   } catch {
-    // Ignore audio stop failures
+    // Ignore seek failures
   }
+  releaseAudioElement(active);
   activeOneShots.delete(key);
 }
 
@@ -421,6 +439,18 @@ function playSample(key: AudioAssetKey, relativeGain = 1, trackAsOneShot = false
     if (!solo) return false;
     solo.volume = volume;
     activeOneShots.set(key, solo);
+    if (typeof solo.addEventListener === 'function') {
+      solo.addEventListener(
+        'ended',
+        () => {
+          if (activeOneShots.get(key) === solo) {
+            activeOneShots.delete(key);
+          }
+          releaseAudioElement(solo);
+        },
+        { once: true }
+      );
+    }
     void Promise.resolve(solo.play()).catch(() => {});
     return true;
   }
@@ -497,6 +527,14 @@ function emitTones(ctx: AudioContext, tones: ToneSpec[]): void {
 
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      try {
+        if (typeof osc.disconnect === 'function') osc.disconnect();
+        if (typeof gain.disconnect === 'function') gain.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+    };
     osc.start(now);
     osc.stop(now + options.duration + 0.02);
   }

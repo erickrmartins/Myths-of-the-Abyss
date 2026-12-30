@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { resolveDeckCard } from '../../core/deck/deckService';
 import type { CardDefinition } from '../../core/types';
 import { useGame } from '../context/GameContext';
@@ -10,9 +11,49 @@ import { ModalDialog } from './ModalDialog';
  * Translucent full-viewport Card Grid overlay positioned below HudBar (`top: 44px`),
  * matching Slay the Spire's 5-column card viewer with bottom-left Return ribbon.
  */
-export function DeckModal() {
+export const DeckModal = memo(function DeckModal() {
   const { state, catalogs, activeOverlay, closeOverlay } = useGame();
   const { isCompactHeight } = useMobileEnvironment();
+
+  const { title, subtitle, cardsToShow } = useMemo(() => {
+    if (activeOverlay === 'DRAW' && state.activeCombat) {
+      const list = [...state.activeCombat.drawPile]
+        .sort((a, b) => a.definition.name.localeCompare(b.definition.name))
+        .map((c) => ({ key: c.instanceId, card: c.definition }));
+      return {
+        title: `Pilha de Compra (${list.length})`,
+        subtitle: 'Cartas restantes neste ciclo (ordem ocultada).',
+        cardsToShow: list,
+      };
+    }
+    if (activeOverlay === 'DISCARD' && state.activeCombat) {
+      const list = state.activeCombat.discardPile.map((c) => ({
+        key: c.instanceId,
+        card: c.definition,
+      }));
+      return {
+        title: `Pilha de Descarte (${list.length})`,
+        subtitle: 'Cartas já jogadas ou descartadas neste ciclo.',
+        cardsToShow: list,
+      };
+    }
+    const list: Array<{ key: string; card: CardDefinition }> = state.character.deck
+      .map((entry) => {
+        const def = resolveDeckCard(entry, catalogs.cards);
+        return def ? { key: entry.uid, card: def } : null;
+      })
+      .filter((item): item is { key: string; card: CardDefinition } => Boolean(item));
+    return {
+      title: `Baralho da Sombra (${state.character.deck.length})`,
+      subtitle: 'Todas as cartas permanentes da jornada.',
+      cardsToShow: list,
+    };
+  }, [
+    activeOverlay,
+    state.activeCombat,
+    state.character.deck,
+    catalogs.cards,
+  ]);
 
   if (
     activeOverlay !== 'DECK' &&
@@ -20,30 +61,6 @@ export function DeckModal() {
     activeOverlay !== 'DISCARD'
   ) {
     return null;
-  }
-
-  let title = `Baralho da Sombra (${state.character.deck.length})`;
-  let subtitle = 'Todas as cartas permanentes da jornada.';
-  let cardsToShow: Array<{ key: string; card: CardDefinition }> = state.character.deck
-    .map((entry) => {
-      const def = resolveDeckCard(entry, catalogs.cards);
-      return def ? { key: entry.uid, card: def } : null;
-    })
-    .filter((item): item is { key: string; card: CardDefinition } => Boolean(item));
-
-  if (activeOverlay === 'DRAW' && state.activeCombat) {
-    cardsToShow = [...state.activeCombat.drawPile]
-      .sort((a, b) => a.definition.name.localeCompare(b.definition.name))
-      .map((c) => ({ key: c.instanceId, card: c.definition }));
-    title = `Pilha de Compra (${cardsToShow.length})`;
-    subtitle = 'Cartas restantes neste ciclo (ordem ocultada).';
-  } else if (activeOverlay === 'DISCARD' && state.activeCombat) {
-    cardsToShow = state.activeCombat.discardPile.map((c) => ({
-      key: c.instanceId,
-      card: c.definition,
-    }));
-    title = `Pilha de Descarte (${cardsToShow.length})`;
-    subtitle = 'Cartas já jogadas ou descartadas neste ciclo.';
   }
 
   return (
@@ -158,7 +175,7 @@ export function DeckModal() {
                   border: '1px solid rgba(158, 125, 74, 0.35)',
                 }}
               >
-                <img src={relic.iconPath} alt={relic.name} style={{ width: 32, height: 32 }} />
+                <img src={relic.iconPath} alt={relic.name} decoding="async" style={{ width: 32, height: 32 }} />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#e4e7e8' }}>
                     {relic.name}
@@ -199,4 +216,4 @@ export function DeckModal() {
         )}
     </ModalDialog>
   );
-}
+});

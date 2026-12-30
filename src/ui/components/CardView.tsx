@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import type React from 'react';
 import {
   resolveCardAttackDamage,
@@ -24,6 +24,7 @@ interface CardViewProps {
   playable?: boolean;
   selected?: boolean;
   footerLabel?: string;
+  dataCardInstance?: string;
   style?: React.CSSProperties;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
@@ -297,7 +298,7 @@ function renderPowerHookLines(
  * - Top-left thorny stone Cost Ring + faceted four-point diamond bridge crests
  * - Pitch-black lower chamber with clean serif card title & direct effect copy
  */
-export function CardView({
+export const CardView = memo(function CardView({
   card,
   stats,
   statuses,
@@ -306,6 +307,7 @@ export function CardView({
   playable = false,
   selected = false,
   footerLabel,
+  dataCardInstance,
   style,
   onClick,
   onPointerDown,
@@ -374,6 +376,7 @@ export function CardView({
         selected ? styles.cardSelectedTouch : ''
       }`}
       data-testid={`card-${card.id}`}
+      data-card-instance={dataCardInstance}
     >
       <div className={styles.portraitWindow}>
         <CardArtwork card={card} />
@@ -383,6 +386,7 @@ export function CardView({
         src={HUD_UI_ASSETS.cardFrameBase}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className={styles.frameOverlay}
       />
 
@@ -428,4 +432,4 @@ export function CardView({
       </div>
     </button>
   );
-}
+});

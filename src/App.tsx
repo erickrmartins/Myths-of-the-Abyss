@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import {
+  isEffectivelyMuted,
   playCombatSfx,
   resolveBgmTrack,
   resolvePhaseTransitionCues,
@@ -9,22 +10,43 @@ import {
   unlockAudioPlayback,
   type PhaseAudioSnapshot,
 } from './ui/audio/soundEngine';
-import { DeckModal } from './ui/components/DeckModal';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
-import { GlobalModals } from './ui/components/GlobalModals';
 import { HudBar } from './ui/components/HudBar';
 import { LimboAtmosphere } from './ui/components/LimboAtmosphere';
 import { MobileLandscapeGuard } from './ui/components/MobileLandscapeGuard';
 import { GameProvider, useGame } from './ui/context/GameContext';
-import { CombatScreen } from './ui/screens/CombatScreen';
-import { DivineChoiceScreen } from './ui/screens/DivineChoiceScreen';
-import { EndRunScreen } from './ui/screens/EndRunScreen';
-import { EventScreen } from './ui/screens/EventScreen';
-import { MapScreen } from './ui/screens/MapScreen';
-import { PreparationScreen } from './ui/screens/PreparationScreen';
-import { RewardScreen } from './ui/screens/RewardScreen';
-import { ShopScreen } from './ui/screens/ShopScreen';
 import { StartScreen } from './ui/screens/StartScreen';
+
+const DeckModal = lazy(() =>
+  import('./ui/components/DeckModal').then((m) => ({ default: m.DeckModal }))
+);
+const GlobalModals = lazy(() =>
+  import('./ui/components/GlobalModals').then((m) => ({ default: m.GlobalModals }))
+);
+const MapScreen = lazy(() =>
+  import('./ui/screens/MapScreen').then((m) => ({ default: m.MapScreen }))
+);
+const CombatScreen = lazy(() =>
+  import('./ui/screens/CombatScreen').then((m) => ({ default: m.CombatScreen }))
+);
+const RewardScreen = lazy(() =>
+  import('./ui/screens/RewardScreen').then((m) => ({ default: m.RewardScreen }))
+);
+const ShopScreen = lazy(() =>
+  import('./ui/screens/ShopScreen').then((m) => ({ default: m.ShopScreen }))
+);
+const PreparationScreen = lazy(() =>
+  import('./ui/screens/PreparationScreen').then((m) => ({ default: m.PreparationScreen }))
+);
+const DivineChoiceScreen = lazy(() =>
+  import('./ui/screens/DivineChoiceScreen').then((m) => ({ default: m.DivineChoiceScreen }))
+);
+const EventScreen = lazy(() =>
+  import('./ui/screens/EventScreen').then((m) => ({ default: m.EventScreen }))
+);
+const EndRunScreen = lazy(() =>
+  import('./ui/screens/EndRunScreen').then((m) => ({ default: m.EndRunScreen }))
+);
 
 function ActiveScreenRouter() {
   const { state, pausedToStart } = useGame();
@@ -127,12 +149,22 @@ function AudioDirector() {
   }, []);
 
   useEffect(() => {
-    const onUnlock = () => unlockAudioPlayback();
+    let unlocked = false;
+    const detach = () => {
+      window.removeEventListener('pointerdown', onUnlock);
+      window.removeEventListener('keydown', onUnlock);
+    };
+    const onUnlock = () => {
+      unlockAudioPlayback();
+      if (!isEffectivelyMuted()) {
+        unlocked = true;
+        detach();
+      }
+    };
     window.addEventListener('pointerdown', onUnlock, { passive: true });
     window.addEventListener('keydown', onUnlock, { passive: true });
     return () => {
-      window.removeEventListener('pointerdown', onUnlock);
-      window.removeEventListener('keydown', onUnlock);
+      if (!unlocked) detach();
     };
   }, []);
 
@@ -140,15 +172,37 @@ function AudioDirector() {
 }
 
 export function App() {
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prefetchCoreScreens = () => {
+      void import('./ui/screens/MapScreen');
+      void import('./ui/screens/CombatScreen');
+      void import('./ui/components/GlobalModals');
+      void import('./ui/components/DeckModal');
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(prefetchCoreScreens, { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetchCoreScreens, 650);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <ErrorBoundary>
       <GameProvider>
         <AudioDirector />
         <div className="app-shell">
           <HudBar />
-          <ActiveScreenRouter />
-          <DeckModal />
-          <GlobalModals />
+          <Suspense fallback={null}>
+            <ActiveScreenRouter />
+            <DeckModal />
+            <GlobalModals />
+          </Suspense>
           <MobileLandscapeGuard />
           <LimboAtmosphere />
         </div>

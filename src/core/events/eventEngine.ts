@@ -3,6 +3,7 @@ import {
   computeNextCardUid,
   findDeckCardTarget,
   removeCardFromDeck,
+  type DeckCardTarget,
 } from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import type {
@@ -154,7 +155,7 @@ export interface AppliedEventResult {
 export function resolveEventChoice(
   character: CharacterState,
   choice: EventChoice,
-  discardTarget: number | { uid?: string; deckIndex?: number } | undefined,
+  discardTarget: DeckCardTarget | undefined,
   myth: MythDefinition,
   usedRelicEffectIds: readonly string[],
   catalogs: GameCatalogs,
@@ -173,15 +174,9 @@ export function resolveEventChoice(
   if (!meetsEventCondition(character, choice.requiresCondition)) {
     return null;
   }
-  const targetObj =
-    discardTarget === undefined
-      ? {}
-      : typeof discardTarget === 'number'
-      ? { deckIndex: discardTarget }
-      : discardTarget;
   const resolvedDiscardIdx =
     discardTarget !== undefined
-      ? findDeckCardTarget(character.deck, targetObj)
+      ? findDeckCardTarget(character.deck, discardTarget)
       : -1;
   if (
     choice.outcome.removeCard &&
@@ -200,9 +195,7 @@ export function resolveEventChoice(
   const outcome = choice.outcome;
 
   if (outcome.removeCard && resolvedDiscardIdx !== -1) {
-    const removedRes = removeCardFromDeck(nextChar.deck, {
-      deckIndex: resolvedDiscardIdx,
-    });
+    const removedRes = removeCardFromDeck(nextChar.deck, resolvedDiscardIdx);
     if (removedRes) {
       nextChar = { ...nextChar, deck: removedRes.deck };
     }

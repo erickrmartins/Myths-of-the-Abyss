@@ -123,7 +123,9 @@ interface ResolvedHookEntry {
 function collectSourceDescriptors(
   source: PassiveHookSource,
   trigger: CombatHookTrigger,
-  ctx: HookContext
+  ctx: HookContext,
+  character: CharacterState,
+  combat: CombatState
 ): ResolvedHookEntry[] {
   const entries: ResolvedHookEntry[] = [];
   const pushIfMatch = (descriptor: PassiveHookDescriptor) => {
@@ -135,12 +137,13 @@ function collectSourceDescriptors(
   switch (source) {
     case 'CHALLENGE_PACTS': {
       const pactsMap = ctx.catalogs?.challengePacts;
-      if (!pactsMap) break;
-      for (const pactId of ctx.combat.activeChallengePactIds ?? []) {
+      if (!pactsMap || !combat.activeChallengePactIds) break;
+      for (const pactId of combat.activeChallengePactIds) {
         const pact = Object.prototype.hasOwnProperty.call(pactsMap, pactId)
           ? pactsMap[pactId]
           : undefined;
-        for (const hook of pact?.combatHooks ?? []) {
+        if (!pact?.combatHooks) continue;
+        for (const hook of pact.combatHooks) {
           pushIfMatch(hook);
         }
       }
@@ -149,7 +152,7 @@ function collectSourceDescriptors(
     case 'BOSS_TRAITS': {
       const enemiesMap = ctx.catalogs?.enemies;
       if (!enemiesMap) break;
-      for (const enemy of ctx.combat.enemies) {
+      for (const enemy of combat.enemies) {
         if (enemy.hp <= 0) continue;
         if (
           trigger === 'ON_BOSS_ATTACKED' &&
@@ -164,7 +167,8 @@ function collectSourceDescriptors(
         )
           ? enemiesMap[enemy.definitionId]
           : undefined;
-        for (const hook of enemyDef?.bossHooks ?? []) {
+        if (!enemyDef?.bossHooks) continue;
+        for (const hook of enemyDef.bossHooks) {
           if (hook.hpThresholdStepRatio !== undefined) {
             continue;
           }
@@ -175,12 +179,13 @@ function collectSourceDescriptors(
     }
     case 'MUTATIONS': {
       const mutationsMap = ctx.catalogs?.mutations;
-      if (!mutationsMap) break;
-      for (const mutationId of ctx.character.mutationIds ?? []) {
+      if (!mutationsMap || !character.mutationIds) break;
+      for (const mutationId of character.mutationIds) {
         const mut = Object.prototype.hasOwnProperty.call(mutationsMap, mutationId)
           ? mutationsMap[mutationId]
           : undefined;
-        for (const hook of mut?.combatHooks ?? []) {
+        if (!mut?.combatHooks) continue;
+        for (const hook of mut.combatHooks) {
           pushIfMatch(hook);
         }
       }
@@ -188,19 +193,20 @@ function collectSourceDescriptors(
     }
     case 'DIVINE_PASSIVES': {
       const divineMap = ctx.catalogs?.divineElements;
-      if (!divineMap) break;
-      for (const elementId of ctx.character.divineElementIds ?? []) {
+      if (!divineMap || !character.divineElementIds) break;
+      for (const elementId of character.divineElementIds) {
         const divine = Object.prototype.hasOwnProperty.call(divineMap, elementId)
           ? divineMap[elementId]
           : undefined;
-        for (const hook of divine?.passiveHooks ?? []) {
+        if (!divine?.passiveHooks) continue;
+        for (const hook of divine.passiveHooks) {
           pushIfMatch(hook);
         }
       }
       break;
     }
     case 'RELICS': {
-      for (const relic of ctx.character.relics) {
+      for (const relic of character.relics) {
         if (relic.hookType !== 'COMBAT_HOOK') {
           continue;
         }
@@ -230,14 +236,16 @@ function collectSourceDescriptors(
       break;
     }
     case 'ACTIVE_POWERS': {
+      if (!combat.activePowers) break;
       const cardsMap = ctx.catalogs?.cards;
-      for (const activePower of ctx.combat.activePowers ?? []) {
+      for (const activePower of combat.activePowers) {
         const hooks =
           activePower.definition.powerHooks ??
           (cardsMap && Object.prototype.hasOwnProperty.call(cardsMap, activePower.definition.id)
             ? cardsMap[activePower.definition.id]?.powerHooks
             : undefined);
-        for (const hook of hooks ?? []) {
+        if (!hooks) continue;
+        for (const hook of hooks) {
           pushIfMatch(hook);
         }
       }
@@ -245,12 +253,13 @@ function collectSourceDescriptors(
     }
     case 'PREPARED_OFFERING': {
       const offeringsMap = ctx.catalogs?.preparedOfferings;
-      if (!offeringsMap) break;
-      for (const offeringId of ctx.combat.activeOfferingIds ?? []) {
+      if (!offeringsMap || !combat.activeOfferingIds) break;
+      for (const offeringId of combat.activeOfferingIds) {
         const offering = Object.prototype.hasOwnProperty.call(offeringsMap, offeringId)
           ? offeringsMap[offeringId]
           : undefined;
-        for (const hook of offering?.combatHooks ?? []) {
+        if (!offering?.combatHooks) continue;
+        for (const hook of offering.combatHooks) {
           pushIfMatch(hook);
         }
       }
@@ -266,9 +275,12 @@ function shouldExecuteDescriptor(
   desc: PassiveHookDescriptor,
   trigger: CombatHookTrigger,
   combat: CombatState,
-  firedKeysSet: Set<string>,
+  firedKeysSet: Set<string> | null,
   ctx: HookContext
 ): string | null {
+  if (desc.onlyOnTurnOne && combat.turn !== 1) {
+    return null;
+  }
   if (desc.turnParity === 'ODD' && combat.turn % 2 !== 1) {
     return null;
   }
@@ -301,14 +313,14 @@ function shouldExecuteDescriptor(
   ) {
     return null;
   }
-  const key = `${source}:${desc.id}:${trigger}`;
-  if (desc.onlyOnTurnOne && combat.turn !== 1) {
-    return null;
+  if (desc.oncePerTurn) {
+    const key = `${source}:${desc.id}:${trigger}`;
+    if (firedKeysSet?.has(key)) {
+      return null;
+    }
+    return key;
   }
-  if (desc.oncePerTurn && firedKeysSet.has(key)) {
-    return null;
-  }
-  return key;
+  return '';
 }
 
 /**
@@ -334,19 +346,46 @@ export function dispatchCombatHooks(
   let nextRng = ctx.rng;
   let killsTriggered = 0;
 
-  const firedList = [...(combat.firedHookKeysThisTurn ?? [])];
-  const firedSet = new Set(firedList);
+  const existingFired = combat.firedHookKeysThisTurn;
+  let firedList: string[] | null = null;
+  let firedSet: Set<string> | null = null;
   let firedMutated = false;
+  const addedLogs: string[] = [];
 
   for (const source of HOOK_SOURCE_ORDER) {
-    const entries = collectSourceDescriptors(source, trigger, {
-      ...ctx,
-      character,
-      combat,
-      rng: nextRng,
-    });
+    switch (source) {
+      case 'CHALLENGE_PACTS':
+        if (!ctx.catalogs?.challengePacts || !combat.activeChallengePactIds?.length) continue;
+        break;
+      case 'BOSS_TRAITS':
+        if (!ctx.catalogs?.enemies || combat.enemies.length === 0) continue;
+        break;
+      case 'MUTATIONS':
+        if (!ctx.catalogs?.mutations || !character.mutationIds?.length) continue;
+        break;
+      case 'DIVINE_PASSIVES':
+        if (!ctx.catalogs?.divineElements || !character.divineElementIds?.length) continue;
+        break;
+      case 'RELICS':
+        if (character.relics.length === 0) continue;
+        break;
+      case 'ACTIVE_POWERS':
+        if (!combat.activePowers?.length) continue;
+        break;
+      case 'PREPARED_OFFERING':
+        if (!ctx.catalogs?.preparedOfferings || !combat.activeOfferingIds?.length) continue;
+        break;
+    }
+
+    const entries = collectSourceDescriptors(source, trigger, ctx, character, combat);
+    if (entries.length === 0) {
+      continue;
+    }
 
     for (const { descriptor: desc } of entries) {
+      if (desc.oncePerTurn && !firedSet && existingFired && existingFired.length > 0) {
+        firedSet = new Set(existingFired);
+      }
       const fireKey = shouldExecuteDescriptor(
         source,
         desc,
@@ -360,6 +399,12 @@ export function dispatchCombatHooks(
       }
 
       if (desc.oncePerTurn) {
+        if (!firedList) {
+          firedList = existingFired ? [...existingFired] : [];
+        }
+        if (!firedSet) {
+          firedSet = new Set(firedList);
+        }
         firedSet.add(fireKey);
         firedList.push(fireKey);
         firedMutated = true;
@@ -375,8 +420,8 @@ export function dispatchCombatHooks(
           combat = {
             ...combat,
             playerBlock: combat.playerBlock + amount,
-            log: [...combat.log, `${desc.name}: +${amount} de Defesa.`],
           };
+          addedLogs.push(`${desc.name}: +${amount} de Defesa.`);
           break;
         }
         case 'HEAL': {
@@ -388,10 +433,7 @@ export function dispatchCombatHooks(
           const nextHp = Math.min(character.maxHp, character.hp + adjustedHeal);
           const healed = nextHp - character.hp;
           character = { ...character, hp: nextHp };
-          combat = {
-            ...combat,
-            log: [...combat.log, `${desc.name}: recuperou ${healed} de HP.`],
-          };
+          addedLogs.push(`${desc.name}: recuperou ${healed} de HP.`);
           break;
         }
         case 'GAIN_ENERGY': {
@@ -400,8 +442,8 @@ export function dispatchCombatHooks(
             ...combat,
             energy: combat.energy + amount,
             maxEnergy: bumpMax ? combat.maxEnergy + amount : combat.maxEnergy,
-            log: [...combat.log, `${desc.name}: +${amount} de Energia.`],
           };
+          addedLogs.push(`${desc.name}: +${amount} de Energia.`);
           break;
         }
         case 'ADD_MAX_ENERGY_THIS_COMBAT': {
@@ -412,11 +454,8 @@ export function dispatchCombatHooks(
             baseMaxEnergy: nextBase,
             maxEnergy: Math.max(0, combat.maxEnergy + amount),
             energy: Math.max(0, combat.energy + amount),
-            log: [
-              ...combat.log,
-              `${desc.name}: +${amount} de Energia máxima neste combate.`,
-            ],
           };
+          addedLogs.push(`${desc.name}: +${amount} de Energia máxima neste combate.`);
           break;
         }
         case 'LOW_HP_ENERGY': {
@@ -425,21 +464,24 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               energy: combat.energy + amount,
-              log: [
-                ...combat.log,
-                `${desc.name}: HP <= 50% concedeu +${amount} de Energia.`,
-              ],
             };
+            addedLogs.push(`${desc.name}: HP <= 50% concedeu +${amount} de Energia.`);
           }
           break;
         }
         case 'DRAW_CARDS': {
           if (nextRng && amount > 0) {
+            const prevLog = combat.log;
             const drawn = drawCards(combat, amount, nextRng);
-            combat = {
-              ...drawn.combat,
-              log: [...drawn.combat.log, `${desc.name}: comprou +${amount} cartas.`],
-            };
+            if (drawn.combat.log !== prevLog) {
+              for (let i = prevLog.length; i < drawn.combat.log.length; i++) {
+                addedLogs.push(drawn.combat.log[i]);
+              }
+              combat = { ...drawn.combat, log: prevLog };
+            } else {
+              combat = drawn.combat;
+            }
+            addedLogs.push(`${desc.name}: comprou +${amount} cartas.`);
             nextRng = drawn.rng;
           }
           break;
@@ -450,11 +492,10 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               retainedBlock: Math.max(combat.retainedBlock ?? 0, retained),
-              log: [
-                ...combat.log,
-                `${desc.name}: conservou ${retained} de Defesa para o próximo turno.`,
-              ],
             };
+            addedLogs.push(
+              `${desc.name}: conservou ${retained} de Defesa para o próximo turno.`
+            );
           }
           break;
         }
@@ -467,8 +508,8 @@ export function dispatchCombatHooks(
                 desc.statusId,
                 amount
               ),
-              log: [...combat.log, `${desc.name}: +${amount} ${desc.statusId}.`],
             };
+            addedLogs.push(`${desc.name}: +${amount} ${desc.statusId}.`);
           }
           break;
         }
@@ -482,11 +523,10 @@ export function dispatchCombatHooks(
                 amount,
                 character.maxHp
               ),
-              log: [
-                ...combat.log,
-                `${desc.name}: aplicou ${amount} ${desc.statusId} em A Sombra.`,
-              ],
             };
+            addedLogs.push(
+              `${desc.name}: aplicou ${amount} ${desc.statusId} em A Sombra.`
+            );
           }
           break;
         }
@@ -501,11 +541,8 @@ export function dispatchCombatHooks(
                   ...combat.playerStatuses,
                   [desc.statusId]: cur - removed,
                 },
-                log: [
-                  ...combat.log,
-                  `${desc.name}: purificou ${removed} ${desc.statusId}.`,
-                ],
               };
+              addedLogs.push(`${desc.name}: purificou ${removed} ${desc.statusId}.`);
             }
           }
           break;
@@ -521,11 +558,10 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               enemies: updatedEnemies,
-              log: [
-                ...combat.log,
-                `${desc.name}: aplicou ${amount} ${statusId} nos inimigos.`,
-              ],
             };
+            addedLogs.push(
+              `${desc.name}: aplicou ${amount} ${statusId} nos inimigos.`
+            );
           }
           break;
         }
@@ -548,11 +584,10 @@ export function dispatchCombatHooks(
               combat = {
                 ...combat,
                 enemies: updatedEnemies,
-                log: [
-                  ...combat.log,
-                  `${desc.name}: aplicou ${amount} ${desc.statusId} em ${target.name}.`,
-                ],
               };
+              addedLogs.push(
+                `${desc.name}: aplicou ${amount} ${desc.statusId} em ${target.name}.`
+              );
             }
           }
           break;
@@ -577,13 +612,12 @@ export function dispatchCombatHooks(
           combat = {
             ...combat,
             enemies: updatedEnemies,
-            log: [
-              ...combat.log,
-              `${desc.name}: retaliou aplicando ${amount} ${primary ?? ''}${
-                secondary ? ` e ${secVal} ${secondary}` : ''
-              }.`,
-            ],
           };
+          addedLogs.push(
+            `${desc.name}: retaliou aplicando ${amount} ${primary ?? ''}${
+              secondary ? ` e ${secVal} ${secondary}` : ''
+            }.`
+          );
           break;
         }
         case 'DAMAGE_ALL_ENEMIES': {
@@ -599,11 +633,8 @@ export function dispatchCombatHooks(
           combat = {
             ...combat,
             enemies: updatedEnemies,
-            log: [
-              ...combat.log,
-              `${desc.name}: causou ${amount} de dano aos inimigos.`,
-            ],
           };
+          addedLogs.push(`${desc.name}: causou ${amount} de dano aos inimigos.`);
           break;
         }
         case 'DAMAGE_WEAKEST_ENEMY': {
@@ -621,11 +652,8 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               enemies: combat.enemies.map((e, i) => (i === weakestIdx ? res.enemy : e)),
-              log: [
-                ...combat.log,
-                `${desc.name}: causou ${amount} de dano em ${target.name}.`,
-              ],
             };
+            addedLogs.push(`${desc.name}: causou ${amount} de dano em ${target.name}.`);
           }
           break;
         }
@@ -647,11 +675,10 @@ export function dispatchCombatHooks(
               combat = {
                 ...combat,
                 enemies: updatedEnemies,
-                log: [
-                  ...combat.log,
-                  `${desc.name}: causou ${amount} de dano gélido aos inimigos enfraquecidos.`,
-                ],
               };
+              addedLogs.push(
+                `${desc.name}: causou ${amount} de dano gélido aos inimigos enfraquecidos.`
+              );
             }
           }
           break;
@@ -661,10 +688,7 @@ export function dispatchCombatHooks(
             const nextHp = Math.max(0, character.hp - amount);
             const lost = character.hp - nextHp;
             character = { ...character, hp: nextHp };
-            combat = {
-              ...combat,
-              log: [...combat.log, `${desc.name}: causou ${lost} de dano à Sombra.`],
-            };
+            addedLogs.push(`${desc.name}: causou ${lost} de dano à Sombra.`);
           }
           break;
         }
@@ -676,8 +700,8 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               enemies: updatedEnemies,
-              log: [...combat.log, `${desc.name}: inimigos ganharam ${amount} de Defesa.`],
             };
+            addedLogs.push(`${desc.name}: inimigos ganharam ${amount} de Defesa.`);
           }
           break;
         }
@@ -696,11 +720,10 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               enemies: updatedEnemies,
-              log: [
-                ...combat.log,
-                `${desc.name}: escudou com ${shieldAmount} de Defesa igual ao Ouro da Sombra.`,
-              ],
             };
+            addedLogs.push(
+              `${desc.name}: escudou com ${shieldAmount} de Defesa igual ao Ouro da Sombra.`
+            );
           }
           break;
         }
@@ -726,11 +749,10 @@ export function dispatchCombatHooks(
               combat = {
                 ...combat,
                 enemies: updatedEnemies,
-                log: [
-                  ...combat.log,
-                  `${desc.name}: +${amount} Defesa permanente (atual: ${nextBossBlock}).`,
-                ],
               };
+              addedLogs.push(
+                `${desc.name}: +${amount} Defesa permanente (atual: ${nextBossBlock}).`
+              );
             }
           }
           break;
@@ -746,8 +768,8 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               enemies: updatedEnemies,
-              log: [...combat.log, `${desc.name}: +${amount} ${statusId} no inimigo.`],
             };
+            addedLogs.push(`${desc.name}: +${amount} ${statusId} no inimigo.`);
           }
           break;
         }
@@ -781,11 +803,10 @@ export function dispatchCombatHooks(
             combat = {
               ...combat,
               drawPile: nextDrawPile,
-              log: [
-                ...combat.log,
-                `${desc.name}: inseriu ${amount}× ${cardDef.name} no baralho de compras.`,
-              ],
             };
+            addedLogs.push(
+              `${desc.name}: inseriu ${amount}× ${cardDef.name} no baralho de compras.`
+            );
           }
           break;
         }
@@ -796,10 +817,11 @@ export function dispatchCombatHooks(
     }
   }
 
-  if (firedMutated) {
+  if (firedMutated || addedLogs.length > 0) {
     combat = {
       ...combat,
-      firedHookKeysThisTurn: firedList,
+      ...(firedMutated ? { firedHookKeysThisTurn: firedList! } : {}),
+      ...(addedLogs.length > 0 ? { log: [...combat.log, ...addedLogs] } : {}),
     };
   }
 

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type React from 'react';
 import styles from './DiegeticUi.module.css';
 import { HUD_UI_ASSETS } from './GameIcons';
@@ -11,7 +12,7 @@ interface RibbonTitleProps {
 /**
  * Diegetic painted parchment scroll banner inspired by Slay the Spire overlay headers.
  */
-export function RibbonTitle({
+export const RibbonTitle = memo(function RibbonTitle({
   title,
   align = 'center',
   size = 'lg',
@@ -33,13 +34,14 @@ export function RibbonTitle({
           src={HUD_UI_ASSETS.ribbonTitle}
           alt=""
           aria-hidden="true"
+          decoding="async"
           className={styles.ribbonBg}
         />
         <span className={styles.ribbonLabel}>{title}</span>
       </div>
     </div>
   );
-}
+});
 
 interface CornerBannerBtnProps {
   label: string;
@@ -52,7 +54,7 @@ interface CornerBannerBtnProps {
 /**
  * Painted swallowtail crimson/gold corner ribbon button (`Voltar`, `Sair`, `Pular Recompensas`).
  */
-export function CornerBannerBtn({
+export const CornerBannerBtn = memo(function CornerBannerBtn({
   label,
   direction,
   onClick,
@@ -73,13 +75,14 @@ export function CornerBannerBtn({
         src={HUD_UI_ASSETS.cornerRibbonLeft}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className={styles.cornerRibbonBg}
         style={direction === 'right' ? { transform: 'scaleX(-1)' } : undefined}
       />
       <span className={styles.cornerRibbonLabel}>{label}</span>
     </button>
   );
-}
+});
 
 interface HexActionBtnProps {
   label: string;
@@ -93,7 +96,7 @@ interface HexActionBtnProps {
 /**
  * Painted hexagonal metallic button (`Encerrar Turno`, `Voltar ao Início`).
  */
-export function HexActionBtn({
+export const HexActionBtn = memo(function HexActionBtn({
   label,
   highlighted = false,
   onClick,
@@ -116,12 +119,13 @@ export function HexActionBtn({
         src={HUD_UI_ASSETS.endTurnBtn}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className={styles.hexActionBg}
       />
       <span className={styles.hexActionLabel}>{label}</span>
     </button>
   );
-}
+});
 
 interface PileStackBtnProps {
   kind: 'DRAW' | 'DISCARD';
@@ -134,7 +138,7 @@ interface PileStackBtnProps {
 /**
  * Painted physical card-stack pile icon with corner circular crimson counter.
  */
-export function PileStackBtn({
+export const PileStackBtn = memo(function PileStackBtn({
   kind,
   count,
   onClick,
@@ -155,6 +159,7 @@ export function PileStackBtn({
         src={isDraw ? HUD_UI_ASSETS.drawPile : HUD_UI_ASSETS.discardPile}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className={styles.pileStackImg}
       />
       <span
@@ -166,4 +171,4 @@ export function PileStackBtn({
       </span>
     </button>
   );
-}
+});

@@ -125,6 +125,7 @@ export function RewardScreen() {
                 <img
                   src={reward.relicChoice.iconPath}
                   alt={reward.relicChoice.name}
+                  decoding="async"
                   style={{ width: 32, height: 32, flexShrink: 0 }}
                 />
                 <div>

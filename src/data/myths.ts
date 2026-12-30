@@ -676,7 +676,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Charnecas de turfa, forjas traídas e o ouro amaldiçoado de Andvari guardado por um dragão.',
     paletteAccent: '#C18A4B',
-    backdropPath: './assets/backdrops/volsung.png',
+    backdropPath: './assets/backdrops/volsung.jpg',
     basicEnemyIds: ['ulfhedinn', 'loba_siggeir', 'anao_andvari', 'serpente_gnitaheidr'],
     eliteEnemyIds: ['regin_ferreiro'],
     bossEnemyId: 'fafnir',
@@ -731,7 +731,7 @@ export const MYTHS: Record<string, MythDefinition> = {
     description:
       'Vulcões rasgados, nuvens de cinza e o terror de cem cabeças que quase derrubou o Olimpo.',
     paletteAccent: '#B84F43',
-    backdropPath: './assets/backdrops/typhon.png',
+    backdropPath: './assets/backdrops/typhon.jpg',
     basicEnemyIds: ['cria_equidna', 'hidra_menor', 'cao_ortro', 'harpia_tempestade'],
     eliteEnemyIds: ['equidna'],
     bossEnemyId: 'tifon',

@@ -18,7 +18,7 @@ import {
 import { buildMythMapWithRng, completeMapNode } from '../map/mapEngine';
 import type { GameCatalogs, RunAction, RunState } from '../types';
 import { startCombatForEnemyIds } from './runCombatHandlers';
-import { buildRunSummary } from './runRewardsAndSummary';
+import { buildDefeatRunState } from './runRewardsAndSummary';
 
 export function handleShopAction(
   state: RunState,
@@ -315,8 +315,7 @@ export function handleEventAction(
     }
 
     if (res.character.hp <= 0) {
-      const defeatedState: RunState = {
-        ...state,
+      return buildDefeatRunState(state, {
         character: res.character,
         nextCardUid: res.nextCardUid,
         rng: res.nextRng,
@@ -327,12 +326,7 @@ export function handleEventAction(
           selectedChoiceId: choice.id,
           outcomeText: res.outcomeText,
         },
-        phase: 'DEFEAT',
-      };
-      return {
-        ...defeatedState,
-        runSummary: buildRunSummary(defeatedState, false),
-      };
+      });
     }
 
     return {

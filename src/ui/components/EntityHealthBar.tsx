@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { StatusId } from '../../core/types';
 import { HUD_UI_ASSETS, StatusIcon } from './GameIcons';
 
@@ -41,7 +41,7 @@ const STATUS_META: Record<StatusId, { label: string; color: string; hint: string
  * - Block count sits inside the built-in hollow stone shield socket on the left.
  * - Desaturated crimson HP fill and centered numeric value sit cleanly inside the bar trough.
  */
-export function EntityHealthBar({
+export const EntityHealthBar = memo(function EntityHealthBar({
   hp,
   maxHp,
   block,
@@ -75,15 +75,14 @@ export function EntityHealthBar({
           height: compactHeight ? 30 : 44,
           display: 'flex',
           alignItems: 'center',
-          filter: hasBlock
-            ? 'drop-shadow(0 0 8px rgba(118, 145, 148, 0.45)) drop-shadow(0 3px 6px rgba(0,0,0,0.9))'
-            : 'drop-shadow(0 3px 6px rgba(0,0,0,0.9))',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.9))',
         }}
       >
         <img
           src={HUD_UI_ASSETS.hpBarFrame}
           alt=""
           aria-hidden="true"
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -292,4 +291,4 @@ export function EntityHealthBar({
       </div>
     </div>
   );
-}
+});

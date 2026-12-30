@@ -73,9 +73,11 @@ export function rollUniqueRelic(
     .map((id) => catalogs.relicVisuals[id])
     .filter((v): v is NonNullable<typeof v> => Boolean(v));
 
-  const unusedVisuals = mythVisuals.filter(
-    (v) => !ownedVisualIds.includes(v.id)
-  );
+  const ownedVisualSet =
+    ownedVisualIds.length > 0 ? new Set(ownedVisualIds) : null;
+  const unusedVisuals = ownedVisualSet
+    ? mythVisuals.filter((v) => !ownedVisualSet.has(v.id))
+    : mythVisuals;
   const visualPool = unusedVisuals.length > 0 ? unusedVisuals : mythVisuals;
 
   if (visualPool.length === 0) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { EnemyCategory, EnemyIntent, GameCatalogs } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
 import type { RunHistoryState } from '../hooks/storageAdapter';
@@ -43,19 +43,36 @@ function formatIntentSummary(intent: EnemyIntent): string {
  * Códice Abissal modal presenting discovered Bestiary creatures, Shadow Archive,
  * and past Run Chronicles in a collectible non-gating LIMBO presentation (#109).
  */
-export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
+export const CodexModal = memo(function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
   const [activeTab, setActiveTab] = useState<CodexTab>('BESTIARY');
 
-  const encounteredSet = new Set(runHistory.encounteredEnemyIds);
-  const defeatedSet = new Set(runHistory.defeatedEnemyIds);
-  const seenCardsSet = new Set(runHistory.seenCardIds);
-  const seenRelicsSet = new Set(runHistory.seenRelicVisualIds);
-  const seenDivineSet = new Set(runHistory.seenDivineElementIds);
+  const {
+    encounteredSet,
+    defeatedSet,
+    seenCardsSet,
+    seenRelicsSet,
+    seenDivineSet,
+  } = useMemo(
+    () => ({
+      encounteredSet: new Set(runHistory.encounteredEnemyIds),
+      defeatedSet: new Set(runHistory.defeatedEnemyIds),
+      seenCardsSet: new Set(runHistory.seenCardIds),
+      seenRelicsSet: new Set(runHistory.seenRelicVisualIds),
+      seenDivineSet: new Set(runHistory.seenDivineElementIds),
+    }),
+    [runHistory]
+  );
 
-  const allEnemies = Object.values(catalogs.enemies);
-  const allCards = Object.values(catalogs.cards);
-  const allRelicVisuals = Object.values(catalogs.relicVisuals);
-  const allDivineElements = Object.values(catalogs.divineElements);
+  const { allEnemies, allCards, allRelicVisuals, allDivineElements, allMyths } = useMemo(
+    () => ({
+      allEnemies: Object.values(catalogs.enemies),
+      allCards: Object.values(catalogs.cards),
+      allRelicVisuals: Object.values(catalogs.relicVisuals),
+      allDivineElements: Object.values(catalogs.divineElements),
+      allMyths: Object.values(catalogs.myths),
+    }),
+    [catalogs]
+  );
 
   const tabButtonStyle = (active: boolean) => ({
     padding: '7px 14px',
@@ -75,8 +92,7 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
       onClose={onClose}
       topOffset={0}
       zIndex="var(--z-overlay-peek, 55)"
-      background="rgba(5, 6, 8, 0.92)"
-      backdropBlur={5}
+      background="rgba(5, 6, 8, 0.94)"
       padding="20px"
       ariaLabelledBy="chronicle-title"
       testId="chronicle-modal"
@@ -206,6 +222,8 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
                             <img
                               src={enemy.spritePath}
                               alt={encountered ? enemy.name : 'Criatura desconhecida'}
+                              loading="lazy"
+                              decoding="async"
                               style={{
                                 width: 42,
                                 height: 42,
@@ -329,6 +347,8 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
                         src={vis.iconPath}
                         alt=""
                         aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
                         style={{
                           width: 28,
                           height: 28,
@@ -388,7 +408,7 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
               <span className="badge">Vitórias Totais: {runHistory.victories}</span>
               <span className="badge">Derrotas: {runHistory.defeats}</span>
               <span className="badge">
-                Mitos Vencidos: {runHistory.wonMythIds.length}/{Object.keys(catalogs.myths).length}
+                Mitos Vencidos: {runHistory.wonMythIds.length}/{allMyths.length}
               </span>
             </div>
 
@@ -403,7 +423,7 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
                   gap: 8,
                 }}
               >
-                {Object.values(catalogs.myths).map((myth) => {
+                {allMyths.map((myth) => {
                   const won = runHistory.wonMythIds.includes(myth.id);
                   const bossSlain = runHistory.clearedMythIds.includes(myth.id);
                   return (
@@ -471,4 +491,4 @@ export function CodexModal({ catalogs, runHistory, onClose }: CodexModalProps) {
       </div>
     </ModalDialog>
   );
-}
+});

@@ -2,12 +2,13 @@ import {
   addCardToDeck,
   removeCardFromDeck,
   upgradeCardInDeck,
+  type DeckCardTarget,
 } from '../deck/deckService';
 import type { RngState } from '../rng/seededRng';
 import { nextInt, pickOne, shuffle } from '../rng/seededRng';
+import { resolveShopPriceMultiplier } from '../run/challengePacts';
 import type {
   CardDefinition,
-  ChallengePactId,
   CharacterState,
   GameCatalogs,
   MythDefinition,
@@ -26,41 +27,7 @@ export const SHOP_CARD_UPGRADE_PRICE = 60;
 export const SHOP_REROLL_PRICE = 15;
 export const SHOP_CARD_OFFER_COUNT = 4;
 
-/**
- * Resolves effective Shop price multiplier from active Challenge Pacts (#121 PACT_TAX)
- * and Abyssal Mutations (#113 Eco da Avareza).
- */
-export function resolveShopPriceMultiplier(
-  challengePactIds?: readonly ChallengePactId[],
-  catalogs?: Pick<GameCatalogs, 'challengePacts' | 'mutations'>,
-  mutationIds?: readonly string[]
-): number {
-  const pactCatalog = catalogs?.challengePacts;
-  let multiplier = 1;
-  for (const id of challengePactIds ?? []) {
-    const pact =
-      pactCatalog && Object.prototype.hasOwnProperty.call(pactCatalog, id)
-        ? pactCatalog[id]
-        : undefined;
-    if (pact?.shopPriceMultiplier !== undefined) {
-      multiplier *= pact.shopPriceMultiplier;
-    } else if (!pactCatalog && id === 'PACT_TAX') {
-      multiplier *= 1.25;
-    }
-  }
-  const mutCatalog = catalogs?.mutations;
-  if (mutCatalog) {
-    for (const mutId of mutationIds ?? []) {
-      const mut = Object.prototype.hasOwnProperty.call(mutCatalog, mutId)
-        ? mutCatalog[mutId]
-        : undefined;
-      if (mut?.shopPriceMultiplier !== undefined) {
-        multiplier *= mut.shopPriceMultiplier;
-      }
-    }
-  }
-  return multiplier;
-}
+export { resolveShopPriceMultiplier };
 
 function scaleShopPrice(basePrice: number, multiplier: number): number {
   return multiplier === 1 ? basePrice : Math.round(basePrice * multiplier);
@@ -78,10 +45,10 @@ function rollShopCardOffers(
     .map((id) => catalogs.cards[id])
     .filter((c): c is CardDefinition => Boolean(c));
 
-  const preferredCards =
-    excludeCardIds.length > 0
-      ? mythCards.filter((c) => !excludeCardIds.includes(c.id))
-      : mythCards;
+  const excludeSet = excludeCardIds.length > 0 ? new Set(excludeCardIds) : null;
+  const preferredCards = excludeSet
+    ? mythCards.filter((c) => !excludeSet.has(c.id))
+    : mythCards;
   const sourcePool =
     preferredCards.length >= SHOP_CARD_OFFER_COUNT ? preferredCards : mythCards;
 
@@ -306,14 +273,12 @@ export function buyShopRelic(
 export function removeShopCard(
   character: CharacterState,
   shopState: ShopState,
-  deckTarget: number | { uid?: string; deckIndex?: number }
+  deckTarget: DeckCardTarget
 ): { character: CharacterState; shopState: ShopState } | null {
   if (shopState.cardRemoved || character.gold < shopState.cardRemovalPrice) {
     return null;
   }
-  const targetObj =
-    typeof deckTarget === 'number' ? { deckIndex: deckTarget } : deckTarget;
-  const removedRes = removeCardFromDeck(character.deck, targetObj);
+  const removedRes = removeCardFromDeck(character.deck, deckTarget);
   if (!removedRes) {
     return null;
   }
@@ -367,7 +332,7 @@ export function buyShopOffering(
 export function upgradeShopCard(
   character: CharacterState,
   shopState: ShopState,
-  deckTarget: number | { uid?: string; deckIndex?: number }
+  deckTarget: DeckCardTarget
 ): { character: CharacterState; shopState: ShopState } | null {
   const price = shopState.cardUpgradePrice;
   if (
@@ -377,9 +342,7 @@ export function upgradeShopCard(
   ) {
     return null;
   }
-  const targetObj =
-    typeof deckTarget === 'number' ? { deckIndex: deckTarget } : deckTarget;
-  const upgradedRes = upgradeCardInDeck(character.deck, targetObj);
+  const upgradedRes = upgradeCardInDeck(character.deck, deckTarget);
   if (!upgradedRes) {
     return null;
   }

@@ -299,10 +299,6 @@
     gap: 6px;
   }
 
-  .subStrip:empty {
-    display: none;
-  }
-
   .relicItem {
     width: 26px;
     height: 26px;

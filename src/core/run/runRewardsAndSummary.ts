@@ -120,6 +120,24 @@ export function buildRunSummary(state: RunState, victory: boolean): RunSummary {
   };
 }
 
+/**
+ * Transitions a RunState into DEFEAT and computes its RunSummary cleanly.
+ */
+export function buildDefeatRunState(
+  state: RunState,
+  overrides: Partial<Omit<RunState, 'phase' | 'runSummary'>> = {}
+): RunState {
+  const defeatedState: RunState = {
+    ...state,
+    ...overrides,
+    phase: 'DEFEAT',
+  };
+  return {
+    ...defeatedState,
+    runSummary: buildRunSummary(defeatedState, false),
+  };
+}
+
 export function buildCombatReward(
   myth: MythDefinition,
   character: CharacterState,

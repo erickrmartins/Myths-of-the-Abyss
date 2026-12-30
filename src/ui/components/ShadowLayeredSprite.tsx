@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import type { DivineElementDefinition } from '../../core/types';
 
 interface ShadowLayeredSpriteProps {
@@ -20,7 +20,7 @@ const WISP_FRAME_INTERVAL_MS = 210;
  * 3) Static `baseSpritePath` core (keeping eye & golden key crisp and jitter-free),
  * 4) Equipped Divine Element `FRONT` layers (never covering neck key).
  */
-export function ShadowLayeredSprite({
+export const ShadowLayeredSprite = memo(function ShadowLayeredSprite({
   baseSpritePath,
   wispFramePaths = [],
   animateWisps = true,
@@ -52,12 +52,16 @@ export function ShadowLayeredSprite({
     return () => window.clearInterval(timer);
   }, [animateWisps, wispFramePaths.length]);
 
-  const layers = equippedDivineIds
-    .map((id) => divineCatalog[id])
-    .filter((d): d is DivineElementDefinition => Boolean(d));
+  const { backLayers, frontLayers } = useMemo(() => {
+    const resolved = equippedDivineIds
+      .map((id) => divineCatalog[id])
+      .filter((d): d is DivineElementDefinition => Boolean(d));
+    return {
+      backLayers: resolved.filter((layer) => layer.layerOrder === 'BACK'),
+      frontLayers: resolved.filter((layer) => layer.layerOrder === 'FRONT'),
+    };
+  }, [equippedDivineIds, divineCatalog]);
 
-  const backLayers = layers.filter((layer) => layer.layerOrder === 'BACK');
-  const frontLayers = layers.filter((layer) => layer.layerOrder === 'FRONT');
   const activeWispIndex = wispFramePaths.length > 0 ? frameIndex % wispFramePaths.length : 0;
 
   return (
@@ -76,6 +80,7 @@ export function ShadowLayeredSprite({
           src={framePath}
           alt=""
           aria-hidden="true"
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -96,6 +101,7 @@ export function ShadowLayeredSprite({
           key={layer.id}
           src={layer.itemSpriteLayerPath}
           alt={layer.elementName}
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -111,6 +117,7 @@ export function ShadowLayeredSprite({
       <img
         src={baseSpritePath}
         alt="A Sombra"
+        decoding="async"
         style={{
           position: 'relative',
           width: '100%',
@@ -126,6 +133,7 @@ export function ShadowLayeredSprite({
           key={layer.id}
           src={layer.itemSpriteLayerPath}
           alt={layer.elementName}
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -139,4 +147,4 @@ export function ShadowLayeredSprite({
       ))}
     </div>
   );
-}
+});

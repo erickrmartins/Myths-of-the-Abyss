@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   isEffectivelyMuted,
   playUiSfx,
@@ -23,7 +23,7 @@ import styles from './HudBar.module.css';
  * 1-row Slay-the-Spire Top Bar + floating Relic & Seed sub-strip beneath.
  * Keeps borderless metrics, clean icon-only top-right buttons, and crisp 44px height.
  */
-export function HudBar() {
+export const HudBar = memo(function HudBar() {
   const { state, catalogs, pausedToStart, openOverlay } = useGame();
   const { isTouchDevice, canRequestFullscreen, isStandalone, isFullscreen, tryToggleFullscreen } =
     useMobileEnvironment();
@@ -338,7 +338,7 @@ export function HudBar() {
                       }
                     }}
                   >
-                    <img src={relic.iconPath} alt="" aria-hidden="true" />
+                    <img src={relic.iconPath} alt="" aria-hidden="true" decoding="async" />
                     {relic.remainingUses !== undefined && (
                       <span className={styles.relicCounter}>{relic.remainingUses}</span>
                     )}
@@ -396,4 +396,4 @@ export function HudBar() {
       )}
     </div>
   );
-}
+});

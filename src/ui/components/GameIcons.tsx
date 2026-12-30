@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type React from 'react';
 import type { StatusId } from '../../core/types';
 
@@ -43,7 +44,6 @@ export const HUD_UI_ASSETS = {
   glyphShop: './assets/ui/limbo/glyph_shop.png',
   glyphPreparation: './assets/ui/limbo/glyph_preparation.png',
   glyphBoss: './assets/ui/limbo/glyph_boss.png',
-  glyphTreasure: './assets/ui/limbo/glyph_treasure.png',
   mapParchment: './assets/ui/limbo/map_parchment.png',
   mapCompletedRing: './assets/ui/limbo/completed_ring.png',
   prepBrazier: './assets/ui/limbo/brazier.png',
@@ -60,18 +60,30 @@ const STATUS_ICON_SRC: Record<StatusId, string> = {
   WEAK: HUD_UI_ASSETS.statusWeak,
 };
 
-function PaintedIcon({ src, size }: { src: string; size: number }) {
-  const style: React.CSSProperties = {
-    width: `${size}px`,
-    height: `${size}px`,
-    objectFit: 'contain',
-    display: 'inline-block',
-    flexShrink: 0,
-    pointerEvents: 'none',
-    filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.72))',
-  };
-  return <img src={src} alt="" aria-hidden="true" style={style} />;
-}
+const BASE_PAINTED_ICON_STYLE: React.CSSProperties = {
+  objectFit: 'contain',
+  display: 'inline-block',
+  flexShrink: 0,
+  pointerEvents: 'none',
+};
+
+const PaintedIcon = memo(function PaintedIcon({ src, size }: { src: string; size: number }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      width={size}
+      height={size}
+      decoding="async"
+      style={{
+        ...BASE_PAINTED_ICON_STYLE,
+        width: `${size}px`,
+        height: `${size}px`,
+      }}
+    />
+  );
+});
 
 export function HeartIcon({ size = 18 }: IconProps) {
   return <PaintedIcon src={HUD_UI_ASSETS.heart} size={size} />;

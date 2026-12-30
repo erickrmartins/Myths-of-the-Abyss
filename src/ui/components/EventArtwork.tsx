@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 export const EVENT_ART_ASSETS = {
   event_fio_ariadne: './assets/events/event_fio_ariadne.svg',
   event_asas_cera: './assets/events/event_asas_cera.svg',
@@ -28,7 +30,7 @@ interface EventArtworkProps {
  * Painted 1:1 dark-fantasy narrative illustration rendered inside the left column
  * of EventScreen (`Slay the Spire` Event dialogue layout).
  */
-export function EventArtwork({ eventId }: EventArtworkProps) {
+export const EventArtwork = memo(function EventArtwork({ eventId }: EventArtworkProps) {
   const src =
     EVENT_ART_ASSETS[eventId as keyof typeof EVENT_ART_ASSETS] ??
     EVENT_ART_ASSETS.event_fio_ariadne;
@@ -38,6 +40,7 @@ export function EventArtwork({ eventId }: EventArtworkProps) {
       src={src}
       alt=""
       aria-hidden="true"
+      decoding="async"
       style={{
         width: '100%',
         height: '100%',
@@ -46,4 +49,4 @@ export function EventArtwork({ eventId }: EventArtworkProps) {
       }}
     />
   );
-}
+});

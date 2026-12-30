@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveCharacterCombatAgility,
 } from '../../core/combat/combatEngine';
@@ -414,7 +414,8 @@ export function CombatScreen() {
     };
   }, [combat, state.character.hp, state.currentNodeId]);
 
-  const handleEndTurn = () => {
+  const handleEndTurn = useCallback(() => {
+    const combat = latestCombatRef.current;
     if (
       !combat ||
       combat.outcome !== 'ONGOING' ||
@@ -427,36 +428,45 @@ export function CombatScreen() {
     setSelectedCardId(null);
     setTargetArc(null);
     dispatch({ type: 'END_PLAYER_TURN', expectedTurn: combat.turn });
-  };
+  }, [dispatch]);
 
-  const handlePlayCard = (cardInstance: CombatCardInstance) => {
-    if (
-      !combat ||
-      combat.outcome !== 'ONGOING' ||
-      lastSubmittedEndTurnRef.current === combat.turn ||
-      pendingPlayedCardIdsRef.current.has(cardInstance.instanceId)
-    ) {
-      return;
-    }
-    pendingPlayedCardIdsRef.current.add(cardInstance.instanceId);
-    setPreviewCardId(null);
-    setSelectedCardId(null);
-    setTargetArc(null);
-    if (cardInstance.definition.type === 'ATTACK') {
-      setPlayerLunge(true);
-      if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
-      playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
-    }
-    if (cardInstance.definition.effects.some((ef) => ef.type === 'DAMAGE')) {
-      attackSfxHandledOnClickRef.current = true;
-      playCombatSfx('ATTACK');
-    }
-    dispatch({
-      type: 'PLAY_CARD',
-      cardInstanceId: cardInstance.instanceId,
-      targetEnemyInstanceId: selectedEnemyId,
-    });
-  };
+  const handlePlayCard = useCallback(
+    (cardInstance: CombatCardInstance) => {
+      const combat = latestCombatRef.current;
+      if (
+        !combat ||
+        combat.outcome !== 'ONGOING' ||
+        lastSubmittedEndTurnRef.current === combat.turn ||
+        pendingPlayedCardIdsRef.current.has(cardInstance.instanceId)
+      ) {
+        return;
+      }
+      pendingPlayedCardIdsRef.current.add(cardInstance.instanceId);
+      setPreviewCardId(null);
+      setSelectedCardId(null);
+      setTargetArc(null);
+      if (cardInstance.definition.type === 'ATTACK') {
+        setPlayerLunge(true);
+        if (playerLungeTimerRef.current) clearTimeout(playerLungeTimerRef.current);
+        playerLungeTimerRef.current = setTimeout(() => setPlayerLunge(false), 200);
+      }
+      if (cardInstance.definition.effects.some((ef) => ef.type === 'DAMAGE')) {
+        attackSfxHandledOnClickRef.current = true;
+        playCombatSfx('ATTACK');
+      }
+      dispatch({
+        type: 'PLAY_CARD',
+        cardInstanceId: cardInstance.instanceId,
+        targetEnemyInstanceId: latestSelectedEnemyIdRef.current,
+      });
+    },
+    [dispatch]
+  );
+
+  const latestCombatRef = useRef(combat);
+  latestCombatRef.current = combat;
+  const latestSelectedEnemyIdRef = useRef(selectedEnemyId);
+  latestSelectedEnemyIdRef.current = selectedEnemyId;
 
   useEffect(() => {
     if (!combat || combat.outcome !== 'ONGOING' || activeOverlay !== 'NONE' || showLog) {
@@ -464,7 +474,15 @@ export function CombatScreen() {
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+      const activeCombat = latestCombatRef.current;
+      if (
+        !activeCombat ||
+        activeCombat.outcome !== 'ONGOING' ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
         return;
       }
       const targetEl = event.target as HTMLElement | null;
@@ -477,8 +495,8 @@ export function CombatScreen() {
 
       if (event.key >= '0' && event.key <= '9') {
         const index = event.key === '0' ? 9 : Number(event.key) - 1;
-        const card = combat.hand[index];
-        if (card && canPlayCardWithEnergy(card.definition, combat.energy)) {
+        const card = activeCombat.hand[index];
+        if (card && canPlayCardWithEnergy(card.definition, activeCombat.energy)) {
           event.preventDefault();
           handlePlayCard(card);
         }
@@ -486,12 +504,13 @@ export function CombatScreen() {
       }
 
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        const livingIds = combat.enemies.filter((e) => e.hp > 0).map((e) => e.instanceId);
+        const livingIds = activeCombat.enemies.filter((e) => e.hp > 0).map((e) => e.instanceId);
         if (livingIds.length <= 1) {
           return;
         }
         event.preventDefault();
-        const currentIdx = selectedEnemyId ? livingIds.indexOf(selectedEnemyId) : 0;
+        const currEnemy = latestSelectedEnemyIdRef.current;
+        const currentIdx = currEnemy ? livingIds.indexOf(currEnemy) : 0;
         const baseIdx = currentIdx >= 0 ? currentIdx : 0;
         const step = event.key === 'ArrowRight' ? 1 : -1;
         const nextIdx = (baseIdx + step + livingIds.length) % livingIds.length;
@@ -507,23 +526,67 @@ export function CombatScreen() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [combat?.outcome, activeOverlay, showLog, handlePlayCard, handleEndTurn]);
+
+  const effectivePlayerAgility = useMemo(
+    () =>
+      resolveCharacterCombatAgility(
+        state.character,
+        catalogs.divineElements,
+        catalogs.mutations
+      ),
+    [state.character, catalogs.divineElements, catalogs.mutations]
+  );
+
+  const { livingEnemiesCount, highestLivingAgility } = useMemo(() => {
+    if (!combat) return { livingEnemiesCount: 0, highestLivingAgility: 0 };
+    let living = 0;
+    let maxAgi = 0;
+    for (const enemy of combat.enemies) {
+      if (enemy.hp > 0) {
+        living++;
+        if (enemy.agility > maxAgi) maxAgi = enemy.agility;
+      }
+    }
+    return { livingEnemiesCount: living, highestLivingAgility: maxAgi };
+  }, [combat]);
+
+  const { totalThreat, netHpLoss } = useMemo(
+    () =>
+      combat
+        ? computeTotalEnemyThreat(combat.enemies, combat.playerBlock)
+        : { totalThreat: 0, netHpLoss: 0 },
+    [combat]
+  );
+
+  const showTargetArcForElement = useCallback(
+    (cardEl: HTMLElement, enemyIdOverride?: string) => {
+      const resolvedEnemyId = enemyIdOverride ?? latestSelectedEnemyIdRef.current;
+      if (!resolvedEnemyId) {
+        return;
+      }
+      const cardRect = cardEl.getBoundingClientRect();
+      const enemyEl = document.querySelector(`[data-testid="enemy-${resolvedEnemyId}"]`);
+      const enemyRect = enemyEl?.getBoundingClientRect();
+      setTargetArc({
+        x1: cardRect.left + cardRect.width / 2,
+        y1: cardRect.top + 8,
+        x2: enemyRect
+          ? enemyRect.left + enemyRect.width * 0.35
+          : window.innerWidth * 0.78,
+        y2: enemyRect
+          ? enemyRect.top + enemyRect.height * 0.45
+          : window.innerHeight * 0.42,
+      });
+    },
+    []
+  );
 
   if (!combat) {
     return null;
   }
 
-  const livingEnemiesCount = combat.enemies.filter((e) => e.hp > 0).length;
-  const effectivePlayerAgility = resolveCharacterCombatAgility(
-    state.character,
-    catalogs.divineElements,
-    catalogs.mutations
-  );
   const keyCharges = state.character.keyCharges ?? 1;
-  const highestLivingAgility = combat.enemies.reduce(
-    (max, e) => (e.hp > 0 ? Math.max(max, e.agility) : max),
-    0
-  );
   const isDefeated = combat.outcome === 'DEFEAT';
   const anyPlayableCard =
     !isDefeated && combat.hand.some((card) => canPlayCardWithEnergy(card.definition, combat.energy));
@@ -548,30 +611,6 @@ export function CombatScreen() {
   const previewCard = combat.hand.find(
     (c) => c.instanceId === activePreviewCardId && canPlayCardWithEnergy(c.definition, combat.energy)
   )?.definition;
-  const { totalThreat, netHpLoss } = computeTotalEnemyThreat(
-    combat.enemies,
-    combat.playerBlock
-  );
-
-  const showTargetArcForElement = (cardEl: HTMLElement, enemyIdOverride?: string) => {
-    const resolvedEnemyId = enemyIdOverride ?? selectedEnemyId;
-    if (!resolvedEnemyId) {
-      return;
-    }
-    const cardRect = cardEl.getBoundingClientRect();
-    const enemyEl = document.querySelector(`[data-testid="enemy-${resolvedEnemyId}"]`);
-    const enemyRect = enemyEl?.getBoundingClientRect();
-    setTargetArc({
-      x1: cardRect.left + cardRect.width / 2,
-      y1: cardRect.top + 8,
-      x2: enemyRect
-        ? enemyRect.left + enemyRect.width * 0.35
-        : window.innerWidth * 0.78,
-      y2: enemyRect
-        ? enemyRect.top + enemyRect.height * 0.45
-        : window.innerHeight * 0.42,
-    });
-  };
 
   return (
     <main
@@ -756,6 +795,7 @@ export function CombatScreen() {
                     key={i}
                     src={HUD_UI_ASSETS.targetArrowSegment}
                     alt=""
+                    decoding="async"
                     style={{
                       position: 'absolute',
                       left: pt.x - 12,
@@ -764,7 +804,6 @@ export function CombatScreen() {
                       height: 24,
                       objectFit: 'contain',
                       transform: `rotate(${pt.deg}deg)`,
-                      filter: 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85))',
                       pointerEvents: 'none',
                     }}
                   />
@@ -772,6 +811,7 @@ export function CombatScreen() {
                 <img
                   src={HUD_UI_ASSETS.targetArrowHead}
                   alt=""
+                  decoding="async"
                   style={{
                     position: 'absolute',
                     left: tip.x - 19,
@@ -780,7 +820,6 @@ export function CombatScreen() {
                     height: 38,
                     objectFit: 'contain',
                     transform: `rotate(${tip.deg}deg)`,
-                    filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9))',
                     pointerEvents: 'none',
                   }}
                 />
@@ -797,7 +836,6 @@ export function CombatScreen() {
             className={`${styles.playerSpriteWrap} ${
               playerLunge ? styles.playerLunge : ''
             } ${playerHurt ? styles.playerHurt : ''}`}
-            style={{ filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.85))' }}
           >
             {playerPopups.length > 0 && (
               <div className={styles.popupStack}>
@@ -1126,97 +1164,26 @@ export function CombatScreen() {
                   className={styles.handFan}
                   style={{ '--hand-overlap': `${fanOverlap}px` } as React.CSSProperties}
                 >
-                  {combat.hand.map((cardInstance, idx) => {
-                    const canPlay = canPlayCardWithEnergy(cardInstance.definition, combat.energy);
-                    const targetsEnemy = cardInstance.definition.effects.some(
-                      (ef) => ef.target === 'ENEMY'
-                    );
-                    const offset = idx - midIndex;
-                    const angle = combat.hand.length > 2 ? offset * 2.2 : 0;
-                    const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
-                    const isTouchSelected = selectedCardId === cardInstance.instanceId;
-
-                    return (
-                      <div
-                        key={cardInstance.instanceId}
-                        data-card-instance={cardInstance.instanceId}
-                        style={{ display: 'contents' }}
-                      >
-                        <CardView
-                          card={cardInstance.definition}
-                          stats={state.character.stats}
-                          statuses={combat.playerStatuses}
-                          availableEnergy={combat.energy}
-                          disabled={!canPlay}
-                          playable={canPlay}
-                          selected={isTouchSelected}
-                          style={
-                            {
-                              '--arc-y': `${arcDrop}px`,
-                              '--arc-deg': `${angle}deg`,
-                              zIndex: isTouchSelected ? 42 : idx + 1,
-                            } as React.CSSProperties
-                          }
-                          onPointerDown={(e) => {
-                            lastPointerTypeRef.current = e.pointerType || 'mouse';
-                          }}
-                          onMouseEnter={(e) => {
-                            if (canPlay) {
-                              setPreviewCardId(cardInstance.instanceId);
-                            }
-                            if (canPlay && targetsEnemy) {
-                              showTargetArcForElement(e.currentTarget);
-                            }
-                          }}
-                          onMouseLeave={() => {
-                            setPreviewCardId((curr) =>
-                              curr === cardInstance.instanceId ? null : curr
-                            );
-                            if (!selectedCardId) {
-                              setTargetArc(null);
-                            }
-                          }}
-                          onFocus={(e) => {
-                            if (canPlay) {
-                              setPreviewCardId(cardInstance.instanceId);
-                            }
-                            if (canPlay && targetsEnemy) {
-                              showTargetArcForElement(e.currentTarget);
-                            }
-                          }}
-                          onBlur={() => {
-                            setPreviewCardId((curr) =>
-                              curr === cardInstance.instanceId ? null : curr
-                            );
-                            if (!selectedCardId) {
-                              setTargetArc(null);
-                            }
-                          }}
-                          onClick={(e) => {
-                            const isTouchTap =
-                              lastPointerTypeRef.current === 'touch' ||
-                              (lastPointerTypeRef.current === '' && isTouchDevice);
-                            if (isTouchTap) {
-                              if (selectedCardId !== cardInstance.instanceId) {
-                                if (canPlay) {
-                                  setSelectedCardId(cardInstance.instanceId);
-                                  setPreviewCardId(cardInstance.instanceId);
-                                  playUiSfx('CARD_HOVER');
-                                  if (targetsEnemy) {
-                                    showTargetArcForElement(e.currentTarget);
-                                  } else {
-                                    setTargetArc(null);
-                                  }
-                                }
-                                return;
-                              }
-                            }
-                            handlePlayCard(cardInstance);
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
+                  {combat.hand.map((cardInstance, idx) => (
+                    <CombatHandCard
+                      key={cardInstance.instanceId}
+                      cardInstance={cardInstance}
+                      idx={idx}
+                      midIndex={midIndex}
+                      handLength={combat.hand.length}
+                      energy={combat.energy}
+                      stats={state.character.stats}
+                      statuses={combat.playerStatuses}
+                      selectedCardId={selectedCardId}
+                      isTouchDevice={isTouchDevice}
+                      lastPointerTypeRef={lastPointerTypeRef}
+                      setPreviewCardId={setPreviewCardId}
+                      setSelectedCardId={setSelectedCardId}
+                      setTargetArc={setTargetArc}
+                      showTargetArcForElement={showTargetArcForElement}
+                      onPlayCard={handlePlayCard}
+                    />
+                  ))}
                 </div>
               </div>
               <span
@@ -1273,3 +1240,140 @@ export function CombatScreen() {
     </main>
   );
 }
+
+interface CombatHandCardProps {
+  cardInstance: CombatCardInstance;
+  idx: number;
+  midIndex: number;
+  handLength: number;
+  energy: number;
+  stats: import('../../core/types').Stats;
+  statuses: Record<import('../../core/types').StatusId, number>;
+  selectedCardId: string | null;
+  isTouchDevice: boolean;
+  lastPointerTypeRef: React.MutableRefObject<string>;
+  setPreviewCardId: React.Dispatch<React.SetStateAction<string | null>>;
+  setSelectedCardId: React.Dispatch<React.SetStateAction<string | null>>;
+  setTargetArc: React.Dispatch<
+    React.SetStateAction<{ x1: number; y1: number; x2: number; y2: number } | null>
+  >;
+  showTargetArcForElement: (cardEl: HTMLElement, enemyIdOverride?: string) => void;
+  onPlayCard: (cardInstance: CombatCardInstance) => void;
+}
+
+const CombatHandCard = memo(function CombatHandCard({
+  cardInstance,
+  idx,
+  midIndex,
+  handLength,
+  energy,
+  stats,
+  statuses,
+  selectedCardId,
+  isTouchDevice,
+  lastPointerTypeRef,
+  setPreviewCardId,
+  setSelectedCardId,
+  setTargetArc,
+  showTargetArcForElement,
+  onPlayCard,
+}: CombatHandCardProps) {
+  const canPlay = canPlayCardWithEnergy(cardInstance.definition, energy);
+  const targetsEnemy = useMemo(
+    () => cardInstance.definition.effects.some((ef) => ef.target === 'ENEMY'),
+    [cardInstance.definition.effects]
+  );
+  const isTouchSelected = selectedCardId === cardInstance.instanceId;
+
+  const cardStyle = useMemo(() => {
+    const offset = idx - midIndex;
+    const angle = handLength > 2 ? offset * 2.2 : 0;
+    const arcDrop = Math.abs(offset) * Math.abs(offset) * 1.4;
+    return {
+      '--arc-y': `${arcDrop}px`,
+      '--arc-deg': `${angle}deg`,
+      zIndex: isTouchSelected ? 42 : idx + 1,
+    } as React.CSSProperties;
+  }, [idx, midIndex, handLength, isTouchSelected]);
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      lastPointerTypeRef.current = e.pointerType || 'mouse';
+    },
+    [lastPointerTypeRef]
+  );
+
+  const handleEnterOrFocus = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement> | React.FocusEvent<HTMLButtonElement>) => {
+      if (canPlay) {
+        setPreviewCardId(cardInstance.instanceId);
+        if (targetsEnemy) {
+          showTargetArcForElement(e.currentTarget);
+        }
+      }
+    },
+    [canPlay, targetsEnemy, cardInstance.instanceId, setPreviewCardId, showTargetArcForElement]
+  );
+
+  const handleLeaveOrBlur = useCallback(() => {
+    setPreviewCardId((curr) => (curr === cardInstance.instanceId ? null : curr));
+    if (!selectedCardId) {
+      setTargetArc(null);
+    }
+  }, [cardInstance.instanceId, selectedCardId, setPreviewCardId, setTargetArc]);
+
+  const handleClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const isTouchTap =
+        lastPointerTypeRef.current === 'touch' ||
+        (lastPointerTypeRef.current === '' && isTouchDevice);
+      if (isTouchTap && selectedCardId !== cardInstance.instanceId) {
+        if (canPlay) {
+          setSelectedCardId(cardInstance.instanceId);
+          setPreviewCardId(cardInstance.instanceId);
+          playUiSfx('CARD_HOVER');
+          if (targetsEnemy) {
+            showTargetArcForElement(e.currentTarget);
+          } else {
+            setTargetArc(null);
+          }
+        }
+        return;
+      }
+      onPlayCard(cardInstance);
+    },
+    [
+      lastPointerTypeRef,
+      isTouchDevice,
+      selectedCardId,
+      cardInstance,
+      canPlay,
+      targetsEnemy,
+      setSelectedCardId,
+      setPreviewCardId,
+      showTargetArcForElement,
+      setTargetArc,
+      onPlayCard,
+    ]
+  );
+
+  return (
+    <CardView
+      card={cardInstance.definition}
+      stats={stats}
+      statuses={statuses}
+      availableEnergy={energy}
+      disabled={!canPlay}
+      playable={canPlay}
+      selected={isTouchSelected}
+      dataCardInstance={cardInstance.instanceId}
+      style={cardStyle}
+      onPointerDown={handlePointerDown}
+      onMouseEnter={handleEnterOrFocus}
+      onMouseLeave={handleLeaveOrBlur}
+      onFocus={handleEnterOrFocus}
+      onBlur={handleLeaveOrBlur}
+      onClick={handleClick}
+    />
+  );
+});

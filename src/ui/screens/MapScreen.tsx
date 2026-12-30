@@ -1,23 +1,24 @@
-import { useEffect, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   canSelectMapNode,
   hasAvailableMapBypass,
+  previewMapNodeEncounter,
   resolveMinBattlesForPureBoss,
 } from '../../core/map/mapEngine';
 import type { MapNode } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
 import { HUD_UI_ASSETS } from '../components/GameIcons';
 import { MapNodeView } from '../components/MapNodeView';
-import { MythRouletteOverlay } from '../components/MythRouletteOverlay';
 import { useGame } from '../context/GameContext';
 import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
+import { hasRevealedMyth, markRevealedMyth } from '../state/revealedMyths';
 import styles from './MapScreen.module.css';
 
-const revealedMythKeys = new Set<string>();
-
-export function clearRevealedMyths(): void {
-  revealedMythKeys.clear();
-}
+const MythRouletteOverlay = lazy(() =>
+  import('../components/MythRouletteOverlay').then((m) => ({
+    default: m.MythRouletteOverlay,
+  }))
+);
 
 interface MapParchmentContentProps {
   readOnly?: boolean;
@@ -45,7 +46,9 @@ function getNodeCoord(node: MapNode, compactHeight: boolean): { x: number; y: nu
 /**
  * Shared parchment route map reused by MapScreen and MAP_PEEK modal.
  */
-export function MapParchmentContent({ readOnly = false }: MapParchmentContentProps) {
+export const MapParchmentContent = memo(function MapParchmentContent({
+  readOnly = false,
+}: MapParchmentContentProps) {
   const { state, catalogs, dispatch } = useGame();
   const { isCompactHeight } = useMobileEnvironment();
   const [bypassMode, setBypassMode] = useState(false);
@@ -54,19 +57,60 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
   const currentMyth = catalogs.myths[state.mythOrder[state.currentMythIndex]];
   const bypassAvailable = !readOnly && hasAvailableMapBypass(state.character);
   const effectiveBypass = bypassMode && bypassAvailable;
-  const activeNarrative =
-    inspectedNode?.narrativeText ??
-    state.currentMapNodes.find((n) => n.unlocked && !n.completed && n.narrativeText)
-      ?.narrativeText ??
-    currentMyth?.description;
+  const activeNarrative = useMemo(
+    () =>
+      inspectedNode?.narrativeText ??
+      state.currentMapNodes.find((n) => n.unlocked && !n.completed && n.narrativeText)
+        ?.narrativeText ??
+      currentMyth?.description,
+    [inspectedNode, state.currentMapNodes, currentMyth]
+  );
 
-  const coordByNodeId = new Map<string, { x: number; y: number }>();
-  state.currentMapNodes.forEach((node) => {
-    coordByNodeId.set(node.id, getNodeCoord(node, isCompactHeight));
-  });
-  const minBattlesRequired = resolveMinBattlesForPureBoss(
+  const { coordByNodeId, nodeById, previewByNodeId, canBypassByNodeId } = useMemo(() => {
+    const coords = new Map<string, { x: number; y: number }>();
+    const byId = new Map<string, MapNode>();
+    const previews = new Map<string, ReturnType<typeof previewMapNodeEncounter>>();
+    const bypasses = new Map<string, boolean>();
+    for (const node of state.currentMapNodes) {
+      coords.set(node.id, getNodeCoord(node, isCompactHeight));
+      byId.set(node.id, node);
+      previews.set(node.id, previewMapNodeEncounter(node, state, catalogs));
+      bypasses.set(
+        node.id,
+        canSelectMapNode(state.currentMapNodes, node.id, state.character, true)
+      );
+    }
+    return {
+      coordByNodeId: coords,
+      nodeById: byId,
+      previewByNodeId: previews,
+      canBypassByNodeId: bypasses,
+    };
+  }, [
+    state.currentMapNodes,
+    state.character,
+    state.battlesInCurrentMyth,
     state.challengePactIds,
-    catalogs
+    catalogs,
+    isCompactHeight,
+  ]);
+
+  const handleSelectNode = useCallback(
+    (nodeId: string, useBypass: boolean) => {
+      playUiSfx('CLICK');
+      setBypassMode(false);
+      dispatch({
+        type: 'SELECT_MAP_NODE',
+        nodeId,
+        useBypass,
+      });
+    },
+    [dispatch]
+  );
+
+  const minBattlesRequired = useMemo(
+    () => resolveMinBattlesForPureBoss(state.challengePactIds, catalogs),
+    [state.challengePactIds, catalogs]
   );
 
   return (
@@ -76,6 +120,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
           src={HUD_UI_ASSETS.mapParchment}
           alt=""
           aria-hidden="true"
+          decoding="async"
           className={styles.scrollBackdrop}
         />
         <div className={styles.scrollHeader}>
@@ -186,7 +231,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                 return node.nextNodeIds.map((nextId) => {
                   const to = coordByNodeId.get(nextId);
                   if (!to) return null;
-                  const toNode = state.currentMapNodes.find((n) => n.id === nextId);
+                  const toNode = nodeById.get(nextId);
                   const isActiveRoute = Boolean(
                     node.completed && toNode && toNode.unlocked && !toNode.completed
                   );
@@ -209,12 +254,8 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
 
             {state.currentMapNodes.map((node) => {
               const pos = coordByNodeId.get(node.id) ?? { x: 50, y: 50 };
-              const allowBypass = canSelectMapNode(
-                state.currentMapNodes,
-                node.id,
-                state.character,
-                true
-              );
+              const allowBypass = Boolean(canBypassByNodeId.get(node.id));
+              const encounterPreview = previewByNodeId.get(node.id);
 
               return (
                 <div
@@ -233,17 +274,10 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
                     node={node}
                     bypassActive={effectiveBypass}
                     canBypassToNode={allowBypass}
+                    encounterPreview={encounterPreview}
                     readOnly={readOnly}
                     onInspect={setInspectedNode}
-                    onSelect={(useBypass) => {
-                      playUiSfx('CLICK');
-                      setBypassMode(false);
-                      dispatch({
-                        type: 'SELECT_MAP_NODE',
-                        nodeId: node.id,
-                        useBypass,
-                      });
-                    }}
+                    onSelect={handleSelectNode}
                   />
                 </div>
               );
@@ -253,7 +287,7 @@ export function MapParchmentContent({ readOnly = false }: MapParchmentContentPro
       </div>
     </div>
   );
-}
+});
 
 /**
  * Full-screen parchment journey view ascending toward Hex 10 Boss over Myth backdrop.
@@ -269,23 +303,50 @@ export function MapScreen() {
     state.currentMapNodes.every((n) => !n.completed);
 
   const [showRoulette, setShowRoulette] = useState(
-    () => Boolean(currentMyth && isFreshMyth && !revealedMythKeys.has(revealKey))
+    () => Boolean(currentMyth && isFreshMyth && !hasRevealedMyth(revealKey))
   );
 
   useEffect(() => {
-    if (currentMyth && isFreshMyth && !revealedMythKeys.has(revealKey)) {
+    if (currentMyth && isFreshMyth && !hasRevealedMyth(revealKey)) {
       setShowRoulette(true);
     }
   }, [currentMyth, isFreshMyth, revealKey]);
 
-  const categoryPool = currentMyth
-    ? Object.values(catalogs.myths).filter((m) => m.category === currentMyth.category)
-    : [];
+  // Preload myth backdrop + upcoming enemy sprites for hitch-free combat transitions
+  useEffect(() => {
+    if (!currentMyth || typeof Image === 'undefined') return;
+    const urls = new Set<string>([currentMyth.backdropPath]);
+    for (const id of [
+      ...currentMyth.basicEnemyIds,
+      ...currentMyth.eliteEnemyIds,
+      currentMyth.bossEnemyId,
+    ]) {
+      const sp = catalogs.enemies[id]?.spritePath;
+      if (sp) urls.add(sp);
+    }
+    const imgs = [...urls].map((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      return img;
+    });
+    return () => {
+      imgs.length = 0;
+    };
+  }, [currentMyth, catalogs.enemies]);
 
-  const handleCloseRoulette = () => {
-    if (revealKey) revealedMythKeys.add(revealKey);
+  const categoryPool = useMemo(
+    () =>
+      currentMyth
+        ? Object.values(catalogs.myths).filter((m) => m.category === currentMyth.category)
+        : [],
+    [currentMyth, catalogs.myths]
+  );
+
+  const handleCloseRoulette = useCallback(() => {
+    if (revealKey) markRevealedMyth(revealKey);
     setShowRoulette(false);
-  };
+  }, [revealKey]);
 
   return (
     <main
@@ -298,12 +359,14 @@ export function MapScreen() {
     >
       <MapParchmentContent />
       {showRoulette && currentMyth && (
-        <MythRouletteOverlay
-          categoryPool={categoryPool}
-          selectedMyth={currentMyth}
-          mythIndex={state.currentMythIndex}
-          onComplete={handleCloseRoulette}
-        />
+        <Suspense fallback={null}>
+          <MythRouletteOverlay
+            categoryPool={categoryPool}
+            selectedMyth={currentMyth}
+            mythIndex={state.currentMythIndex}
+            onComplete={handleCloseRoulette}
+          />
+        </Suspense>
       )}
     </main>
   );

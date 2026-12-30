@@ -5,6 +5,7 @@ import {
   useAncestralKey,
 } from '../src/core/combat/combatEngine';
 import { createRng } from '../src/core/rng/seededRng';
+import { toHookCatalogs } from '../src/core/run/runCombatHandlers';
 import { createInitialRunState, runReducer } from '../src/core/run/runReducer';
 import type {
   CharacterState,
@@ -56,14 +57,7 @@ export function simulateSingleCombat(params: {
   const combatRng = createRng(seed);
   let decisionRng = createRng((seed * 7919 + 17) >>> 0);
 
-  const hookCatalogs = {
-    divineElements: catalogs.divineElements,
-    enemies: catalogs.enemies,
-    challengePacts: catalogs.challengePacts,
-    cards: catalogs.cards,
-    tempCards: catalogs.tempCards,
-    preparedOfferings: catalogs.preparedOfferings,
-  };
+  const hookCatalogs = toHookCatalogs(catalogs);
 
   let ctx = initCombat(character, enemies, combatRng, catalogs.relicEffects, {
     isBossCombat,
