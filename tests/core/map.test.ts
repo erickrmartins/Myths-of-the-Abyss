@@ -31,7 +31,7 @@ function makeCharWithBypass(uses = 3): CharacterState {
         name: 'Sapatos de Loki',
         description: 'Bypass 3x',
         loreText: 'Test',
-        iconPath: './assets/relics/loki_boots.svg',
+        iconPath: './assets/relics/loki_boots.png',
         hookType: 'MAP_BYPASS',
         remainingUses: uses,
       },

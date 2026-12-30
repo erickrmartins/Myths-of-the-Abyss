@@ -208,7 +208,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_daedalus',
     name: 'Fio de Ariadne',
     loreText: 'Um carretel dourado que pulsa na direção da saída.',
-    iconPath: './assets/relics/ariadne_thread.svg',
+    iconPath: './assets/relics/ariadne_thread.png',
     affinityTags: ['UTILITY'],
   },
   visual_daedalus_gear: {
@@ -216,7 +216,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_daedalus',
     name: 'Engrenagem de Dédalo',
     loreText: 'Bronze oxidado arrancado do coração de Talos.',
-    iconPath: './assets/relics/daedalus_gear.svg',
+    iconPath: './assets/relics/daedalus_gear.png',
     affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_wax_wing: {
@@ -224,7 +224,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_daedalus',
     name: 'Pena de Ícaro',
     loreText: 'Ainda morna, manchada de cera e sal antigo.',
-    iconPath: './assets/relics/wax_wing.svg',
+    iconPath: './assets/relics/wax_wing.png',
     affinityTags: ['UTILITY', 'OFFENSE'],
   },
   visual_icarus_sun_seal: {
@@ -232,7 +232,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_daedalus',
     name: 'Selo Solar de Ícaro',
     loreText: 'Medalhão escurecido pela queda próximo ao sol.',
-    iconPath: './assets/relics/icarus_sun_seal.svg',
+    iconPath: './assets/relics/icarus_sun_seal.png',
     affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_minotaur_horn: {
@@ -240,7 +240,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_daedalus',
     name: 'Chifre Lascado do Touro',
     loreText: 'Marfim rachado que ainda reverbera o rugido do labirinto.',
-    iconPath: './assets/relics/minotaur_horn.svg',
+    iconPath: './assets/relics/minotaur_horn.png',
     affinityTags: ['OFFENSE'],
   },
 
@@ -249,7 +249,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_odyssey',
     name: 'Concha das Sereias',
     loreText: 'Carrega murmúrios abafados de marinheiros perdidos.',
-    iconPath: './assets/relics/siren_shell.svg',
+    iconPath: './assets/relics/siren_shell.png',
     affinityTags: ['POISON', 'UTILITY'],
   },
   visual_storm_bottle: {
@@ -257,7 +257,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_odyssey',
     name: 'Odre dos Ventos',
     loreText: 'Costurado com couro marinho por Éolo.',
-    iconPath: './assets/relics/storm_bottle.svg',
+    iconPath: './assets/relics/storm_bottle.png',
     affinityTags: ['UTILITY'],
   },
   visual_olive_twig: {
@@ -265,7 +265,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_odyssey',
     name: 'Ramo de Ítaca',
     loreText: 'Folhas secas pálidas que resistem à maresia.',
-    iconPath: './assets/relics/olive_twig.svg',
+    iconPath: './assets/relics/olive_twig.png',
     affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_odysseus_bow: {
@@ -273,7 +273,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_odyssey',
     name: 'Arco Encordoado de Ítaca',
     loreText: 'Madeira negra tensionada apenas por mãos obstinadas.',
-    iconPath: './assets/relics/odysseus_bow.svg',
+    iconPath: './assets/relics/odysseus_bow.png',
     affinityTags: ['OFFENSE'],
   },
   visual_scylla_scale: {
@@ -281,7 +281,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_odyssey',
     name: 'Escama do Estreito',
     loreText: 'Placa abissal fria desprendida dos rochedos de Cila.',
-    iconPath: './assets/relics/scylla_scale.svg',
+    iconPath: './assets/relics/scylla_scale.png',
     affinityTags: ['DEFENSE', 'POISON'],
   },
 
@@ -290,7 +290,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_ragnarok',
     name: 'Sapatos de Loki',
     loreText: 'Permitem caminhar sobre o ar e cinzas em chamas.',
-    iconPath: './assets/relics/loki_boots.svg',
+    iconPath: './assets/relics/loki_boots.png',
     affinityTags: ['UTILITY', 'OFFENSE'],
   },
   visual_fenrir_chain: {
@@ -298,7 +298,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_ragnarok',
     name: 'Elo de Gleipnir',
     loreText: 'Fita metálica fina impossível de romper.',
-    iconPath: './assets/relics/fenrir_chain.svg',
+    iconPath: './assets/relics/fenrir_chain.png',
     affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_ember_muspel: {
@@ -306,7 +306,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_ragnarok',
     name: 'Brasa de Muspelheim',
     loreText: 'Nunca se apaga mesmo sob o Fimbulvetr.',
-    iconPath: './assets/relics/ember_muspel.svg',
+    iconPath: './assets/relics/ember_muspel.png',
     affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_surtr_ash_shard: {
@@ -314,7 +314,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_ragnarok',
     name: 'Fragmento de Surtr',
     loreText: 'Estilhaço negro que exala calor seco sem chama.',
-    iconPath: './assets/relics/surtr_ash_shard.svg',
+    iconPath: './assets/relics/surtr_ash_shard.png',
     affinityTags: ['FIRE'],
   },
   visual_ymir_frost_core: {
@@ -322,7 +322,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_ragnarok',
     name: 'Núcleo do Fimbulvetr',
     loreText: 'Cristal de gelo cinzento anterior ao próprio tempo.',
-    iconPath: './assets/relics/ymir_frost_core.svg',
+    iconPath: './assets/relics/ymir_frost_core.png',
     affinityTags: ['DEFENSE'],
   },
 
@@ -332,7 +332,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_orochi',
     name: 'Pente de Kushinadahime',
     loreText: 'Madeira talhada que guarda uma presença protetora.',
-    iconPath: './assets/relics/kushinada_comb.svg',
+    iconPath: './assets/relics/kushinada_comb.png',
     affinityTags: ['DEFENSE', 'UTILITY'],
   },
   visual_sake_gourd: {
@@ -340,7 +340,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_orochi',
     name: 'Cabaça dos Oito Barris',
     loreText: 'Ainda exala o vapor forte que derrubou a serpente.',
-    iconPath: './assets/relics/sake_gourd.svg',
+    iconPath: './assets/relics/sake_gourd.png',
     affinityTags: ['POISON', 'UTILITY'],
   },
   visual_orochi_fang: {
@@ -348,7 +348,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_orochi',
     name: 'Presa de Oito Vales',
     loreText: 'Marfim enegrecido gotejando névoa fria.',
-    iconPath: './assets/relics/orochi_fang.svg',
+    iconPath: './assets/relics/orochi_fang.png',
     affinityTags: ['POISON', 'OFFENSE'],
   },
   visual_izumo_bell: {
@@ -356,7 +356,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_orochi',
     name: 'Sino Partido de Izumo',
     loreText: 'Bronze antigo cujo som corta a neblina densa.',
-    iconPath: './assets/relics/izumo_bell.svg',
+    iconPath: './assets/relics/izumo_bell.png',
     affinityTags: ['UTILITY', 'DEFENSE'],
   },
   visual_kusanagi_shard: {
@@ -364,7 +364,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_orochi',
     name: 'Estilhaço da Cauda',
     loreText: 'Fragmento metálico encontrado dentro da última cabeça.',
-    iconPath: './assets/relics/kusanagi_shard.svg',
+    iconPath: './assets/relics/kusanagi_shard.png',
     affinityTags: ['OFFENSE', 'FIRE'],
   },
 
@@ -374,7 +374,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_volsung',
     name: 'Fragmento de Gram',
     loreText: 'Aço partido por Odin capaz de fender uma bigorna.',
-    iconPath: './assets/relics/gram_shard.svg',
+    iconPath: './assets/relics/gram_shard.png',
     affinityTags: ['OFFENSE'],
   },
   visual_andvaranaut_ring: {
@@ -382,7 +382,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_volsung',
     name: 'Anel de Andvari',
     loreText: 'Ouro frio cuja maldição atrai quem o contempla.',
-    iconPath: './assets/relics/andvaranaut_ring.svg',
+    iconPath: './assets/relics/andvaranaut_ring.png',
     affinityTags: ['UTILITY', 'POISON'],
   },
   visual_fafnir_scale: {
@@ -390,7 +390,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_volsung',
     name: 'Escama de Gnitaheiðr',
     loreText: 'Placa espessa manchada pelo sangue do dragão.',
-    iconPath: './assets/relics/fafnir_scale.svg',
+    iconPath: './assets/relics/fafnir_scale.png',
     affinityTags: ['DEFENSE'],
   },
   visual_regin_hammer: {
@@ -398,7 +398,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_volsung',
     name: 'Martelo de Regin',
     loreText: 'Ferramenta pesada marcada por ambição e traição.',
-    iconPath: './assets/relics/regin_hammer.svg',
+    iconPath: './assets/relics/regin_hammer.png',
     affinityTags: ['FIRE', 'OFFENSE'],
   },
   visual_hindarfjall_ember: {
@@ -406,7 +406,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_volsung',
     name: 'Brasa de Hindarfjall',
     loreText: 'Fogo silencioso do muro que cercava Brynhild.',
-    iconPath: './assets/relics/hindarfjall_ember.svg',
+    iconPath: './assets/relics/hindarfjall_ember.png',
     affinityTags: ['FIRE', 'DEFENSE'],
   },
 
@@ -416,7 +416,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_typhon',
     name: 'Cinza do Monte Etna',
     loreText: 'Pó vulcânico que nunca esfria completamente.',
-    iconPath: './assets/relics/typhon_ash.svg',
+    iconPath: './assets/relics/typhon_ash.png',
     affinityTags: ['FIRE'],
   },
   visual_echidna_scale: {
@@ -424,7 +424,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_typhon',
     name: 'Escama de Equidna',
     loreText: 'Quitina escura da mãe de todas as pragas.',
-    iconPath: './assets/relics/echidna_scale.svg',
+    iconPath: './assets/relics/echidna_scale.png',
     affinityTags: ['POISON', 'DEFENSE'],
   },
   visual_zeus_sinew: {
@@ -432,7 +432,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_typhon',
     name: 'Tendão Divino',
     loreText: 'Fio luminoso oculto nas cavernas da Cilícia.',
-    iconPath: './assets/relics/zeus_sinew.svg',
+    iconPath: './assets/relics/zeus_sinew.png',
     affinityTags: ['OFFENSE', 'UTILITY'],
   },
   visual_hydra_fang: {
@@ -440,7 +440,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_typhon',
     name: 'Presa da Hidra',
     loreText: 'Dente curvo que exala veneno constante.',
-    iconPath: './assets/relics/hydra_fang.svg',
+    iconPath: './assets/relics/hydra_fang.png',
     affinityTags: ['POISON'],
   },
   visual_storm_eye: {
@@ -448,7 +448,7 @@ export const RELIC_VISUALS: Record<string, RelicVisualTemplate> = {
     mythId: 'myth_typhon',
     name: 'Olho do Furacão',
     loreText: 'Fragmento de vidro obsidiano forjado pelo raio.',
-    iconPath: './assets/relics/storm_eye.svg',
+    iconPath: './assets/relics/storm_eye.png',
     affinityTags: ['UTILITY', 'FIRE'],
   },
 };

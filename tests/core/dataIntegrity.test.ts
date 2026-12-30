@@ -15,6 +15,7 @@ import {
   RACES,
   RELIC_EFFECTS,
   RELIC_VISUALS,
+  TEMP_COMBAT_CARDS,
 } from '../../src/data';
 import { EVENT_ART_ASSETS } from '../../src/ui/components/EventArtwork';
 import { HUD_UI_ASSETS } from '../../src/ui/components/GameIcons';
@@ -206,10 +207,14 @@ describe('GAME_CATALOGS integrity', () => {
       assetPaths.add(e.spritePath);
     });
     Object.values(CARDS).forEach((c) => {
-      if (c.costType !== 'X') {
-        expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
-        expect(c.artworkPath, `${c.id} artworkPath`).toBe(`./assets/cards/${c.id}.jpg`);
+      expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
+      expect(c.artworkPath, `${c.id} artworkPath`).toBe(`./assets/cards/${c.id}.jpg`);
+      if (c.artworkPath) {
+        assetPaths.add(c.artworkPath);
       }
+    });
+    Object.values(TEMP_COMBAT_CARDS).forEach((c) => {
+      expect(Boolean(c.artworkPath), `${c.id} must define artworkPath`).toBe(true);
       if (c.artworkPath) {
         assetPaths.add(c.artworkPath);
       }

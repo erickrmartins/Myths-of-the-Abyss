@@ -153,7 +153,7 @@ describe('combatEngine & card scaling', () => {
       name: RELIC_EFFECTS[effectId].name,
       description: RELIC_EFFECTS[effectId].description,
       loreText: 'Teste',
-      iconPath: './assets/relics/daedalus_gear.svg',
+      iconPath: './assets/relics/daedalus_gear.png',
       hookType: RELIC_EFFECTS[effectId].hookType,
     });
 
@@ -325,7 +325,7 @@ describe('combatEngine & card scaling', () => {
       name: RELIC_EFFECTS.relic_effect_retain_block.name,
       description: RELIC_EFFECTS.relic_effect_retain_block.description,
       loreText: 'Teste',
-      iconPath: './assets/relics/daedalus_gear.svg',
+      iconPath: './assets/relics/daedalus_gear.png',
       hookType: RELIC_EFFECTS.relic_effect_retain_block.hookType,
     };
     const slowPlayer = makeChar({
@@ -403,7 +403,7 @@ describe('combatEngine & card scaling', () => {
           name: RELIC_EFFECTS.relic_effect_ambush_damage.name,
           description: RELIC_EFFECTS.relic_effect_ambush_damage.description,
           loreText: 'Teste',
-          iconPath: './assets/relics/daedalus_gear.svg',
+          iconPath: './assets/relics/daedalus_gear.png',
           hookType: RELIC_EFFECTS.relic_effect_ambush_damage.hookType,
         },
       ],
@@ -510,7 +510,7 @@ describe('combatEngine & card scaling', () => {
           name: RELIC_EFFECTS.relic_effect_start_block.name,
           description: RELIC_EFFECTS.relic_effect_start_block.description,
           loreText: 'Teste',
-          iconPath: './assets/relics/daedalus_gear.svg',
+          iconPath: './assets/relics/daedalus_gear.png',
           hookType: RELIC_EFFECTS.relic_effect_start_block.hookType,
         },
       ],
@@ -565,7 +565,7 @@ describe('combatEngine & card scaling', () => {
           name: RELIC_EFFECTS.relic_effect_retaliate_status.name,
           description: RELIC_EFFECTS.relic_effect_retaliate_status.description,
           loreText: 'Teste',
-          iconPath: './assets/relics/daedalus_gear.svg',
+          iconPath: './assets/relics/daedalus_gear.png',
           hookType: RELIC_EFFECTS.relic_effect_retaliate_status.hookType,
         },
       ],
@@ -1351,7 +1351,7 @@ describe('combatEngine & card scaling', () => {
           name: RELIC_EFFECTS.relic_effect_ambush_damage.name,
           description: RELIC_EFFECTS.relic_effect_ambush_damage.description,
           loreText: 'Teste',
-          iconPath: './assets/relics/daedalus_gear.svg',
+          iconPath: './assets/relics/daedalus_gear.png',
           hookType: 'COMBAT_HOOK',
         },
       ],

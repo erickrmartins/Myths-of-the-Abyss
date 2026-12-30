@@ -257,7 +257,7 @@ describe('runReducer full lifecycle', () => {
       name: 'Atalho',
       description: 'Bypass',
       loreText: 'Teste',
-      iconPath: './assets/relics/loki_boots.svg',
+      iconPath: './assets/relics/loki_boots.png',
       hookType: 'MAP_BYPASS' as const,
       remainingUses: 2,
     };
@@ -393,7 +393,7 @@ describe('runReducer full lifecycle', () => {
       name: 'Lâmina Oculta',
       description: '5 AoE start',
       loreText: 'Teste',
-      iconPath: './assets/relics/daedalus_gear.svg',
+      iconPath: './assets/relics/daedalus_gear.png',
       hookType: 'COMBAT_HOOK' as const,
     };
     const hex1 = state.currentMapNodes.find((n) => n.hexNumber === 1)!;
