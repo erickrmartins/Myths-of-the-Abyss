@@ -7,11 +7,14 @@ import type {
   RunPhase,
 } from '../../core/types';
 import { playUiSfx } from '../audio/soundEngine';
+import { CornerBannerBtn, HexActionBtn } from '../components/DiegeticUi';
 import { ModalDialog } from '../components/ModalDialog';
+import { ShadowLayeredSprite } from '../components/ShadowLayeredSprite';
 import { useGame } from '../context/GameContext';
 import { useMobileEnvironment } from '../hooks/useMobileEnvironment';
 import { usePwaLifecycle } from '../hooks/usePwaLifecycle';
 import { clearRevealedMyths } from '../state/revealedMyths';
+import styles from './StartScreen.module.css';
 
 const AbyssalDictionaryModal = lazy(() =>
   import('../components/AbyssalDictionaryModal').then((m) => ({
@@ -96,6 +99,7 @@ export function StartScreen() {
   const [selectedMutations, setSelectedMutations] = useState<string[]>([]);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [showRunSetup, setShowRunSetup] = useState(false);
+  const [showSeedSettings, setShowSeedSettings] = useState(false);
   const [showHistoryIntro, setShowHistoryIntro] = useState(false);
   const historyOpenedAtRef = useRef(0);
 
@@ -163,14 +167,6 @@ export function StartScreen() {
     setOpeningBonus('NONE');
   };
 
-  const selectionSummary = activeEcho
-    ? `${activeEcho.name}: ${activeEcho.description}`
-    : openingBonus === 'GOLD'
-    ? '+75 Ouro: inicia a jornada com 75 de Ouro.'
-    : openingBonus === 'AGILITY'
-    ? '+1 Agilidade: inicia a jornada com +1 de Agilidade.'
-    : 'Início padrão: sem modificadores extras (escolha opcional).';
-
   const togglePact = (id: ChallengePactId) => {
     setSelectedPacts((curr) =>
       curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id]
@@ -196,12 +192,14 @@ export function StartScreen() {
       return;
     }
     setConfirmOverwrite(false);
+    setShowSeedSettings(false);
     playUiSfx('CLICK');
     setShowRunSetup(true);
   };
 
   const handleConfirmRunSetup = () => {
     playUiSfx('CLICK');
+    setShowSeedSettings(false);
     setShowRunSetup(false);
     historyOpenedAtRef.current = Date.now();
     setShowHistoryIntro(true);
@@ -334,18 +332,9 @@ export function StartScreen() {
               role="alertdialog"
               aria-label="Confirmar nova jornada"
               data-testid="confirm-overwrite-panel"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-                padding: '8px 10px',
-                maxWidth: 340,
-                borderRadius: 4,
-                background: 'rgba(8, 10, 12, 0.88)',
-                border: '1px solid rgba(163, 73, 66, 0.6)',
-              }}
+              className={styles.confirmOverwritePanel}
             >
-              <span style={{ fontSize: '0.86rem', color: '#e8c7c4' }}>
+              <span className={styles.confirmOverwriteText}>
                 Iniciar uma nova jornada apaga o progresso salvo. Continuar?
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -444,359 +433,421 @@ export function StartScreen() {
         <ModalDialog
           onClose={() => {
             playUiSfx('CLICK');
+            setShowSeedSettings(false);
             setShowRunSetup(false);
           }}
+          closeOnBackdropClick={false}
           topOffset={0}
           zIndex="var(--z-pause-modal, 65)"
-          background="rgba(5, 6, 8, 0.92)"
-          padding="20px"
+          background="#050608"
+          padding="0"
           ariaLabelledBy="run-setup-title"
           testId="run-setup-modal"
-          contentStyle={{ margin: 'auto 0', maxWidth: 620, alignItems: 'center' }}
+          contentStyle={{
+            width: '100%',
+            height: '100%',
+            maxWidth: 'none',
+            margin: 0,
+            gap: 0,
+          }}
         >
           <div
-            className="panel"
-            style={{
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-              padding: '22px 24px',
+            className={styles.limiarBackdrop}
+            data-testid="run-setup-stage"
+            onClick={() => {
+              if (showSeedSettings) {
+                setShowSeedSettings(false);
+              }
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div>
-                <h2 id="run-setup-title" style={{ margin: 0, fontSize: '1.18rem', color: '#e4e7e8' }}>
-                  Modificadores e Mutações da Jornada
-                </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-bone)' }}>
-                  Ajuste bônus iniciais, ecos e pactos opcionais antes de entrar no Abismo.
-                </p>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-end',
-                  gap: 3,
-                  flexShrink: 0,
-                }}
-              >
-                <label
-                  htmlFor="run-setup-seed-input"
-                  style={{
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    color: '#9ea4a7',
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Seed
-                </label>
-                <input
-                  id="run-setup-seed-input"
-                  type="number"
-                  placeholder="Aleatória"
-                  value={seedInput}
-                  onChange={(e) => setSeedInput(e.target.value)}
-                  data-testid="run-setup-seed-input"
-                  title="Seed da travessia (deixe vazio para Aleatória)"
-                  style={{
-                    width: 132,
-                    padding: '5px 10px',
-                    borderRadius: 4,
-                    fontSize: '0.8rem',
-                    textAlign: 'center',
-                    border: hasCustomSeed
-                      ? '1px solid rgba(158, 125, 74, 0.78)'
-                      : '1px solid rgba(207, 212, 214, 0.28)',
-                    background: 'rgba(11, 14, 18, 0.92)',
-                    color: '#edf0f1',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d6dce0', letterSpacing: '0.04em' }}>
-                Modificador Inicial
-              </span>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {(
-                  [
-                    ['NONE', 'Padrão'],
-                    ['GOLD', '+75 Ouro'],
-                    ['AGILITY', '+1 Agilidade'],
-                  ] as const
-                ).map(([key, label]) => {
-                  const active = !activeEcho && openingBonus === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        playUiSfx('CLICK');
-                        handleSelectOpeningBonus(key);
-                      }}
-                      data-testid={`opening-bonus-${key}`}
-                      style={{
-                        padding: '6px 14px',
-                        fontSize: '0.8rem',
-                        borderRadius: 4,
-                        border: active
-                          ? '1px solid var(--accent-amber)'
-                          : '1px solid rgba(207, 212, 214, 0.28)',
-                        background: active
-                          ? 'rgba(158, 125, 74, 0.22)'
-                          : 'rgba(12, 15, 18, 0.78)',
-                        color: active ? 'var(--text-bright)' : '#9ea4a7',
-                      }}
-                    >
-                      {active ? `✓ ${label}` : label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {echoChoices.length > 0 && (
-              <div
-                style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-                data-testid="opening-echoes-group"
-              >
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d6dce0', letterSpacing: '0.04em' }}>
-                  Ecos de Abertura (Opcional)
-                </span>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {echoChoices.map((echo) => {
-                    const active = activeEcho?.id === echo.id;
-                    return (
-                      <button
-                        key={echo.id}
-                        type="button"
-                        aria-pressed={active}
-                        title={echo.description}
-                        onClick={() => {
-                          playUiSfx('CLICK');
-                          handleToggleEcho(echo.id);
-                        }}
-                        data-testid={`opening-echo-${echo.id}`}
-                        style={{
-                          padding: '6px 14px',
-                          fontSize: '0.8rem',
-                          borderRadius: 4,
-                          border: active
-                            ? '1px solid var(--accent-amber)'
-                            : '1px solid rgba(207, 212, 214, 0.24)',
-                          background: active
-                            ? 'rgba(158, 125, 74, 0.22)'
-                            : 'rgba(12, 15, 18, 0.78)',
-                          color: active ? 'var(--text-bright)' : '#9ea4a7',
-                        }}
-                      >
-                        {active ? `✓ ${echo.name}` : echo.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             <div
-              data-testid="opening-selection-summary"
-              style={{
-                padding: '9px 12px',
-                borderRadius: 4,
-                background: 'rgba(8, 10, 13, 0.78)',
-                border: '1px solid rgba(207, 212, 214, 0.16)',
-                fontSize: '0.8rem',
-                lineHeight: 1.4,
-                color: activeEcho || openingBonus !== 'NONE' ? '#e4e7e8' : '#a8aeb1',
-              }}
-            >
-              {selectionSummary}
-            </div>
+              className={styles.limiarDissolvedBg}
+              style={{ backgroundImage: `url(${TITLE_SCREEN_IMAGE})` }}
+              aria-hidden="true"
+            />
+            <div className={styles.limiarVignette} aria-hidden="true" />
 
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                padding: '10px 12px',
-                borderRadius: 4,
-                background: 'rgba(10, 12, 15, 0.72)',
-                border: '1px solid rgba(158, 125, 74, 0.28)',
-              }}
-              data-testid="post-victory-pacts"
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#c2a069', letterSpacing: '0.04em' }}>
-                  Pactos Pós-Vitória & Mutações
-                </span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-bone)' }}>
-                  {runHistory.victories > 0
-                    ? 'Desbloqueado'
-                    : 'Requer 1 vitória'}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {Object.values(catalogs.challengePacts ?? {}).map((pact) => {
-                  const unlocked = runHistory.victories > 0;
-                  const active = unlocked && selectedPacts.includes(pact.id);
-                  return (
-                    <button
-                      key={pact.id}
-                      type="button"
-                      disabled={!unlocked}
-                      aria-pressed={active}
-                      title={
-                        unlocked
-                          ? pact.description
-                          : `${pact.description} (Desbloqueia após sua 1ª vitória)`
-                      }
-                      onClick={() => {
-                        playUiSfx('CLICK');
-                        togglePact(pact.id);
-                      }}
-                      data-testid={`pact-toggle-${pact.id}`}
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: '0.78rem',
-                        borderRadius: 4,
-                        opacity: unlocked ? 1 : 0.52,
-                        border: active
-                          ? '1px solid #b84f43'
-                          : '1px solid rgba(207, 212, 214, 0.24)',
-                        background: active
-                          ? 'rgba(163, 73, 66, 0.25)'
-                          : 'rgba(12, 15, 18, 0.78)',
-                        color: active ? '#f0beb9' : '#9ea4a7',
-                      }}
-                    >
-                      {active ? `✓ ${pact.name}` : pact.name}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Top Minimal Bar: Back Ribbon + Discreet Seed & Alt-Bonus Seal */}
+            <header className={styles.limiarTopBar}>
+              <CornerBannerBtn
+                label="Voltar"
+                direction="left"
+                testId="cancel-run-setup-btn"
+                onClick={() => {
+                  playUiSfx('CLICK');
+                  setShowSeedSettings(false);
+                  setShowRunSetup(false);
+                }}
+              />
 
               <div
-                data-testid="run-mutations-section"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  fontSize: '0.74rem',
-                  color: 'var(--text-bone)',
-                  lineHeight: 1.4,
-                  borderTop: '1px solid rgba(207, 212, 214, 0.12)',
-                  paddingTop: 8,
-                }}
+                className={styles.settingsAnchor}
+                onClick={(e) => e.stopPropagation()}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontWeight: 700, color: '#d09b94' }}>
-                    Mutações Abissais Duais (Pós-Vitória · máx. 2)
-                  </span>
-                  <span style={{ fontSize: '0.68rem', color: '#9ea4a7' }}>
-                    {selectedMutations.length}/2 selecionadas
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {Object.values(catalogs.mutations ?? {})
-                    .filter((mut) => mut.source === 'POST_VICTORY')
-                    .map((mut) => {
-                      const unlocked = runHistory.victories > 0;
-                      const active = unlocked && selectedMutations.includes(mut.id);
-                      const atCap = !active && selectedMutations.length >= 2;
-                      return (
-                        <button
-                          key={mut.id}
-                          type="button"
-                          disabled={!unlocked || atCap}
-                          aria-pressed={active}
-                          title={
-                            unlocked
-                              ? `${mut.description}`
-                              : `${mut.description} (Desbloqueia após sua 1ª vitória)`
-                          }
-                          onClick={() => {
-                            playUiSfx('CLICK');
-                            toggleMutation(mut.id);
-                          }}
-                          data-testid={`mutation-toggle-${mut.id}`}
-                          style={{
-                            padding: '5px 11px',
-                            fontSize: '0.75rem',
-                            borderRadius: 4,
-                            opacity: !unlocked ? 0.52 : atCap ? 0.58 : 1,
-                            border: active
-                              ? '1px solid #d46b5e'
-                              : '1px solid rgba(207, 212, 214, 0.24)',
-                            background: active
-                              ? 'rgba(130, 42, 42, 0.34)'
-                              : 'rgba(12, 15, 18, 0.78)',
-                            color: active ? '#f5cac4' : '#9ea4a7',
-                          }}
-                        >
-                          {active ? `◈ ${mut.name}` : mut.name}
-                        </button>
-                      );
-                    })}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span>
-                    {runHistory.victories === 0
-                      ? 'Libera após 1 vitória.'
-                      : runHistory.hasClearedMythWithMutation
-                      ? '✓ Eventos de Mutação (Atos 2–3) liberados.'
-                      : 'Vença 1 Mito com Mutação para liberar Eventos nos Atos 2–3.'}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => {
-                      playUiSfx('CLICK');
-                      setShowRunSetup(false);
-                      setDictionarySection('PROGRESSION');
-                    }}
-                    style={{ fontSize: '0.68rem', padding: '2px 8px' }}
-                  >
-                    Ver regras →
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-              <span style={{ fontSize: '0.72rem', color: hasActiveMetaBonus ? '#9e7d4a' : '#7b8285' }}>
-                {hasActiveMetaBonus
-                  ? `Altar das Cinzas ativo: F+${activeMetaBonuses.strength} · A+${activeMetaBonuses.agility} · I+${activeMetaBonuses.intellect} · C+${activeMetaBonuses.constitution}`
-                  : 'Atributos iniciais: padrão (1/1/1/1)'}
-              </span>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  aria-expanded={showSeedSettings}
+                  data-testid="run-setup-settings-btn"
+                  className={`${styles.settingsSealBtn} ${
+                    hasCustomSeed || (!activeEcho && openingBonus !== 'NONE')
+                      ? styles.settingsSealBtnModified
+                      : ''
+                  }`}
                   onClick={() => {
                     playUiSfx('CLICK');
-                    setShowRunSetup(false);
+                    setShowSeedSettings((prev) => !prev);
                   }}
-                  data-testid="cancel-run-setup-btn"
                 >
-                  Voltar
+                  <span>◇ Ajustes &amp; Seed:</span>
+                  <strong style={{ color: '#edf0f1', fontWeight: 600 }}>
+                    {hasCustomSeed ? `#${parsedSeed}` : 'Aleatória'}
+                    {!activeEcho && openingBonus === 'GOLD'
+                      ? ' · +75 Ouro'
+                      : !activeEcho && openingBonus === 'AGILITY'
+                      ? ' · +1 Agilidade'
+                      : ''}
+                  </strong>
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  data-autofocus
-                  onClick={handleConfirmRunSetup}
-                  data-testid="confirm-run-setup-btn"
-                >
-                  Iniciar Travessia →
-                </button>
+
+                {showSeedSettings && (
+                  <div
+                    role="region"
+                    aria-label="Ajustes secundários e Seed da jornada"
+                    data-testid="run-setup-settings-popover"
+                    className={styles.settingsPopover}
+                  >
+                    <div className={styles.popoverHeader}>
+                      <h3 className={styles.popoverTitle}>Ajustes &amp; Seed</h3>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                        onClick={() => {
+                          playUiSfx('CLICK');
+                          setShowSeedSettings(false);
+                        }}
+                      >
+                        Fechar
+                      </button>
+                    </div>
+
+                    <div>
+                      <label htmlFor="run-setup-seed-input" className={styles.popoverFieldLabel}>
+                        Seed da Travessia
+                      </label>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <input
+                          id="run-setup-seed-input"
+                          type="number"
+                          placeholder="Aleatória"
+                          value={seedInput}
+                          onChange={(e) => setSeedInput(e.target.value)}
+                          data-testid="run-setup-seed-input"
+                          title="Seed da travessia (deixe vazio para Aleatória)"
+                          className={styles.seedInput}
+                        />
+                        {seedInput && (
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ padding: '4px 10px', fontSize: '0.74rem', flexShrink: 0 }}
+                            onClick={() => {
+                              playUiSfx('CLICK');
+                              setSeedInput('');
+                            }}
+                          >
+                            Limpar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className={styles.popoverFieldLabel}>
+                        Modificador Inicial Alternativo
+                      </span>
+                      <div className={styles.bonusOptionRow}>
+                        {(
+                          [
+                            ['NONE', 'Padrão'],
+                            ['GOLD', '+75 Ouro'],
+                            ['AGILITY', '+1 Agilidade'],
+                          ] as const
+                        ).map(([key, label]) => {
+                          const active = !activeEcho && openingBonus === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => {
+                                playUiSfx('CLICK');
+                                handleSelectOpeningBonus(key);
+                              }}
+                              data-testid={`opening-bonus-${key}`}
+                              className={`${styles.bonusChipBtn} ${
+                                active ? styles.bonusChipBtnActive : ''
+                              }`}
+                            >
+                              {active ? `✓ ${label}` : label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
+            </header>
+
+            {/* Split Atmospheric Threshold Stage */}
+            <div className={styles.splitStage}>
+              {/* Left Stage: A Sombra before vertical portal beam + subtle Altar glyphs */}
+              <section className={styles.leftPortalStage} aria-label="Presença no Limiar">
+                <div className={styles.portalBeam} aria-hidden="true" />
+                <div className={styles.shadowPresenceWrap}>
+                  <ShadowLayeredSprite
+                    baseSpritePath={
+                      catalogs.races.shadow?.baseSpritePath ?? './assets/characters/shadow.png'
+                    }
+                    wispFramePaths={catalogs.races.shadow?.shadowWispFrames}
+                    equippedDivineIds={[]}
+                    divineCatalog={catalogs.divineElements}
+                    size={isCompactHeight ? 114 : 196}
+                    className="shadow-idle"
+                  />
+                  <div className={styles.keyAmberHalo} aria-hidden="true" />
+                </div>
+                <div className={styles.portalFloorRift} aria-hidden="true" />
+
+                <div
+                  className={styles.altarGlyphStrip}
+                  data-testid="limiar-altar-glyphs"
+                  title="Atributos iniciais com bônus ativos do Altar das Cinzas"
+                >
+                  {hasActiveMetaBonus ? (
+                    <>
+                      <span>Altar</span>
+                      <span className={activeMetaBonuses.strength > 0 ? styles.altarGlyphActive : undefined}>
+                        ◆ F+{activeMetaBonuses.strength}
+                      </span>
+                      <span className={activeMetaBonuses.agility > 0 ? styles.altarGlyphActive : undefined}>
+                        ◆ A+{activeMetaBonuses.agility}
+                      </span>
+                      <span className={activeMetaBonuses.intellect > 0 ? styles.altarGlyphActive : undefined}>
+                        ◆ I+{activeMetaBonuses.intellect}
+                      </span>
+                      <span className={activeMetaBonuses.constitution > 0 ? styles.altarGlyphActive : undefined}>
+                        ◆ C+{activeMetaBonuses.constitution}
+                      </span>
+                    </>
+                  ) : (
+                    <span>◇ F1 · A1 · I1 · C1 — Sombra Intacta</span>
+                  )}
+                </div>
+              </section>
+
+              {/* Right Stage: Direct Action Choices + Post-Victory Oaths + Pinned Hex CTA */}
+              <section className={styles.rightDecisionStage}>
+                <div className={styles.stageHeader}>
+                  <h2 id="run-setup-title" className={styles.stageTitle}>
+                    Limiar do Abismo
+                  </h2>
+                  <p className={styles.stageSubtitle}>
+                    Escolha seu presságio de entrada antes de atravessar o portal.
+                  </p>
+                </div>
+
+                <div className={styles.decisionBody}>
+                  {/* Decision 1: Unified Opening Threshold Blade List */}
+                  <div className={styles.sectionBlock} data-testid="opening-echoes-group">
+                    <div className={styles.sectionHeadingRow}>
+                      <span className={styles.sectionKicker}>
+                        Presságio de Entrada (Escolha 1)
+                      </span>
+                      <span className={styles.sectionHint}>
+                        Padrão selecionado por omissão · Ecos variam pela Seed
+                      </span>
+                    </div>
+
+                    <div className={styles.bladeList}>
+                      <button
+                        type="button"
+                        aria-pressed={!activeEcho}
+                        data-testid="threshold-default-btn"
+                        className={`${styles.thresholdBlade} ${
+                          !activeEcho ? styles.thresholdBladeActive : ''
+                        }`}
+                        onClick={() => {
+                          playUiSfx('CLICK');
+                          handleSelectOpeningBonus(openingBonus);
+                        }}
+                      >
+                        <div className={styles.bladeTitleRow}>
+                          <span className={styles.bladeTitle}>
+                            {!activeEcho ? '◆ ' : '◇ '}
+                            {openingBonus === 'GOLD'
+                              ? 'Dádiva Fixa: +75 Ouro'
+                              : openingBonus === 'AGILITY'
+                              ? 'Dádiva Fixa: +1 Agilidade'
+                              : 'Travessia Padrão'}
+                          </span>
+                          <span className={styles.bladeTag}>
+                            {openingBonus === 'NONE' ? 'Padrão' : 'Ajuste Fixo'}
+                          </span>
+                        </div>
+                        <span className={styles.bladeDesc}>
+                          {openingBonus === 'GOLD'
+                            ? 'Inicia a travessia com 75 moedas de Ouro disponíveis já no primeiro Mercador.'
+                            : openingBonus === 'AGILITY'
+                            ? 'Inicia a travessia com +1 de Agilidade permanente para iniciativa e cartas rápidas.'
+                            : 'Entra no primeiro Mito sem bônus ou penalidades iniciais extras.'}
+                        </span>
+                      </button>
+
+                      {echoChoices.map((echo) => {
+                        const active = activeEcho?.id === echo.id;
+                        return (
+                          <button
+                            key={echo.id}
+                            type="button"
+                            aria-pressed={active}
+                            data-testid={`opening-echo-${echo.id}`}
+                            className={`${styles.thresholdBlade} ${
+                              active ? styles.thresholdBladeActive : ''
+                            }`}
+                            onClick={() => {
+                              playUiSfx('CLICK');
+                              handleToggleEcho(echo.id);
+                            }}
+                          >
+                            <div className={styles.bladeTitleRow}>
+                              <span className={styles.bladeTitle}>
+                                {active ? '◆ ' : '◇ '}
+                                {echo.name}
+                              </span>
+                              <span className={styles.bladeTag}>Eco da Seed</span>
+                            </div>
+                            <span className={styles.bladeDesc}>{echo.description}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Decision 2: Progressive Post-Victory Reveal (Hades pattern — hidden at 0 victories) */}
+                  {runHistory.victories > 0 && (
+                    <>
+                      <div className={styles.oathDivider} />
+                      <div className={styles.oathSection} data-testid="post-victory-pacts">
+                        <div className={styles.sectionHeadingRow}>
+                          <span className={styles.oathKicker}>
+                            Juramentos do Abismo (Pactos &amp; Mutações)
+                          </span>
+                          <span className={styles.sectionHint}>
+                            Eleva a recompensa em Moedas Abissais
+                          </span>
+                        </div>
+
+                        <div className={styles.oathGrid}>
+                          {Object.values(catalogs.challengePacts ?? {}).map((pact) => {
+                            const active = selectedPacts.includes(pact.id);
+                            return (
+                              <button
+                                key={pact.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => {
+                                  playUiSfx('CLICK');
+                                  togglePact(pact.id);
+                                }}
+                                data-testid={`pact-toggle-${pact.id}`}
+                                className={`${styles.oathCard} ${
+                                  active ? styles.oathCardActive : ''
+                                }`}
+                              >
+                                <span className={styles.oathCardTitle}>
+                                  {active ? '◆ ' : '◇ '}
+                                  {pact.name}
+                                </span>
+                                <span className={styles.oathCardDesc}>{pact.description}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className={styles.sectionBlock} data-testid="run-mutations-section">
+                          <div className={styles.sectionHeadingRow}>
+                            <span className={styles.oathKicker} style={{ fontSize: '0.72rem' }}>
+                              Mutações Abissais Duais ({selectedMutations.length}/2)
+                            </span>
+                            <span className={styles.sectionHint}>
+                              {runHistory.hasClearedMythWithMutation
+                                ? 'Eventos de Mutação liberados (Atos 2–3)'
+                                : 'Vença 1 Mito com Mutação para liberar Eventos'}
+                            </span>
+                          </div>
+
+                          <div className={styles.oathGrid}>
+                            {Object.values(catalogs.mutations ?? {})
+                              .filter((mut) => mut.source === 'POST_VICTORY')
+                              .map((mut) => {
+                                const active = selectedMutations.includes(mut.id);
+                                const atCap = !active && selectedMutations.length >= 2;
+                                return (
+                                  <button
+                                    key={mut.id}
+                                    type="button"
+                                    disabled={atCap}
+                                    aria-pressed={active}
+                                    onClick={() => {
+                                      playUiSfx('CLICK');
+                                      toggleMutation(mut.id);
+                                    }}
+                                    data-testid={`mutation-toggle-${mut.id}`}
+                                    className={`${styles.oathCard} ${
+                                      active ? styles.oathCardActive : ''
+                                    }`}
+                                    style={{ opacity: atCap ? 0.5 : 1 }}
+                                  >
+                                    <span className={styles.oathCardTitle}>
+                                      {active ? '◈ ' : '◇ '}
+                                      {mut.name}
+                                    </span>
+                                    <span className={styles.oathCardDesc}>{mut.description}</span>
+                                  </button>
+                                );
+                              })}
+                          </div>
+
+                          <button
+                            type="button"
+                            className={styles.oathRuleLink}
+                            onClick={() => {
+                              playUiSfx('CLICK');
+                              setShowSeedSettings(false);
+                              setShowRunSetup(false);
+                              setDictionarySection('PROGRESSION');
+                            }}
+                          >
+                            Ver regras de Juramentos →
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Pinned Bottom-Right Epic Action Trigger */}
+                <div className={styles.stageFooterCta}>
+                  <HexActionBtn
+                    label="Atravessar o Portal"
+                    highlighted
+                    onClick={handleConfirmRunSetup}
+                    testId="confirm-run-setup-btn"
+                  />
+                </div>
+              </section>
             </div>
           </div>
         </ModalDialog>
@@ -808,7 +859,7 @@ export function StartScreen() {
           closeOnBackdropClick={false}
           topOffset={0}
           zIndex="var(--z-roulette-modal, 80)"
-          background="#000000"
+          background="#050608"
           padding="0"
           ariaLabel="Prólogo — A Descoberta da Chave"
           testId="history-intro-overlay"
@@ -824,17 +875,7 @@ export function StartScreen() {
         >
           <div
             onClick={handleContinueFromHistory}
-            style={{
-              width: '100%',
-              height: '100%',
-              padding: '14px 18px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              cursor: 'pointer',
-            }}
+            className={styles.historyPrologueWrap}
           >
             <img
               src={HISTORY_INTRO_IMAGE}
@@ -849,10 +890,11 @@ export function StartScreen() {
                 height: 'auto',
                 objectFit: 'contain',
                 display: 'block',
-                borderRadius: 4,
+                borderRadius: 2,
               }}
             />
             <div
+              onClick={(e) => e.stopPropagation()}
               style={{
                 flexShrink: 0,
                 display: 'flex',
@@ -860,18 +902,12 @@ export function StartScreen() {
                 gap: 14,
               }}
             >
-              <button
-                type="button"
-                className="btn-primary"
-                data-autofocus
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleContinueFromHistory();
-                }}
-                data-testid="history-continue-btn"
-              >
-                Continuar para o Portal →
-              </button>
+              <HexActionBtn
+                label="Continuar para o Portal"
+                highlighted
+                onClick={handleContinueFromHistory}
+                testId="history-continue-btn"
+              />
             </div>
           </div>
         </ModalDialog>

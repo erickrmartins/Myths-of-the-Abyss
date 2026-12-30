@@ -41,4 +41,15 @@
   /* Typography */
   --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
   --font-body: 'Kreon', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-editorial: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --font-ui-clean: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Shared Contemplative & Limiar Redesign Tokens (92/8 Monochrome Discipline) */
+  --surface-slate-deep: rgba(8, 10, 13, 0.96);
+  --surface-slate-elevated: rgba(15, 18, 23, 0.94);
+  --border-chamfer: 1px solid rgba(207, 212, 214, 0.2);
+  --border-chamfer-active: 1px solid rgba(228, 231, 232, 0.68);
+  --hairline-mist: linear-gradient(90deg, transparent 0%, rgba(207, 212, 214, 0.22) 18%, rgba(207, 212, 214, 0.22) 82%, transparent 100%);
+  --text-secondary-legible: #9aa1a4;
+  --text-muted-legible: #8f9699;
 }

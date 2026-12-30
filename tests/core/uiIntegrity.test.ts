@@ -471,7 +471,7 @@ describe('UI z-index layering invariants (#64)', () => {
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
     expect(startSrc).toContain("HISTORY_INTRO_IMAGE = './assets/ui/history-1.jpg'");
     expect(startSrc).toContain('testId="history-intro-overlay"');
-    expect(startSrc).toContain('data-testid="history-continue-btn"');
+    expect(startSrc).toContain('testId="history-continue-btn"');
     expect(startSrc).toContain('setShowHistoryIntro(true)');
     expect(startSrc).toContain('handleContinueFromHistory');
   });
@@ -479,7 +479,9 @@ describe('UI z-index layering invariants (#64)', () => {
   it('exposes optional Opening Echoes via catalogs/core without direct data imports (#108)', () => {
     const startSrc = readSrc('src/ui/screens/StartScreen.tsx');
     expect(startSrc).toContain('opening-echoes-group');
-    expect(startSrc).toContain('opening-selection-summary');
+    expect(startSrc).toContain('run-setup-stage');
+    expect(startSrc).toContain('run-setup-settings-popover');
+    expect(startSrc).toContain('echo.description');
     expect(startSrc).toContain('rollOpeningEchoChoices');
     expect(startSrc).not.toContain('data/openingEchoes');
     expect(startSrc).not.toContain('OPENING_ECHOES');
@@ -528,12 +530,20 @@ describe('UI z-index layering invariants (#64)', () => {
     }
   });
 
-  it('wires Dicionário do Abismo mid-run via HudBar and GlobalModals while keeping RewardScreen free of repetitive tips', () => {
+  it('wires Dicionário do Abismo Dual-Blade Archive and Split-Stage Nova Jornada with mobile landscape & motion guards', () => {
     expect(readSrc('src/ui/components/HudBar.tsx')).toContain('hud-dictionary-btn');
     expect(readSrc('src/ui/components/GlobalModals.tsx')).toContain('AbyssalDictionaryModal');
     expect(readSrc('src/ui/components/GlobalModals.tsx')).toContain('pause-open-dictionary-btn');
-    expect(readSrc('src/ui/components/AbyssalDictionaryModal.tsx')).toContain('dictionary-search-input');
+    const dictSrc = readSrc('src/ui/components/AbyssalDictionaryModal.tsx');
+    expect(dictSrc).toContain('dictionary-search-input');
+    expect(dictSrc).toContain('studySpine');
+    expect(dictSrc).toContain('dict-tab-ALTAR');
+    expect(dictSrc).toContain('dict-tab-ACHIEVEMENTS');
     expect(readSrc('src/ui/components/AbyssalDictionaryModal.module.css')).toContain('@media (max-height: 520px)');
+    expect(readSrc('src/ui/components/AbyssalDictionaryModal.module.css')).toContain('prefers-reduced-motion');
+    expect(readSrc('src/ui/components/CodexModal.module.css')).toContain('@media (max-height: 520px)');
+    expect(readSrc('src/ui/screens/StartScreen.module.css')).toContain('@media (max-height: 520px)');
+    expect(readSrc('src/ui/screens/StartScreen.module.css')).toContain('prefers-reduced-motion');
     expect(readSrc('src/ui/screens/RewardScreen.tsx')).not.toContain('Dica: Cada mito garante ao menos 5 batalhas');
   });
 
